@@ -1,0 +1,54 @@
+page:
+  name: ベータ分布
+  english: Beta Distribution
+  order: 50
+  root: betaPdf
+  legend: [betaA, betaB, betaNorm, success]
+
+formulas:
+  betaPdf:
+    name: 成功確率に対する確率密度
+    symbol: 'f(p)'
+    formula: '@self=\frac{@success^{@betaA-1}(1-@success)^{@betaB-1}}{@betaNorm}'
+    text: 0から1の間の未知の確率を表せる．aとbがともに1なら一様分布，aがbより大きいと平均は0.5より大きくなる．実装では0と1を除く内点の密度を計算する．
+    keywords: Beta分布 ベータ関数 事前分布
+    related: [bernoulli]
+
+  betaA:
+    name: 成功側の形状パラメータ
+    symbol: 'a'
+    formula: '\mathbb E[p]=\frac{@self}{@self+@betaB}'
+    text: bを固定してaを増やすと大きな成功確率を重視する分布に変わる．aとbはともに正の実数である．
+    keywords: concentration1
+
+  betaB:
+    name: 失敗側の形状パラメータ
+    symbol: 'b'
+    formula: '\mathbb E[1-p]=\frac{@self}{@betaA+@self}'
+    text: aを固定してbを増やすと，成功確率の平均は小さくなる．aとbの比を保って両方を大きくすると平均のまわりに集中する．
+    keywords: concentration0
+
+  betaNorm:
+    name: ベータ関数による正規化
+    symbol: 'B(a,b)'
+    formula: '@self=\frac{@gammaFn(@betaA)@gammaFn(@betaB)}{@gammaFn(@betaA+@betaB)}'
+    text: 密度の積分が1になるように調整する定数である．直接ガンマ関数を掛けると大きな数になるため，例では対数で計算する．
+    keywords: beta function lgamma
+
+example:
+  torch: |
+    import torch
+
+    def beta_pdf(p, a, b):  # @success @betaA @betaB
+        dist = torch.distributions.Beta(a, b)  # @betaNorm
+        return dist.log_prob(p).exp()  # @betaPdf
+  scratch: |
+    import torch
+
+    def beta_pdf(p, a, b):  # @success @betaA @betaB
+        log_b = a.lgamma() + b.lgamma() - (a + b).lgamma()  # @betaNorm
+        log_density = (a - 1) * p.log() + (b - 1) * torch.log1p(-p)
+        return (log_density - log_b).exp()  # @betaPdf
+  sample: |
+    p = torch.tensor([0.25, 0.5, 0.75])
+    print(beta_pdf(p, torch.tensor(3.), torch.tensor(2.)))

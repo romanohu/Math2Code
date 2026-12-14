@@ -1,0 +1,77 @@
+page:
+  name: R-GCN
+  english: Relational Graph Convolutional Network
+  order: 47
+  root: rgcn
+  legend: [relationMsg, selfNode, relu]
+  paper:
+    title: Modeling Relational Data with Graph Convolutional Networks
+    url: https://arxiv.org/abs/1703.06103
+
+formulas:
+  rgcn:
+    name: 辺の種類に応じたグラフ畳み込み
+    symbol: 'h''_i'
+    formula: '@self=@relu\!\left(@selfNode+\sum_r @relationMsg\right)'
+    text: 同じ頂点から受け取る特徴でも，辺の種類によって異なる行列を掛ける．例では頂点0が種類0の辺を2本，種類1の辺を1本受け取る．種類ごとに平均してから足す．
+    keywords: RGCN relational GCN 知識グラフ 関係 グラフ畳み込み
+    related: [gcn, mpnn]
+
+  selfNode:
+    name: 頂点自身の寄与
+    symbol: 'W_0^{\rm self}@nodeFeatures{h_i}'
+    text: 自分自身の特徴に専用の行列を掛ける．流れ込む辺のない頂点では，この項だけが活性化関数に入る．
+    keywords: self loop
+
+  relationMsg:
+    name: 種類rの辺から受け取る平均
+    symbol: 'm_{i,r}'
+    formula: '@self=\frac1{\lvert @relationSet\rvert}\sum_{j\in @relationSet}@relationWeight\,@nodeFeatures{h_j}'
+    text: 同じ種類の辺でつながる送り手だけで平均を取る．その種類の辺が1本もなければ，寄与は0とする．
+    keywords: relation mean
+    related: [neighborMean]
+
+  relationSet:
+    name: 辺の種類を限定した近傍
+    symbol: '\mathcal N_r(i)'
+    formula: '@self=\{j:(j,r,i)\in E\}'
+    text: 関係rで頂点iに情報を送る頂点の集合である．例の隣接行列では，種類，受け手，送り手の順に軸を並べる．
+    keywords: relational neighbors
+    related: [adjacency]
+
+  relationWeight:
+    name: 関係別の変換行列
+    symbol: 'W_r'
+    text: 関係の種類ごとに重みを1組持つ．例では種類0はそのまま，種類1は特徴の2成分を交換して渡す．
+    keywords: relation-specific weights
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def rgcn(h, a, w, w_self):  # @nodeFeatures @relationSet @relationWeight
+        own = F.linear(h, w_self)  # @selfNode
+        mean = a / a.sum(-1, keepdim=True).clamp_min(1)  # @relationSet
+        messages = torch.einsum("rij,jd,rod->rio", mean, h, w)  # @relationMsg
+        return F.relu(own + messages.sum(0))  # @rgcn @relu
+  scratch: |
+    import torch
+
+    def rgcn(h, a, w, w_self):  # @nodeFeatures @relationSet @relationWeight
+        rows = []
+        for i, x in enumerate(h):
+            total = w_self @ x  # @selfNode
+            for r in range(len(w)):
+                senders = torch.where(a[r, i] > 0)[0]  # @relationSet
+                if len(senders):
+                    total = total + sum(w[r] @ h[j] for j in senders) / len(senders)  # @relationMsg
+            rows.append(total.clamp_min(0))  # @rgcn @relu
+        return torch.stack(rows)
+  sample: |
+    a = torch.zeros(2, 3, 3)
+    a[0, 0, 1:] = 1.
+    a[1, 0, 2] = 1.
+    h = torch.tensor([[1., 0.], [0., 2.], [2., 0.]])
+    w = torch.stack([torch.eye(2), torch.eye(2).flip(0)])
+    print(rgcn(h, a, w, torch.eye(2)))

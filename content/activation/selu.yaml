@@ -1,0 +1,49 @@
+page:
+  name: SELU
+  english: Scaled Exponential Linear Unit
+  order: 20
+  root: selu
+  legend: [seluScale, elu, seluAlpha, actX]
+  paper:
+    title: Self-Normalizing Neural Networks
+    url: https://arxiv.org/abs/1706.02515
+
+formulas:
+  selu:
+    name: 出力の尺度を調整したELU
+    symbol: '\operatorname{SELU}'
+    formula: '@self(@actX)=@seluScale\,@elu{\operatorname{ELU}_{@seluAlpha}}(@actX)'
+    text: 入力の分布や初期化についての仮定の下で，層を重ねても平均が0，分散が1に近づくようにELUの係数を選んだ関数である．
+    keywords: Self Normalizing Neural Networks 自己正規化
+
+  seluScale:
+    name: 出力全体の倍率
+    symbol: '\lambda'
+    formula: '@self\approx 1.0507'
+    text: 入力が正の領域でもこの倍率を掛ける．例えば1を入れると出力は約1.051になる．
+    keywords: scale
+
+  seluAlpha:
+    name: 負側の形を決める定数
+    symbol: '\alpha'
+    formula: '@self\approx 1.6733'
+    text: ELUに渡す係数である．入力を負の方向に大きくすると，最終的な出力は−λαに近づく．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def selu(x):  # @actX
+        return F.selu(x)  # @selu @seluScale @elu @seluAlpha
+  scratch: |
+    import torch
+
+    def selu(x):  # @actX
+        scale = 1.0507009873554805  # @seluScale
+        alpha = 1.6732632423543772  # @seluAlpha
+        y = torch.where(x > 0, x, alpha * x.clamp_max(0).expm1())  # @elu
+        return scale * y  # @selu
+  sample: |
+    x = torch.tensor([-8., -1., 0., 1.])
+    print(selu(x))

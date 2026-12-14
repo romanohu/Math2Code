@@ -1,0 +1,46 @@
+page:
+  name: 多クラスロジスティック回帰
+  english: Softmax Regression
+  order: 32
+  root: multinomialLogistic
+  legend: [classScores, softmax, linearWeight, linearBias]
+  paper:
+    label: 基礎論文
+    title: Conditional Logit Analysis of Qualitative Choice Behavior
+    url: https://escholarship.org/content/qt0p99072q/qt0p99072q.pdf
+
+formulas:
+  multinomialLogistic:
+    name: 多クラスの条件付き確率
+    symbol: 'P(y_i=c\mid x_i)'
+    formula: '@self=\allowbreak @softmax(@classScores)_c'
+    text: クラスごとに異なる線形モデルでスコアを求め，1行の確率の和が1になるように変換する．2クラスの場合は，2つのスコアの差にシグモイドを適用すれば同じ正例確率を得る．
+    keywords: ソフトマックス回帰 多項ロジット回帰 multinomial logistic regression
+    related: [logistic, crossEntropy]
+
+  classScores:
+    name: 1件分のクラススコア
+    symbol: '@linearWeight @featureVector+@linearBias'
+    formula: '(@self)_c=\allowbreak (@affine(@layerInput))_{ic}'
+    text: 行列の第c行にクラスcの重みを置く．正解クラスを1つだけ選ぶ問題では，このスコアを交差エントロピーの入力に使う．
+    keywords: logits
+
+example:
+  uses: [affine]
+  torch: |
+    import torch
+
+    def probabilities(x, w, b):  # @featureVector
+        scores = linear(x, w, b)  # @classScores @linearWeight @linearBias
+        return torch.softmax(scores, dim=-1)  # @multinomialLogistic @softmax
+  scratch: |
+    import torch
+
+    def probabilities(x, w, b):  # @featureVector
+        scores = linear(x, w, b)  # @classScores @linearWeight @linearBias
+        e = (scores - scores.amax(-1, keepdim=True)).exp()
+        return e / e.sum(-1, keepdim=True)  # @multinomialLogistic @softmax
+  sample: |
+    x = torch.tensor([[1., 0.], [0., 1.]])
+    w = torch.tensor([[1., 0.], [0., 1.], [-1., -1.]])
+    print(probabilities(x, w, torch.zeros(3)))

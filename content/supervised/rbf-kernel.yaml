@@ -1,0 +1,46 @@
+page:
+  name: RBFカーネル
+  english: Gaussian RBF Kernel
+  order: 50
+  root: rbfKernel
+  legend: [rbfGamma, pairDistance]
+  paper:
+    label: 基礎論文
+    title: Multivariable Functional Interpolation and Adaptive Networks
+    url: https://www.deepscn.com/pdfs/Broomhead%20and%20Lowe_1988.pdf
+
+formulas:
+  rbfKernel:
+    name: 距離を類似度に変える関数
+    symbol: 'K_{ij}'
+    formula: '@self=\exp\!\left(-@rbfGamma @pairDistance^2\right)'
+    text: 同じ点なら1で，距離が大きいほど0に近づく．例では座標が1離れるごとに類似度がどう変わるかを比べる．同じ点集合の全ペアに適用すると半正定値行列になる．
+    keywords: RBF 動径基底関数 ガウスカーネル Gaussian kernel radial basis function
+    related: [gramMatrix]
+
+  rbfGamma:
+    name: 距離に対する感度
+    symbol: '\gamma'
+    formula: '@self=\frac{1}{2\sigma^2}>0'
+    text: 幅σを小さくするとγが大きくなり，ごく近い点だけが高い類似度を持つ．特徴量の単位によって距離が変わる点に注意が要る．
+    keywords: bandwidth バンド幅
+    related: [zScore]
+
+example:
+  uses: [pairDistance]
+  torch: |
+    import torch
+
+    def rbf(x, centers, gamma):  # @featureVector @referencePoint @rbfGamma
+        d = distances(x, centers)  # @pairDistance
+        return torch.exp(-gamma * d.square())  # @rbfKernel
+  scratch: |
+    import torch
+
+    def rbf(x, centers, gamma):  # @featureVector @referencePoint @rbfGamma
+        d = distances(x, centers)  # @pairDistance
+        return (-gamma * d * d).exp()  # @rbfKernel
+  sample: |
+    x = torch.tensor([[0.], [1.], [2.]])
+    print(rbf(x, x, 0.5))
+    print(rbf(x, x, 2.))

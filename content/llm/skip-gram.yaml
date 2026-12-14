@@ -1,0 +1,52 @@
+page:
+  name: Skip-gram
+  english: Skip-gram Model
+  order: 5
+  root: skipGram
+  legend: [contextProb, wordWindow]
+  paper: '@cbow'
+
+formulas:
+  skipGram:
+    name: 中心語から周囲を当てる損失
+    symbol: 'L_{\rm SG}'
+    formula: '@self=-\sum_{j\in @wordWindow}\log @contextProb'
+    text: 1つの中心語から周囲の各語を当てる．例ではIDが1の語の左右にIDが0と2の語が現れ，対応する2項の負の対数確率を足す．
+    keywords: Word2Vec skipgram スキップグラム
+    related: [cbow, crossEntropy]
+
+  contextProb:
+    name: 各文脈語に付いた予測確率
+    symbol: 'p(w_j\mid w_t)'
+    formula: '@self=@softmax(@outputTable @embedding)_{@tokenId{i_j}}'
+    text: 中心語の埋め込みから全語の確率を1回計算し，周囲の語のIDを使って該当する成分を選び取る．
+    keywords: context probability
+
+  wordWindow:
+    name: 中心語の周りの位置
+    symbol: 'C_t'
+    formula: '@self=\{j:0<\lvert j-t\rvert\leq r\}'
+    text: 中心tから距離r以内にある，文中の他の位置を選ぶ．例は左右に1語ずつ取る．
+    keywords: context window
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def skip_gram(center, ids, table, out):  # @wordWindow @embedTable @outputTable
+        z = F.linear(F.embedding(center, table), out)  # @embedding
+        logits = z.expand(len(ids), -1)
+        return F.cross_entropy(logits, ids, reduction="sum")  # @skipGram @contextProb @softmax @tokenId
+  scratch: |
+    import torch
+
+    def skip_gram(center, ids, table, out):  # @wordWindow @embedTable @outputTable
+        z = out @ table[center]  # @embedding
+        log_p = z - torch.logsumexp(z, 0)  # @softmax
+        terms = [log_p[i] for i in ids]  # @contextProb @tokenId
+        return -sum(terms)  # @skipGram
+  sample: |
+    table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    out = torch.tensor([[0., 1.], [1., 1.], [-1., 0.]])
+    print(skip_gram(torch.tensor(1), torch.tensor([0, 2]), table, out))

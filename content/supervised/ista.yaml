@@ -1,0 +1,64 @@
+page:
+  name: ISTA
+  english: Iterative Shrinkage-Thresholding Algorithm
+  order: 22
+  root: ista
+  legend: [softThreshold, residualStep, proxLimit]
+  paper:
+    title: An Iterative Thresholding Algorithm for Linear Inverse Problems with a Sparsity Constraint
+    url: https://arxiv.org/abs/math/0307152
+
+formulas:
+  ista:
+    name: Lassoの近接勾配法
+    symbol: 'w^+'
+    formula: '@self=@softThreshold_{@proxLimit}(@residualStep)'
+    text: 二乗誤差の項で勾配を1歩進み，その後で小さな係数を0にする．例は切片のないLassoの1回分の更新である．学習率は入力行列の最大特異値の二乗の逆数以下に取る．
+    keywords: イスタ proximal gradient 近接勾配降下法 スパース推定
+    related: [lasso, sgd, svd]
+
+  residualStep:
+    name: 二乗誤差を減らす1歩
+    symbol: 'v'
+    formula: '@self=@regressionWeight-\allowbreak @learningRate @layerInput ^{\mathsf T}(@layerInput @regressionWeight-@responseVector)'
+    text: 残差平方和の半分を微分すると，残差に入力行列の転置を掛けたベクトルになる．L1罰則はこの段階では使わない．
+    related: [normalEquation]
+
+  softThreshold:
+    name: ソフトしきい値関数
+    symbol: '\mathcal S'
+    formula: '\mathcal S_t(v)_j=\allowbreak \operatorname{sgn}(v_j)\,@positivePart{[\lvert v_j\rvert-t]_+}'
+    text: 絶対値をtだけ小さくし，0を通り越す成分を0で止める．tが0.1なら0.04は0に，−0.5は−0.4になる．
+    keywords: soft thresholding softshrink 近接作用素 prox
+
+  proxLimit:
+    name: 係数を削る幅
+    symbol: 't'
+    formula: '@self=@learningRate @penaltyStrength'
+    text: 学習率とL1罰則の強さの積である．罰則が0なら，通常の勾配降下と一致する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def ista(x, y, w, lr, lam):  # @layerInput @responseVector @regressionWeight @learningRate @penaltyStrength
+        p = w.detach().requires_grad_()
+        loss = F.mse_loss(x @ p, y, reduction="sum") / 2
+        g = torch.autograd.grad(loss, p)[0]
+        v = w - lr * g  # @residualStep
+        t = lr * lam  # @proxLimit
+        return F.softshrink(v, lambd=t)  # @ista @softThreshold @positivePart
+  scratch: |
+    import torch
+
+    def ista(x, y, w, lr, lam):  # @layerInput @responseVector @regressionWeight @learningRate @penaltyStrength
+        residual = x @ w - y
+        v = w - lr * (x.T @ residual)  # @residualStep
+        t = lr * lam  # @proxLimit
+        size = (v.abs() - t).clamp_min(0)  # @positivePart
+        return v.sign() * size  # @ista @softThreshold
+  sample: |
+    x = torch.eye(3)
+    y = torch.tensor([0.04, -0.5, 1.])
+    print(ista(x, y, torch.zeros(3), 1., 0.1))

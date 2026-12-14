@@ -1,0 +1,48 @@
+page:
+  name: 正規方程式
+  english: Normal Equations
+  order: 12
+  root: normalEquation
+  legend: [gramMatrix, leastSquares, featureResponse]
+  paper: '@leastSquares'
+
+formulas:
+  normalEquation:
+    name: 残差平方和の停留条件
+    symbol: 'X^{\mathsf T}X\hat w=X^{\mathsf T}y'
+    formula: '@gramMatrix{@layerInput ^{\mathsf T}@layerInput}\,@leastSquares\allowbreak =@featureResponse'
+    text: 残差平方和を係数で微分して0とおくと，残差が入力の各列と直交する．列が一次独立なら解は一意になる．列がほぼ従属なときは元の行列を直接扱うlstsqのほうが安定する．
+    keywords: 正規方程式 normal equations
+    related: [solve, cholesky, gradVector, projection]
+
+  featureResponse:
+    name: 各列と目的変数の内積
+    symbol: '@layerInput ^{\mathsf T}@responseVector'
+    formula: '(@self)_j=\sum_i X_{ij}@truth'
+    text: 入力の第j列と正解値を要素ごとに掛けて足す．1だけの列に対応する成分は正解値の総和になる．
+    related: [dotProduct]
+
+example:
+  torch: |
+    import torch
+
+    def normal_equation(x, y):  # @layerInput @responseVector
+        gram = x.T @ x  # @gramMatrix
+        rhs = x.T @ y  # @featureResponse
+        return torch.linalg.solve(gram, rhs)  # @normalEquation @leastSquares
+  scratch: |
+    import torch
+
+    def normal_equation(x, y):  # @layerInput @responseVector
+        gram = (x[:, :, None] * x[:, None, :]).sum(0)  # @gramMatrix
+        rhs = (x * y[:, None]).sum(0)  # @featureResponse
+        lower = torch.linalg.cholesky(gram)
+        z = torch.linalg.solve_triangular(
+            lower, rhs[:, None], upper=False)
+        w = torch.linalg.solve_triangular(
+            lower.T, z, upper=True)  # @normalEquation @leastSquares
+        return w.squeeze(-1)
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
+    y = torch.tensor([1., 2., 4.])
+    print(normal_equation(x, y))

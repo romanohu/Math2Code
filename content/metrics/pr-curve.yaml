@@ -1,0 +1,45 @@
+page:
+  name: PR曲線
+  english: Precision-Recall Curve
+  order: 65
+  root: prCurve
+  legend: [recall, precision, thresholdSet]
+  paper:
+    label: 基礎論文
+    title: The Relationship Between Precision-Recall and ROC Curves
+    url: https://ftp.cs.wisc.edu/machine-learning/shavlik-group/davis.icml06.pdf
+
+formulas:
+  prCurve:
+    name: 再現率と適合率の組
+    symbol: '\mathrm{PR}'
+    formula: '@self=\{(@recall(t),@precision(t))\allowbreak :t\in @thresholdSet{T}\}'
+    text: しきい値を下げるとどれだけ多くの正例を拾い，どれだけ誤検出が混ざるかを追う．正例が1件以上ある場合を扱い，何も選ばない始点だけは慣例で適合率を1とする．
+    keywords: PR curve Precision Recall 適合率再現率曲線
+    related: [roc, thresholdCounts]
+
+example:
+  uses: [thresholdCounts]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def pr_curve(y, p):  # @binaryLabel @binaryProb
+        _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
+        recall = tp / tp[-1]  # @recall
+        precision = tp[1:] / (tp[1:] + fp[1:])  # @precision
+        precision = F.pad(precision, (1, 0), value=1.)
+        return torch.stack([recall, precision], dim=1)  # @prCurve
+  scratch: |
+    import torch
+
+    def pr_curve(y, p):  # @binaryLabel @binaryProb
+        _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
+        total = tp + fp
+        precision = torch.where(total > 0, tp / total.clamp_min(1), 1.)  # @precision
+        recall = tp / (y == 1).sum()  # @recall
+        return torch.stack([recall, precision], dim=1)  # @prCurve
+  sample: |
+    y = torch.tensor([1, 0, 1, 0])
+    p = torch.tensor([0.9, 0.7, 0.7, 0.1])
+    print(pr_curve(y, p))

@@ -1,0 +1,45 @@
+page:
+  name: Depthwise畳み込み
+  english: Depthwise Convolution
+  order: 20
+  root: depthwise
+  legend: [depthKernel, convWindow]
+  paper:
+    label: 基礎論文
+    title: "MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications"
+    url: https://arxiv.org/abs/1704.04861
+
+formulas:
+  depthwise:
+    name: チャネルごとに独立した畳み込み
+    symbol: 'D_{cij}'
+    formula: '@self=\sum_{u,v} @depthKernel\,@convWindow{X_{c,i+u,j+v}}'
+    text: 入力の各チャネルに1枚ずつ専用のフィルタを掛ける．チャネルをまたぐ和は取らない．例は1枚の画像を使い，最初のチャネルで横の差，次のチャネルで縦の差を測る．
+    keywords: depthwise convolution DWConv 深さ方向畳み込み groups
+    related: [conv]
+
+  depthKernel:
+    name: 1チャネル専用のフィルタ
+    symbol: 'K_{cuv}'
+    formula: 'K_c\in\mathbb R^{k_h\times k_w}'
+    text: 入力チャネル数と同じ数のグループに分ける．各グループが参照する入力は1チャネルなので，重みの第2軸の長さは1になる．
+    keywords: depthwise kernel grouped convolution
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def depthwise(x, kernel):  # @convWindow @depthKernel
+        return F.conv2d(x, kernel[:, None], groups=x.size(0))  # @depthwise
+  scratch: |
+    import torch
+
+    def depthwise(x, kernel):  # @convWindow @depthKernel
+        h, w = kernel.shape[-2:]
+        patches = x.unfold(1, h, 1).unfold(2, w, 1)  # @convWindow
+        return (patches * kernel[:, None, None]).sum((-1, -2))  # @depthwise
+  sample: |
+    x = torch.arange(18.).reshape(2, 3, 3)
+    k = torch.tensor([[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]])
+    print(depthwise(x, k))

@@ -1,0 +1,64 @@
+page:
+  name: FlashAttention
+  english: Blockwise Exact Attention
+  order: 75
+  root: flashAttention
+  legend: [priorOutput, tileWeights, onlineSum, attnValue]
+  paper:
+    title: "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+    url: https://arxiv.org/abs/2205.14135
+
+formulas:
+  flashAttention:
+    name: ブロック単位の注意の更新
+    symbol: 'o_t'
+    formula: '@self=\frac{@priorOutput+@tileWeights\,@attnValue{V_t}}{@onlineSum}'
+    text: クエリ1行について，キーとバリューを少しずつ読みながら通常のAttentionと同じ出力を求める．tはブロック番号である．スクラッチ版はこの更新を全行で行う．PyTorch版で使われるカーネルは実行環境に依存する．
+    keywords: Flash Attention フラッシュアテンション タイル 分割 SDPA
+    related: [attention]
+
+  priorOutput:
+    name: 新しい基準に換算した過去の寄与
+    short: 'u_t'
+    symbol: '@rescaleOld\,@onlineSum{\ell_{t-1}}\,o_{t-1}'
+    formula: 'u_t=@self'
+    text: 前の出力に前の分母を掛け，正規化する前の和に戻す．次に指数の基準を今回の最大値に合わせる．最初は分母も出力も0から始める．
+    keywords: rescaling
+
+  tileWeights:
+    name: 今回のブロックの未正規化の重み
+    symbol: 'P_t'
+    formula: '@self=\exp\!\left(@scores{S_t}-@runningMax\right)'
+    text: 今回のブロックのスコアから，ここまでに読んだ範囲の最大値を行ごとに引く．行和を分母の更新に使い，同じ重みでバリューを足し合わせる．
+    keywords: block attention
+    related: [onlineSum]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def flash_step(q, k, v):  # @query @key @attnValue
+        return F.scaled_dot_product_attention(q, k, v)  # @flashAttention @priorOutput @tileWeights @onlineSum @rescaleOld @runningMax @scores
+  scratch: |
+    import torch
+
+    def flash_step(q, k, v, size=2):  # @query @key @attnValue
+        m = q.new_full((len(q), 1), -torch.inf)
+        total = torch.zeros_like(m)
+        out = q.new_zeros(len(q), v.size(-1))
+        for kb, vb in zip(k.split(size), v.split(size)):
+            s = q @ kb.T / k.size(-1)**0.5  # @scores
+            new_m = torch.maximum(m, s.amax(-1, keepdim=True))  # @runningMax
+            r = (m - new_m).exp()  # @rescaleOld
+            old = r * total * out  # @priorOutput
+            p = (s - new_m).exp()  # @tileWeights
+            total = r * total + p.sum(-1, keepdim=True)  # @onlineSum
+            out = (old + p @ vb) / total  # @flashAttention
+            m = new_m
+        return out
+  sample: |
+    q = torch.tensor([[1., 0.], [0., 1.]])
+    k = torch.tensor([[1., 1.], [0., 2.], [3., 0.]])
+    v = torch.tensor([[1., 0.], [3., 2.], [0., 1.]])
+    print(flash_step(q, k, v))

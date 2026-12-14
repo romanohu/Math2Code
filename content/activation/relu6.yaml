@@ -1,0 +1,34 @@
+page:
+  name: ReLU6
+  english: Capped Rectified Linear Unit
+  order: 11
+  root: relu6
+  legend: [relu, actX]
+  paper:
+    title: Convolutional Deep Belief Networks on CIFAR-10
+    url: https://cave.cs.toronto.edu/kriz/conv-cifar10-aug2010.pdf
+
+formulas:
+  relu6:
+    name: 上限付きReLU
+    symbol: '\operatorname{ReLU6}'
+    formula: '@self(@actX)=\min(6,@relu(@actX))'
+    text: ReLUの出力が6を超えたら6に切り詰める．例の−1は0，2はそのまま2，8は6になる．
+    keywords: ReLU-6 クリップ 上限
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def relu6(x):  # @actX
+        return F.relu6(x)  # @relu6 @relu
+  scratch: |
+    import torch
+
+    def relu6(x):  # @actX
+        positive = torch.where(x > 0, x, 0.)  # @relu
+        return torch.where(positive < 6, positive, 6.)  # @relu6
+  sample: |
+    x = torch.tensor([-1., 2., 8.])
+    print(relu6(x))

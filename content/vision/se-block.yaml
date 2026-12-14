@@ -1,0 +1,63 @@
+page:
+  name: SEブロック
+  english: Squeeze-and-Excitation Block
+  order: 41
+  root: seBlock
+  legend: [channelGate, pixel]
+  paper:
+    title: Squeeze-and-Excitation Networks
+    url: https://arxiv.org/abs/1709.01507
+
+formulas:
+  seBlock:
+    name: チャネルごとに倍率を決める層
+    symbol: 'y_{nchw}'
+    formula: '@self=@channelGate\,@pixel'
+    text: 画像全体の情報から，チャネルごとに0から1の倍率を決める．同じ画像の同じチャネルでは，どの画素にも同じ値を掛ける．
+    keywords: SENet squeeze excitation SE layer チャネル注意
+    related: [conv]
+
+  channelGate:
+    name: 各チャネルに掛ける重み
+    symbol: 's_{nc}'
+    formula: 's_n=@sigmoid\!\left(@seExpand @relu(@seReduce @globalPool{z_n})\right)'
+    text: チャネルごとの空間平均を集めたベクトルを2つの線形変換に通す．例ではバイアスを省き，2つのチャネルの平均値の差で倍率を変える．
+    keywords: excitation channel attention
+
+  seReduce:
+    name: チャネル数をいったん減らす行列
+    symbol: 'W_1'
+    text: 入力のチャネル数より少ない行を持つ．例では2つの平均値の差を1つの値にまとめる．
+    keywords: squeeze bottleneck
+    related: [affine]
+
+  seExpand:
+    name: チャネル数を元に戻す行列
+    symbol: 'W_2'
+    text: 圧縮したベクトルから，各チャネルのゲートに入れる値を作る．例は片方に正，もう片方に負の重みを掛ける．
+    keywords: expansion
+
+example:
+  uses: [globalPool]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def se_block(x, down, up):  # @pixel @seReduce @seExpand
+        z = gap(x)  # @globalPool
+        h = F.relu(F.linear(z, down))  # @relu @seReduce
+        gate = F.linear(h, up).sigmoid()  # @channelGate @seExpand @sigmoid
+        return x * gate[:, :, None, None]  # @seBlock
+  scratch: |
+    import torch
+
+    def se_block(x, down, up):  # @pixel @seReduce @seExpand
+        z = gap(x)  # @globalPool
+        h = (z @ down.T).clamp_min(0)  # @relu @seReduce
+        gate = 1 / (1 + (-(h @ up.T)).exp())  # @channelGate @seExpand @sigmoid
+        return torch.einsum("nchw,nc->nchw", x, gate)  # @seBlock
+  sample: |
+    x = torch.arange(8.).reshape(1, 2, 2, 2)
+    down = torch.tensor([[-1., 1.]])
+    up = torch.tensor([[0.5], [-0.5]])
+    print(se_block(x, down, up))

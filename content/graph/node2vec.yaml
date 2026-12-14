@@ -1,0 +1,68 @@
+page:
+  name: node2vec
+  english: Biased Random Walk
+  order: 23
+  root: nodeWalk
+  legend: [walkBias, adjacency, previousNode]
+  paper:
+    title: "node2vec: Scalable Feature Learning for Networks"
+    url: https://arxiv.org/abs/1607.00653
+
+formulas:
+  nodeWalk:
+    name: 直前の頂点を考慮した遷移確率
+    symbol: 'P(j\mid v,t)'
+    formula: '@self=\frac{@adjacency{A_{jv}}\,@walkBias(@previousNode,j)}{\sum_k @adjacency{A_{kv}}\,@walkBias(@previousNode,k)}'
+    text: 直前の頂点tから現在の頂点vに移動した後で，次の頂点jを選ぶ．例は重みのない無向グラフを使う．こうして得た頂点列を文とみなすと，Skip-gramで頂点の埋め込みを学習できる．
+    keywords: node2vec ランダムウォーク グラフ埋め込み
+    related: [skipGram, sgns]
+
+  walkBias:
+    name: 直前の頂点からの距離による重み
+    symbol: '\alpha'
+    formula: '@self(t,j)=\begin{cases}1/@returnBias&j=t\\1&@adjacency{A_{jt}}=1\\1/@outBias&\text{otherwise}\end{cases}'
+    text: 1つ前にいた頂点に戻る場合，その近所に移る場合，2辺先まで離れる場合に分ける．例は頂点1から0，2，3へ移る重みがそれぞれ0.5，1，2になる．
+    keywords: transition bias
+
+  previousNode:
+    name: 1つ前の頂点
+    symbol: 't'
+    text: 例では頂点0から1へ移動した直後を扱う．0に隣接する頂点2と，0から2辺離れた頂点3を区別する．
+
+  returnBias:
+    name: 戻りやすさを調整する係数
+    symbol: 'p'
+    text: 正の係数である．小さくすると直前の頂点へ戻る重みが増える．
+    keywords: return parameter
+
+  outBias:
+    name: 外側への進みやすさを調整する係数
+    symbol: 'q'
+    text: 正の係数である．1未満なら直前の頂点から離れる方向を重くする．pとqがともに1なら，現在の頂点の近傍から一様に選ぶ．
+    keywords: in-out parameter
+
+example:
+  torch: |
+    import torch
+
+    def walk(a, prev, v, p, q):  # @adjacency @previousNode @returnBias @outBias
+        weight = torch.where(a[:, prev] > 0, 1., 1 / q)  # @walkBias
+        weight[prev] = 1 / p  # @returnBias
+        prob = a[:, v] * weight  # @walkBias
+        return prob / prob.sum()  # @nodeWalk
+  scratch: |
+    import torch
+
+    def walk(a, prev, v, p, q):  # @adjacency @previousNode @returnBias @outBias
+        w = a.new_zeros(len(a))
+        for j in range(len(a)):
+            if a[j, v] > 0:
+                if j == prev:
+                    w[j] = 1 / p  # @returnBias @walkBias
+                else:
+                    w[j] = 1. if a[j, prev] else 1 / q  # @outBias @walkBias
+        return w / sum(w)  # @nodeWalk
+  sample: |
+    a = torch.tensor([[0., 1., 1., 0.], [1., 0., 1., 1.],
+                      [1., 1., 0., 0.], [0., 1., 0., 0.]])
+    print(walk(a, prev=0, v=1, p=2., q=0.5))

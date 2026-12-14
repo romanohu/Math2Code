@@ -1,0 +1,63 @@
+page:
+  name: トリプレット損失
+  english: Triplet Loss
+  order: 20
+  root: triplet
+  legend: [posDistance, negDistance, tripletMargin, positivePart]
+  paper:
+    title: "FaceNet: A Unified Embedding for Face Recognition and Clustering"
+    url: https://arxiv.org/abs/1503.03832
+
+formulas:
+  triplet:
+    name: 正例と負例の距離差の損失
+    symbol: '\ell_{\rm tri}'
+    formula: '@self=\allowbreak @positivePart{[@posDistance-@negDistance+@tripletMargin]_+}'
+    text: 基準点aに対して，正例pまでの二乗距離より負例nまでの二乗距離が指定した幅以上大きければ損失は0になる．FaceNetに合わせ，例では単位ベクトルと二乗距離を使う．
+    keywords: TripletMarginWithDistanceLoss FaceNet アンカー トリプレット 距離学習
+    related: [contrastive, unitVector]
+
+  posDistance:
+    name: アンカーから正例までの二乗距離
+    symbol: 'd_{ap}^2'
+    formula: '@self=@euclidean{d(a,p)}^2'
+    text: 同じ対象を表す別の入力と比較する．単位ベクトルなら，1からコサイン類似度を引いた値の2倍と等しい．
+    related: [cosine]
+
+  negDistance:
+    name: アンカーから負例までの二乗距離
+    symbol: 'd_{an}^2'
+    formula: '@self=@euclidean{d(a,n)}^2'
+    text: 別の対象を表す入力との距離である．アンカーから遠く離れた負例ばかり選ぶと損失が0になりやすい．
+    keywords: hard negative
+
+  tripletMargin:
+    name: 二乗距離に求める差
+    symbol: 'm'
+    formula: '@negDistance\geq @posDistance+@self'
+    text: 絶対的な距離ではなく，正例と負例の距離の差に下限を設ける．例のマージンは0.5である．
+    keywords: margin
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def triplet(a, p, n, margin):  # @tripletMargin
+        def squared(x, y):
+            return torch.linalg.vector_norm(x - y, dim=-1).square()  # @euclidean
+        return F.triplet_margin_with_distance_loss(
+            a, p, n, distance_function=squared,
+            margin=margin, reduction="none")  # @triplet @posDistance @negDistance @positivePart
+  scratch: |
+    import torch
+
+    def triplet(a, p, n, margin):  # @tripletMargin
+        pos = ((a - p)**2).sum(-1)  # @posDistance @euclidean
+        neg = ((a - n)**2).sum(-1)  # @negDistance @euclidean
+        return (pos - neg + margin).clamp_min(0)  # @triplet @positivePart
+  sample: |
+    a = torch.tensor([[1., 0.], [1., 0.]])
+    p = torch.tensor([[0.8, 0.6], [0., 1.]])
+    n = torch.tensor([[0., 1.], [0.8, 0.6]])
+    print(triplet(a, p, n, 0.5))

@@ -1,0 +1,50 @@
+page:
+  name: ヒンジ損失
+  english: Hinge Loss
+  order: 12
+  root: hinge
+  legend: [signedMargin, signedLabel, positivePart]
+  paper: '@svm'
+
+formulas:
+  hinge:
+    name: マージンが足りない分の損失
+    symbol: '\ell_i'
+    formula: '@self=@positivePart{[1-@signedMargin]_+}'
+    text: 正しく分類しても，符号付きスコアが1未満なら損失が残る．例ではすべて正例で，スコアが−1，0.5，2のときの損失は2，0.5，0になる．
+    keywords: hinge loss ヒンジ マージン
+    related: [bce]
+
+  signedMargin:
+    name: 正解の向きに測ったスコア
+    symbol: '@signedLabel f_i'
+    formula: '@self=@signedLabel(@linearScore+@intercept)'
+    text: ラベルと予測スコアの符号が同じなら正，異なれば負になる．線形分類ではこの値を重みの長さで割ると，決定境界までの符号付き距離になる．
+    keywords: 機能的マージン functional margin
+    related: [linearRegression]
+
+  signedLabel:
+    name: 符号で表す二値ラベル
+    symbol: 'y_i'
+    formula: '@self\in\{-1,+1\}'
+    text: 負例に−1，正例に1を割り当てる．0と1のラベルなら，2倍してから1を引くと変換できる．
+    keywords: binary class 符号
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def hinge(score, y):  # @signedLabel
+        return F.margin_ranking_loss(
+            score, torch.zeros_like(score), y,
+            margin=1., reduction="none")  # @hinge @positivePart @signedMargin
+  scratch: |
+    import torch
+
+    def hinge(score, y):  # @signedLabel
+        margin = score * y  # @signedMargin
+        return (1 - margin).clamp_min(0)  # @hinge @positivePart
+  sample: |
+    score = torch.tensor([-1., 0.5, 2.])
+    print(hinge(score, torch.ones_like(score)))

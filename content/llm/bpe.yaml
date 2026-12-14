@@ -1,0 +1,53 @@
+page:
+  name: BPE
+  english: Byte Pair Encoding
+  order: 2
+  root: bpe
+  legend: [pairCount, symbolPair]
+  paper:
+    title: Neural Machine Translation of Rare Words with Subword Units
+    url: https://arxiv.org/abs/1508.07909
+
+formulas:
+  bpe:
+    name: 次に結合する隣接記号の選択
+    symbol: '(a^*,b^*)'
+    formula: '@self=\arg\max_{@symbolPair}@pairCount(a,b)'
+    text: 隣り合う記号のうち，最も多く出現する組を1つにまとめて語彙を増やす．例は学習の1ステップで，次にまとめる組を返す．同数ならIDの辞書順で先の組を選ぶ．
+    keywords: バイトペア符号化 サブワード tokenizer トークナイザ 分かち書き
+    related: [embedding]
+
+  pairCount:
+    name: 隣接ペアの出現数
+    symbol: 'c'
+    formula: '@self(a,b)=\sum_{s\in D}\sum_{t=1}^{\lvert s\rvert-1}\allowbreak \mathbf1[(s_t,s_{t+1})=(a,b)]'
+    text: 各単語を記号IDの列として，列の中で1つずつずらしながら組を数える．別の単語の末尾と先頭はつながない．例の組（1，2）は合計3回現れる．
+    keywords: pair frequency
+
+  symbolPair:
+    name: 順序を保った隣接記号
+    symbol: '(a,b)'
+    text: 前の記号と次の記号の順序を区別する．（1，2）を結合しても，（2，1）は別の組なので残る．
+    keywords: bigram
+
+example:
+  torch: |
+    import torch
+
+    def bpe_pair(words):  # @symbolPair
+        pairs = torch.cat([w.unfold(0, 2, 1) for w in words if len(w) >= 2])
+        ids, counts = torch.unique(pairs, dim=0, sorted=True, return_counts=True)  # @pairCount
+        return ids[counts.argmax()]  # @bpe
+  scratch: |
+    import torch
+
+    def bpe_pair(words):  # @symbolPair
+        counts = {}
+        for w in words:
+            for a, b in zip(w.tolist(), w[1:].tolist()):
+                counts[a, b] = counts.get((a, b), 0) + 1  # @pairCount
+        best = max(sorted(counts), key=counts.get)  # @bpe
+        return words[0].new_tensor(best)
+  sample: |
+    words = [torch.tensor([1, 2, 1, 2]), torch.tensor([1, 2, 3])]
+    print(bpe_pair(words))

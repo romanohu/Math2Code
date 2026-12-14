@@ -74,6 +74,36 @@ function codeLines(text, file, parts) {
   })
 }
 
+function includeExamples(file, examples, parts) {
+  const files = new Set()
+  function visit(path, stack) {
+    check(!stack.includes(path), `${file} — example.uses の循環参照 ${[...stack, path].join(' → ')}`)
+    if (files.has(path)) return
+    files.add(path)
+    const uses = examples[path].uses ?? []
+    check(Array.isArray(uses), `${path} — example.uses には数式IDの配列を指定`)
+    for (const id of uses) {
+      const target = parts[id]?.example
+      check(examples[target], `${path} — 参照先 @${id} の実装例がない`)
+      visit(target, [...stack, path])
+    }
+  }
+  visit(file, [])
+  const result = { sample: examples[file].sample }
+  for (const mode of ['torch', 'scratch']) {
+    const imports = new Map(), body = []
+    for (const path of files) {
+      body.push({ code: '', ids: [] })
+      for (const line of examples[path][mode]) {
+        if (/^(import|from) /.test(line.code)) imports.set(line.code, line)
+        else if (line.code || body.at(-1).code) body.push(line)
+      }
+    }
+    result[mode] = [...imports.values(), ...body]
+  }
+  return result
+}
+
 export function loadCatalog(dir = 'content') {
   const topics = read(join(dir, 'topics.yaml'))
   const source = {}, parts = {}, examples = {}
@@ -157,6 +187,10 @@ export function loadCatalog(dir = 'content') {
     for (const target of part.related) check(roots.has(target), `${where} — 関連するページ ${target} がない`)
     check(examples[part.example]?.torch.some(line => line.ids.includes(id)), `${where} — 実装例に # @${id} がない`)
   }
-  return { groups: groups.filter(group => group.lessons.length), parts, examples }
+  const resolved = {}
+  for (const [file, example] of Object.entries(examples)) {
+    resolved[file] = example.uses === undefined ? example : includeExamples(file, examples, parts)
+  }
+  return { groups: groups.filter(group => group.lessons.length), parts, examples: resolved }
 }
 

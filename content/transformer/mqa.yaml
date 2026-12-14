@@ -1,0 +1,51 @@
+page:
+  name: MQA
+  english: Multi-Query Attention
+  order: 68
+  root: mqa
+  legend: [sharedKV, query, attention]
+  paper:
+    title: "Fast Transformer Decoding: One Write-Head is All You Need"
+    url: https://arxiv.org/abs/1911.02150
+
+formulas:
+  mqa:
+    name: 全ヘッドでKVを共有する注意
+    symbol: 'O_i'
+    formula: '@self=@attention\!\left(@query{Q_i},@sharedKV\right)'
+    text: クエリはヘッドごとに変え，すべてのヘッドで同じキーとバリューを読む．例は4組のクエリに1組のKVを割り当てる．KVを1組ずつ持つ場合と比べてキャッシュの要素数は4分の1になる．
+    keywords: multi query attention マルチクエリ注意
+    related: [multiHead, kvCache]
+
+  sharedKV:
+    name: 1組のキーとバリュー
+    symbol: '@key{K_0},@attnValue{V_0}'
+    formula: '(K_i,V_i)=(@self)\quad(\forall i)'
+    text: KVのヘッド軸の長さは1である．クエリの内容が異なるので，同じKVを読んでも各ヘッドが返す値は変わりうる．
+    keywords: shared key value
+    related: [gqa]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def mqa(q, k, v):  # @query @key @attnValue
+        return F.scaled_dot_product_attention(  # @attention @mqa
+            q, k, v, enable_gqa=True  # @sharedKV
+        )
+  scratch: |
+    import torch
+
+    def mqa(q, k, v):  # @query @key @attnValue
+        shared_k, shared_v = k[:, 0], v[:, 0]  # @sharedKV
+        heads = []
+        for qi in q.unbind(1):
+            scores = qi @ shared_k.transpose(-1, -2)
+            w = (scores / k.size(-1)**0.5).softmax(-1)  # @attention
+            heads.append(w @ shared_v)  # @mqa
+        return torch.stack(heads, dim=1)
+  sample: |
+    q = torch.arange(16.).view(1, 4, 2, 2) / 8
+    k = q[:, :1].contiguous()
+    print(mqa(q, k, k))

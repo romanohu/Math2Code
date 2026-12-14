@@ -1,0 +1,43 @@
+page:
+  name: HardSwish
+  english: Hard Swish Activation
+  order: 31
+  root: hardSwish
+  legend: [hardGate, relu6, actX]
+  paper:
+    title: Searching for MobileNetV3
+    url: https://arxiv.org/abs/1905.02244
+
+formulas:
+  hardSwish:
+    name: 区分線形のゲートを使うSwish
+    symbol: '\operatorname{h\text{-}swish}'
+    formula: '@self(@actX)=@actX\,@hardGate'
+    text: SiLUのシグモイドを折れ線で近似する．−3以下なら0，3以上なら入力をそのまま返す．間では入力とゲートを掛けるので2次関数になる．
+    keywords: Hardswish h-swish ハードスウィッシュ
+    related: [silu]
+
+  hardGate:
+    name: 0から1まで直線的に変わるゲート
+    symbol: '\frac{@relu6(@actX+3)}{6}'
+    formula: 'g(x)=@self'
+    text: 入力を3だけずらしてReLU6に通し，6で割る．−3，0，3の入力に対して，ゲートは0，0.5，1を返す．
+    keywords: HardSigmoid hard sigmoid
+    related: [sigmoid]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def hard_swish(x):  # @actX
+        return F.hardswish(x)  # @hardSwish @hardGate @relu6
+  scratch: |
+    import torch
+
+    def hard_swish(x):  # @actX
+        gate = (x + 3).clamp(0, 6) / 6  # @hardGate @relu6
+        return x * gate  # @hardSwish
+  sample: |
+    x = torch.tensor([-4., -1., 0., 1., 4.])
+    print(hard_swish(x))

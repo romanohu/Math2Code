@@ -1,0 +1,71 @@
+page:
+  name: シルエット係数
+  english: Silhouette Coefficient
+  order: 20
+  root: silhouette
+  legend: [withinCluster, otherCluster]
+  paper:
+    title: "Silhouettes: A Graphical Aid to the Interpretation and Validation of Cluster Analysis"
+    url: https://doi.org/10.1016/0377-0427(87)90125-7
+
+formulas:
+  silhouette:
+    name: 各点のまとまりと分離度
+    symbol: 's_i'
+    formula: '@self=\frac{@otherCluster-@withinCluster}{\max(@withinCluster,@otherCluster)}'
+    text: 自分のクラスタに近く，ほかのクラスタから遠いほど1に近い．負なら別のクラスタのほうが平均的に近い．例では単独の点と分母が0の点は0とし，2つ以上のクラスタを仮定する．
+    keywords: silhouette score クラスタ評価
+    related: [kMeans]
+
+  withinCluster:
+    name: 同じクラスタ内の平均距離
+    symbol: 'a_i'
+    formula: '@self=\frac{\sum_{j\in C(i),\,j\ne i}@pairDistance}{\lvert C(i)\rvert-1}'
+    text: 自分自身を除き，同じクラスタの点までの距離を平均する．中心までの距離とは異なる．
+
+  otherCluster:
+    name: 最も近い別クラスタへの平均距離
+    symbol: 'b_i'
+    formula: '@self=\min_{C\ne C(i)}\allowbreak \frac{1}{\lvert C\rvert}\sum_{j\in C}@pairDistance'
+    text: ほかのクラスタごとに全点までの距離を平均し，その最小値を取る．最寄りの1点だけでは判断しない．
+
+example:
+  uses: [pairDistance]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def silhouette(x, labels):
+        d = distances(x, x).fill_diagonal_(0)  # @pairDistance
+        _, ids = labels.unique(return_inverse=True)
+        group = F.one_hot(ids).to(d.dtype)
+        n = group.sum(0)
+        sums = d @ group
+        own = n[ids] - 1
+        a = (sums * group).sum(1) / own.clamp_min(1)  # @withinCluster
+        means = (sums / n).masked_fill(group.bool(), torch.inf)
+        b = means.amin(1)  # @otherCluster
+        scale = torch.maximum(a, b)
+        ok = (own > 0) & (scale > 0)
+        return torch.where(ok, (b - a) / scale.where(ok, 1.), 0.)  # @silhouette
+  scratch: |
+    import torch
+
+    def silhouette(x, labels):
+        d = distances(x, x)  # @pairDistance
+        out = x.new_zeros(len(x))
+        for i, c in enumerate(labels):
+            same = labels == c
+            same[i] = False
+            if not same.any():
+                continue
+            a = d[i, same].mean()  # @withinCluster
+            b = min(d[i, labels == k].mean()
+                    for k in labels.unique() if k != c)  # @otherCluster
+            if max(a, b) > 0:
+                out[i] = (b - a) / max(a, b)  # @silhouette
+        return out
+  sample: |
+    x = torch.tensor([[0.], [1.], [5.], [6.], [12.]])
+    labels = torch.tensor([0, 0, 1, 1, 2])
+    print(silhouette(x, labels))

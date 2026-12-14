@@ -1,0 +1,52 @@
+page:
+  name: マクロF1
+  english: Macro F1 Score
+  order: 44
+  root: macroF
+  legend: [classF, count]
+  paper: '@confusion'
+
+formulas:
+  macroF:
+    name: クラスごとのF1の平均
+    symbol: 'F_{\rm macro}'
+    formula: '@self=\frac{1}{@count}\sum_{c=1}^{@count}@classF'
+    text: 各クラスを一度ずつ正例とみなしてF1を求め，クラス数で割る．件数の少ないクラスも同じ重みを持つ．例では出現も予測もないクラスのF1を0として平均に含める．
+    keywords: macro average マクロ平均 多クラス分類 不均衡データ
+    related: [accuracy]
+
+  classF:
+    name: 1クラス対残りのF1
+    symbol: 'F_{1,c}'
+    formula: '@self=\allowbreak @fOne(\mathbf1\{@target=c\},\mathbf1\{\hat y_i=c\})'
+    text: 注目するクラスcに属するかどうかで二値化する．全クラスの適合率と再現率をそれぞれ平均してからF1に変換すると，一般には値が異なる．
+    keywords: one versus rest
+
+example:
+  uses: [fOne]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def macro_f1(y, pred, classes):  # @count
+        actual = F.one_hot(y, classes)
+        chosen = F.one_hot(pred, classes)
+        tp = (actual * chosen).sum(0)  # @tp
+        totals = actual.sum(0) + chosen.sum(0)  # @fp @fn
+        scores = 2 * tp / totals.clamp_min(1)  # @classF @fOne
+        return scores.mean()  # @macroF
+  scratch: |
+    import torch
+
+    def macro_f1(y, pred, classes):  # @count
+        scores = []
+        for c in range(classes):
+            actual = y == c  # @fn
+            chosen = pred == c  # @fp
+            score = f1(actual, chosen)  # @classF @fOne @tp
+            scores.append(score)
+        return torch.stack(scores).sum() / classes  # @macroF
+  sample: |
+    y = torch.tensor([0, 0, 0, 1, 2])
+    pred = torch.tensor([0, 0, 0, 0, 2])
+    print(macro_f1(y, pred, 3))

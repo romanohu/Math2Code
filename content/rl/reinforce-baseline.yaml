@@ -1,0 +1,56 @@
+page:
+  name: ベースライン付きREINFORCE
+  english: REINFORCE with Baseline
+  order: 52
+  root: baseReinforce
+  legend: [centeredReturn, baseline, discounted, chosenLogProb]
+  paper: '@reinforce'
+
+formulas:
+  baseReinforce:
+    name: 基準を引いた方策勾配の損失
+    symbol: 'L_b'
+    formula: '@self=-\frac1{@horizon}\sum_t\allowbreak @centeredReturn\,@chosenLogProb'
+    text: 方策が選んだ行動の対数確率を，実際の収益と基準値の差で重み付けする．この例では方策を更新するために，基準値を定数として扱う．
+    keywords: baseline policy gradient 報酬の分散低減
+    related: [actorCritic, advantage, adv]
+
+  centeredReturn:
+    name: 収益が基準値を上回った分
+    symbol: '(@discounted-@baseline)'
+    formula: '\hat A_t=@self'
+    text: 基準に状態価値を使えば，観測した収益を使うアドバンテージの推定になる．差が負なら，選んだ行動の確率を下げる方向に働く．
+    related: [mcValue]
+
+  baseline:
+    name: 行動に依存しない基準値
+    symbol: 'b(s_t)'
+    formula: '\sum_a @actionProb{\pi(a\mid s_t)} @self=@self'
+    text: 同じ状態ではどの行動にも同じ量を引く．選んだ行動に依存しない基準値を固定すると，方策勾配の期待値を変えずに分散を下げられる場合がある．
+    keywords: baseline control variate
+    related: [bellman]
+
+example:
+  torch: |
+    import torch
+
+    def reinforce(logits, actions, returns, baseline):  # @action @discounted @baseline @horizon
+        policy = torch.distributions.Categorical(logits=logits)
+        logp = policy.log_prob(actions)  # @chosenLogProb
+        adv = (returns - baseline).detach()  # @centeredReturn
+        return -(adv * logp).mean()  # @baseReinforce
+  scratch: |
+    import torch
+
+    def reinforce(logits, actions, returns, baseline):  # @action @discounted @baseline @horizon
+        log_z = torch.logsumexp(logits, dim=1)
+        chosen = logits.gather(1, actions[:, None]).squeeze(1)
+        logp = chosen - log_z  # @chosenLogProb
+        adv = returns.detach() - baseline.detach()  # @centeredReturn
+        return -(adv * logp).sum() / len(actions)  # @baseReinforce
+  sample: |
+    logits = torch.tensor([[0., 1.], [1., 0.]])
+    actions = torch.tensor([1, 1])
+    returns = torch.tensor([2., 1.])
+    baseline = torch.tensor([1., 1.5])
+    print(reinforce(logits, actions, returns, baseline))

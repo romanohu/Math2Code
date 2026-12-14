@@ -1,0 +1,50 @@
+page:
+  name: Thompson Sampling
+  english: Bayesian Probability Matching
+  order: 15
+  root: thompson
+  legend: [posteriorDraw, betaUpdate]
+  paper:
+    title: On the Likelihood That One Unknown Probability Exceeds Another in View of the Evidence of Two Samples
+    url: https://doi.org/10.1093/biomet/25.3-4.285
+
+formulas:
+  thompson:
+    name: 事後分布を使った腕の選択
+    symbol: 'a_t'
+    formula: '@posteriorDraw\sim @betaUpdate{\operatorname{Beta}(a_i,b_i)},\allowbreak \qquad @self=\arg\max_i @posteriorDraw'
+    text: 各腕について成功確率の事後分布から独立に1回ずつ値を引き，最大の腕を選ぶ．事後平均だけで決める場合と違い，観測数の少ない腕も選ばれうる．例では乱数の種を固定する．
+    keywords: トンプソンサンプリング Thompson sampling TS ベイズバンディット
+    related: [ucb]
+
+  posteriorDraw:
+    name: 各腕で引いた成功確率
+    symbol: '\tilde p_i'
+    formula: '\tilde p_i\in[0,1]'
+    text: 引くのは0と1の報酬を生む確率である．例では各腕に独立な一様事前分布を置き，成功数と失敗数を加えたベータ分布から引く．スクラッチ版は2成分のディリクレ分布の最初の成分がベータ分布に従うことを使う．
+    related: [betaPdf, betaUpdate, dirichlet]
+
+example:
+  torch: |
+    import torch
+
+    def thompson(wins, losses):  # @betaUpdate
+        posterior = torch.distributions.Beta(wins + 1, losses + 1)
+        sample = posterior.sample()  # @posteriorDraw
+        return sample.argmax()  # @thompson
+  scratch: |
+    import torch
+
+    def thompson(wins, losses):  # @betaUpdate
+        params = torch.stack([wins + 1, losses + 1], dim=-1)
+        pair = torch.distributions.Dirichlet(params).sample()  # @posteriorDraw
+        best = 0
+        for i in range(1, len(pair)):
+            if pair[i, 0] > pair[best, 0]:
+                best = i
+        return wins.new_tensor(best, dtype=torch.long)  # @thompson
+  sample: |
+    torch.manual_seed(7)
+    wins = torch.tensor([8., 2., 0.])
+    losses = torch.tensor([2., 1., 0.])
+    print(thompson(wins, losses))

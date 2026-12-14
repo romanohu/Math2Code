@@ -1,0 +1,40 @@
+page:
+  name: F1スコア
+  english: F1 Score
+  order: 40
+  root: fOne
+  legend: [precision, recall, tp, fp]
+  paper: '@confusion'
+
+formulas:
+  fOne:
+    name: 適合率と再現率の調和平均
+    symbol: 'F_1'
+    formula: '@self=\frac{2@precision @recall}{@precision+@recall}\allowbreak =\frac{2@tp}{2@tp+@fp+@fn}'
+    text: 適合率と再現率の片方が低いと値が下がる．例では真陽性2件，誤検出2件，見逃し1件なので4/7になる．正例も正例の予測もないときは0とする．
+    keywords: F-measure F値 F1-score 調和平均 F score
+    related: [confusion]
+
+example:
+  uses: [confusion]
+  torch: |
+    import torch
+
+    def f1(y, pred):
+        m = confusion(y, pred)
+        tp = m[1, 1]  # @tp
+        predicted = m[:, 1].sum()  # @precision @fp
+        actual = m[1].sum()  # @recall @fn
+        return 2 * tp / (predicted + actual).clamp_min(1)  # @fOne
+  scratch: |
+    import torch
+
+    def f1(y, pred):
+        (_, fp), (fn, tp) = confusion(y, pred)  # @tp @fp @fn
+        p = tp / (tp + fp).clamp_min(1)  # @precision
+        r = tp / (tp + fn).clamp_min(1)  # @recall
+        return 2 * p * r / (p + r) if tp > 0 else tp.float()  # @fOne
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    print(f1(y, pred))

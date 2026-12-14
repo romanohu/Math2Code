@@ -1,0 +1,51 @@
+page:
+  name: 方策反復法
+  english: Policy Iteration
+  order: 14
+  root: policyIteration
+  legend: [policyEval, actionValue, improvedAction]
+  paper: '@policyEval'
+
+formulas:
+  policyIteration:
+    name: 方策評価と方策改善の1反復
+    symbol: '\pi_{k+1}'
+    formula: '@policyEval{V^{\pi_k}}\longrightarrow @actionValue{Q^{\pi_k}(s,a)},\allowbreak\quad @self(a\mid s)=\mathbf1\{a=@improvedAction\}'
+    text: 現在の方策を固定して状態価値を計算し，最初の行動だけ変えた場合の価値を比較する．各状態で最大の行動に方策を更新し，方策が変わらなくなるまで繰り返す．例は1回分である．
+    keywords: policy improvement 方策改善 Howard 動的計画法
+    related: [valueIteration]
+
+  improvedAction:
+    name: 評価後の価値が最大の行動
+    symbol: 'a_s^*'
+    formula: '@self=\arg\max_a @actionValue{Q^{\pi_k}(s,a)}'
+    text: 各行動を選んだ後は現在の方策に戻るとして比較する．最大値が同じ行動が複数あれば，番号が小さいものに統一する．
+
+example:
+  uses: [policyEval]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def improve(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
+        v = evaluate(policy, prob, reward, gamma)  # @policyEval
+        q = reward + gamma * (prob @ v)  # @actionValue
+        best = q.argmax(-1)  # @improvedAction
+        return F.one_hot(best, q.size(1)).to(policy.dtype)  # @policyIteration
+  scratch: |
+    import torch
+
+    def improve(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
+        v = evaluate(policy, prob, reward, gamma)  # @policyEval
+        out = torch.zeros_like(policy)
+        for s in range(len(v)):
+            q = reward[s] + gamma * (prob[s] * v).sum(-1)  # @actionValue
+            best = q.argmax()  # @improvedAction
+            out[s, best] = 1  # @policyIteration
+        return out
+  sample: |
+    policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])
+    prob = torch.tensor([[[1., 0.], [0., 1.]],
+                         [[0., 1.], [1., 0.]]])
+    reward = torch.tensor([[0., 1.], [0., 2.]])
+    print(improve(policy, prob, reward))

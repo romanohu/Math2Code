@@ -1,0 +1,44 @@
+page:
+  name: 行動クローニング
+  english: Behavior Cloning
+  order: 85
+  root: behaviorCloning
+  legend: [expertAction, chosenLogProb, average]
+  paper:
+    label: 基礎論文
+    title: A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
+    url: https://arxiv.org/abs/1011.0686
+
+formulas:
+  behaviorCloning:
+    name: 記録された行動をまねる損失
+    symbol: 'L_{\rm BC}'
+    formula: '@self=-@average\allowbreak @chosenLogProb{\log\pi_\theta(@expertAction\mid s_i)}'
+    text: 専門家の状態と行動のペアを教師データとして方策を学ぶ．例では離散行動を使うため，分類の交差エントロピーと同じ計算になる．報酬の観測や環境とのやり取りは要らない．
+    keywords: Behavioral cloning BC 模倣学習 imitation learning オフライン強化学習
+    related: [crossEntropy, reinforce]
+
+  expertAction:
+    name: 教師データ内の行動
+    symbol: 'a_i^E'
+    text: 記録された行動番号を正解クラスとして与える．学習した方策自身が選んだ行動ではないため，学習時と実行時で訪れる状態の分布がずれることがある．
+    keywords: expert demonstration
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def clone_loss(logits, actions):  # @expertAction
+        return F.cross_entropy(logits, actions)  # @behaviorCloning @chosenLogProb @average
+  scratch: |
+    import torch
+
+    def clone_loss(logits, actions):  # @expertAction
+        selected = logits.gather(1, actions[:, None]).squeeze(1)
+        logp = selected - torch.logsumexp(logits, dim=-1)  # @chosenLogProb
+        return -logp.sum() / len(actions)  # @behaviorCloning @average
+  sample: |
+    logits = torch.tensor([[2., 0.], [0., 1.]])
+    actions = torch.tensor([0, 1])
+    print(clone_loss(logits, actions))

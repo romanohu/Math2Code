@@ -1,0 +1,60 @@
+page:
+  name: Mixup
+  english: Mixup Data Augmentation
+  order: 55
+  root: mixup
+  legend: [mixInput, mixLabel, mixFraction]
+  paper:
+    title: "mixup: Beyond Empirical Risk Minimization"
+    url: https://arxiv.org/abs/1710.09412
+
+formulas:
+  mixup:
+    name: 2つの入力と正解の線形補間
+    symbol: '(\tilde x,\tilde y)'
+    formula: '@self=\big(@mixInput,\allowbreak \ @mixLabel\big)'
+    text: 入力どうしと正解どうしを同じ比率で混ぜる．入力の割合を3対1にしたとき，正解も元のクラスに0.75と0.25を割り当てる．
+    keywords: mixup データ拡張 線形補間 画像分類
+    related: [smoothing]
+
+  mixInput:
+    name: 補間した入力
+    short: '\tilde x'
+    symbol: '@mixFraction x_a+(1-@mixFraction)x_b'
+    text: 2つの画像の同じ位置にある画素を重み付きで足す．画像の一部を切り取る操作は行わない．
+    keywords: input interpolation
+
+  mixLabel:
+    name: 補間した正解
+    short: '\tilde y'
+    symbol: '@mixFraction y_a+(1-@mixFraction)y_b'
+    text: クラス番号を混ぜると存在しない番号ができるので，確率ベクトルに変換した後で重みを掛ける．
+    keywords: soft label mix target
+    related: [crossEntropy]
+
+  mixFraction:
+    name: 1つ目を残す割合
+    symbol: '\lambda'
+    formula: '@self\sim @betaPdf{\operatorname{Beta}}(a,a)\quad(a>0)'
+    text: 0から1の間で指定する．Mixupでは左右対称なベータ分布から引き，CutMixでは実際の面積比を使う．例は結果を比べやすいように0.75に固定する．
+    keywords: mixing ratio lambda
+
+example:
+  torch: |
+    import torch
+
+    def mixup(xa, xb, ya, yb, ratio):  # @mixFraction
+        x = torch.lerp(xb, xa, ratio)  # @mixInput
+        y = torch.lerp(yb, ya, ratio)  # @mixLabel
+        return x, y  # @mixup
+  scratch: |
+    import torch
+
+    def mixup(xa, xb, ya, yb, ratio):  # @mixFraction
+        x = ratio * xa + (1 - ratio) * xb  # @mixInput
+        y = ratio * ya + (1 - ratio) * yb  # @mixLabel
+        return x, y  # @mixup
+  sample: |
+    a, b = torch.ones(2, 2), torch.zeros(2, 2)
+    ya, yb = torch.eye(2)
+    print(mixup(a, b, ya, yb, 0.75))

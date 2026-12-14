@@ -1,0 +1,47 @@
+page:
+  name: EDMの損失
+  english: EDM Weighted Denoising Loss
+  order: 73
+  root: edmLoss
+  legend: [edmWeight, edm, cleanSample, mse]
+  paper: '@edm'
+
+formulas:
+  edmLoss:
+    name: 重み付きの再構成誤差
+    symbol: 'L_{\rm EDM}'
+    formula: '@self=\mathbb E\big[@edmWeight\allowbreak \ @mse{\operatorname{MSE}}(@edm,@cleanSample)\big]'
+    text: EDMは元データを復元する誤差を測る．サンプルごとに重みを掛けてから全体を平均する．例ではEDMのページと同じ入力に対して，1行目に8，2行目に5の重みを掛ける．
+    keywords: denoising loss sigma weighting
+    related: [noisePredLoss]
+
+  edmWeight:
+    name: ノイズ量ごとの損失の重み
+    symbol: '\lambda(@edmSigma)'
+    formula: '@self=\frac{1}{@edmOut^2}\allowbreak =\frac{1}{@edmSigma^2}+\frac{1}{@dataSigma^2}'
+    text: ネットワークの出力倍率の2乗を打ち消す．小さいノイズ量ではわずかな復元誤差も大きな損失になる．
+    keywords: loss weight
+
+example:
+  uses: [edm]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def edm_loss(x0, eps, sigma, data=0.5):  # @cleanSample @edmSigma @dataSigma
+        estimate = edm(x0, eps, sigma, data)  # @edm
+        weight = sigma.square().reciprocal() + data**-2  # @edmWeight @edmOut
+        error = F.mse_loss(estimate, x0, reduction="none")  # @mse
+        return (weight * error).mean()  # @edmLoss
+  scratch: |
+    import torch
+
+    def edm_loss(x0, eps, sigma, data=0.5):  # @cleanSample @edmSigma @dataSigma
+        estimate = edm(x0, eps, sigma, data)  # @edm
+        out = sigma * data / (sigma**2 + data**2).sqrt()  # @edmOut
+        error = ((estimate - x0) / out) ** 2  # @edmWeight @mse
+        return error.sum() / error.numel()  # @edmLoss
+  sample: |
+    x0 = torch.tensor([[1., -1.], [1., -1.]])
+    eps = torch.tensor([[0., 1.], [0., 1.]])
+    print(edm_loss(x0, eps, torch.tensor([[0.5], [1.]])))

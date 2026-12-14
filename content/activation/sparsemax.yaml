@@ -1,0 +1,79 @@
+page:
+  name: Sparsemax
+  english: Sparse Probability Projection
+  order: 45
+  root: sparsemax
+  legend: [sparseCut, supportSize, positivePart, logit]
+  paper:
+    title: "From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification"
+    url: https://arxiv.org/abs/1602.02068
+
+formulas:
+  sparsemax:
+    name: 確率単体への射影
+    symbol: '\operatorname{sparsemax}'
+    formula: '@self(z)_i=\allowbreak @positivePart{[@logit-@sparseCut(@supportSize)]_+}'
+    text: ロジットに最も近い確率ベクトルをユークリッド距離で求める．全成分から同じ値を引き，負の部分を0にする．入力が［1，0，−1］ならしきい値は0で，出力は［1，0，0］になる．
+    keywords: スパースマックス sparsemax simplex projection 疎な確率分布
+    related: [softmax, euclidean]
+
+  sparseCut:
+    name: 確率の和を1にするしきい値
+    symbol: '\tau'
+    formula: '\tau(k)=\frac{@orderedTotal-1}{k}'
+    text: 上位k個を残すと仮定し，合計が1を超える分をk個に等分して引く．合計が1より小さいときは負の値を引く．
+    keywords: threshold 閾値
+
+  supportSize:
+    name: 正の確率を持つ要素数
+    symbol: 'k^*'
+    formula: '@self=\max\{k:\allowbreak @orderedLogit>@sparseCut(k)\}'
+    text: 小さいスコアを加えても，最後の要素がしきい値より大きい間は候補に残せる．しきい値と等しい成分の確率は0なので数えない．
+    keywords: support size 台の大きさ
+
+  orderedTotal:
+    name: 上位k個のロジットの合計
+    symbol: 'S_k'
+    formula: '@self=\sum_{j=1}^{k}@orderedLogit{z_{(j)}}'
+    text: 降順に並べた列の累積和である．全候補のしきい値を一度に計算するために使う．
+    keywords: 累積和 cumsum
+
+  orderedLogit:
+    name: 大きい順でk番目のロジット
+    symbol: 'z_{(k)}'
+    formula: 'z_{(1)}\geq\cdots\geq z_{(@count)}'
+    text: しきい値を探す間だけ大きい順に並べる．最後は元のクラス順のロジットからしきい値を引く．
+    keywords: 降順 ソート 順序統計量
+
+example:
+  torch: |
+    import torch
+
+    def sparsemax(z):  # @logit
+        x = z - z.amax(-1, keepdim=True)
+        values = x.sort(descending=True).values  # @orderedLogit
+        k = torch.arange(1, z.size(-1) + 1, device=z.device)  # @count
+        totals = values.cumsum(-1)  # @orderedTotal
+        cuts = (totals - 1) / k  # @sparseCut
+        size = (values > cuts).sum(-1, keepdim=True)  # @supportSize
+        tau = cuts.gather(-1, size - 1)  # @sparseCut
+        return torch.relu(x - tau)  # @sparsemax @positivePart
+  scratch: |
+    import torch
+
+    def project_row(row):  # @logit
+        x = row - row.max()
+        total = 0.
+        for k, v in enumerate(x.sort(descending=True).values, 1):  # @orderedLogit @count
+            total = total + v  # @orderedTotal
+            candidate = (total - 1) / k  # @sparseCut
+            if v <= candidate:  # @supportSize
+                break
+            tau = candidate  # @sparseCut
+        return (x - tau).clamp_min(0)  # @sparsemax @positivePart
+
+    def sparsemax(z):
+        return torch.stack([project_row(row) for row in z])
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
+    print(sparsemax(z))

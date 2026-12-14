@@ -1,0 +1,82 @@
+page:
+  name: 1.5-entmax
+  english: Entmax 1.5
+  order: 47
+  root: entmax15
+  legend: [entHalf, entHalfCut, positivePart]
+  paper: '@entmax'
+
+formulas:
+  entmax15:
+    name: 二乗で求める疎な確率
+    symbol: '\operatorname{entmax}_{1.5}'
+    formula: '@self(z)_i=\allowbreak @positivePart{[@entHalf-@entHalfCut]_+}^2'
+    text: αを1.5に固定すると，確率の和を1にする条件が二次方程式になる．上位k個の平均とばらつきからしきい値を直接計算できる．入力が［1，0，−1］なら，確率は約［0.831，0.169，0］になる．
+    keywords: entmax15 entmax1.5 1.5entmax 1.5-エントマックス
+    related: [entmax, sparsemax]
+
+  entHalf:
+    name: 半分にしたロジット
+    symbol: 'u_i'
+    formula: '@self=\tfrac12(@logit-@maximum)'
+    text: α−1が0.5なので，スコアを半分にする．全成分を同じ量だけ平行移動してもしきい値が同じだけ動き，出力は変わらない．
+
+  entHalfCut:
+    name: 上位k個から決まるしきい値
+    symbol: '\tau_*'
+    formula: '\tau_k=@topMean-@sqrt{\sqrt{\frac{1-@topScatter}{k}}}'
+    text: 根号の中が正で，k番目に大きな値がこの候補より大きくなる最大のkを使う．平方根を引く解なら，上位k個の平均より低い場所にしきい値が来る．
+    keywords: しきい値 閾値 threshold
+
+  topMean:
+    name: 上位k個の平均
+    symbol: '\mu_k'
+    formula: '@self=\frac1k\sum_{j=1}^k @entHalf{u_{(j)}}'
+    text: 半分にしたロジットを降順に並べ，上位k個の合計をkで割る．累積和を使うと，各kについて先頭から足し直さずに済む．
+    related: [sampleMean]
+
+  topScatter:
+    name: 上位k個の偏差平方和
+    symbol: 'S_k'
+    formula: '@self=\sum_{j=1}^k(@entHalf{u_{(j)}}-@topMean)^2'
+    text: 上位k個をその平均から測った二乗距離の和である．二乗和から平均の二乗のk倍を引いても求まる．この値が1以上なら全k個に正の確率は割り当てられない．
+    related: [variance]
+
+example:
+  torch: |
+    import torch
+
+    def entmax15(z):  # @logit
+        x = (z - z.amax(-1, keepdim=True)) / 2  # @entHalf @maximum
+        v = x.sort(descending=True).values
+        k = torch.arange(1, x.size(-1) + 1, device=x.device)
+        mean = v.cumsum(-1) / k  # @topMean
+        ss = v.square().cumsum(-1) - k * mean.square()  # @topScatter
+        valid = ss < 1
+        delta = torch.where(valid, (1 - ss) / k, 1.)
+        cuts = mean - delta.sqrt()  # @entHalfCut @sqrt
+        size = (valid & (v > cuts)).sum(-1, keepdim=True)
+        tau = cuts.gather(-1, size - 1)  # @entHalfCut
+        return torch.relu(x - tau).square()  # @entmax15 @positivePart
+  scratch: |
+    import torch
+
+    def entmax15_row(z):  # @logit
+        x = (z - z.max()) / 2  # @entHalf @maximum
+        v = x.sort(descending=True).values
+        for k in range(1, v.numel() + 1):
+            mean = v[:k].sum() / k  # @topMean
+            ss = ((v[:k] - mean) ** 2).sum()  # @topScatter
+            if ss >= 1:
+                break
+            cut = mean - ((1 - ss) / k).sqrt()  # @entHalfCut @sqrt
+            if v[k - 1] <= cut:
+                break
+            tau = cut  # @entHalfCut
+        return (x - tau).clamp_min(0) ** 2  # @entmax15 @positivePart
+
+    def entmax15(z):
+        return torch.stack([entmax15_row(row) for row in z])
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
+    print(entmax15(z))

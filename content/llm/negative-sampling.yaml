@@ -1,0 +1,57 @@
+page:
+  name: 負例サンプリング
+  english: Skip-gram with Negative Sampling
+  order: 6
+  root: sgns
+  legend: [truePair, noisePair, sigmoid]
+  paper:
+    title: Distributed Representations of Words and Phrases and their Compositionality
+    url: https://arxiv.org/abs/1310.4546
+
+formulas:
+  sgns:
+    name: 単語の組を識別する損失
+    symbol: 'L_{\rm NEG}'
+    formula: '@self=-\log @sigmoid(@truePair)\allowbreak -\sum_{j=1}^K\log @sigmoid(-@noisePair)'
+    text: 実際に近くにあった語と，雑音分布から引いた語とを区別する．語彙全体のSoftmaxを計算せずに学習できる．例は抽選済みの負例を2語使う．
+    keywords: SGNS negative sampling Word2Vec ネガティブサンプリング
+    related: [skipGram, bce]
+
+  truePair:
+    name: 実際に観測した組のスコア
+    symbol: 's_+'
+    formula: '@self=@dotProduct{@outputTable{u_w}^{\mathsf T}@embedding}'
+    text: 中心語と実際の文脈語の内積である．この値が大きいほど，損失の第1項は0に近づく．
+    keywords: positive pair
+
+  noisePair:
+    name: 雑音として引いた組のスコア
+    symbol: 's_j^-'
+    formula: '@self=@dotProduct{@outputTable{u_{n_j}}^{\mathsf T}@embedding}'
+    text: 中心語を固定したまま，文脈語を抽選したIDに置き換える．負例の内積は小さくなるように学習するので，シグモイドに渡す前に符号を反転する．
+    keywords: noise distribution negative pair
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def sgns(h, out, pos, neg):  # @embedding @outputTable
+        good = out[pos] @ h  # @truePair @dotProduct
+        bad = out[neg] @ h  # @noisePair @dotProduct
+        return -F.logsigmoid(good) - F.logsigmoid(-bad).sum()  # @sgns @sigmoid
+  scratch: |
+    import torch
+
+    def sgns(h, out, pos, neg):  # @embedding @outputTable
+        zero = h.new_zeros(())
+        score = (h * out[pos]).sum()  # @truePair @dotProduct
+        loss = torch.logaddexp(zero, -score)  # @sigmoid
+        for i in neg:
+            score = (h * out[i]).sum()  # @noisePair @dotProduct
+            loss = loss + torch.logaddexp(zero, score)  # @sgns @sigmoid
+        return loss
+  sample: |
+    h = torch.tensor([1., 0.])
+    out = torch.tensor([[1., 1.], [-1., 0.], [0., 1.]])
+    print(sgns(h, out, 0, torch.tensor([1, 2])))

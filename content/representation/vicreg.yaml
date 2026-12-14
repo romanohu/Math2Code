@@ -1,0 +1,84 @@
+page:
+  name: VICReg
+  english: Variance–Invariance–Covariance Regularization
+  order: 60
+  root: vicreg
+  legend: [viewMatch, spreadLoss, covLoss]
+  paper:
+    title: "VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning"
+    url: https://arxiv.org/abs/2105.04906
+
+formulas:
+  vicreg:
+    name: 一致度，分散，共分散の3項
+    symbol: 'L_{\rm VICReg}'
+    formula: '@self=25@viewMatch+25@spreadLoss\allowbreak +@covLoss'
+    text: 同じ入力の表現を近づけつつ，各特徴のばらつきを確保し，異なる特徴の相関を抑える．例は著者の実装で使う平均の取り方と係数で，2件以上の標本を使う．
+    keywords: VICReg collapse 分散正則化 表現崩壊
+    related: [barlow]
+
+  viewMatch:
+    name: 2つの表現の一致を促す項
+    symbol: 's'
+    formula: '@self=@mse{\operatorname{MSE}}(Z,Z'')'
+    text: 同じデータから作った2つの表現の二乗誤差を全要素で平均する．すべての入力を同じベクトルに写してもこの項だけなら0になる．
+    keywords: invariance
+
+  spreadLoss:
+    name: 各特徴の標準偏差を保つ項
+    symbol: 'v'
+    formula: '@self=\tfrac12\big(@spreadTerm+@spreadTerm{v(Z'')}\big)'
+    text: 2つの表現で標準偏差の不足量をそれぞれ求め，平均する．入力によらず同じ値を返す列は大きく罰せられる．
+    keywords: variance regularization
+
+  spreadTerm:
+    name: 標準偏差の不足量
+    symbol: 'v(Z)'
+    formula: '@self=\frac1d\sum_j\allowbreak @positivePart{[1-@sqrt{\sqrt{@sampleVar{s_j^2}+\epsilon}}]_+}'
+    text: 不偏分散に小さな定数を足してから平方根を取り，1に届かない分だけを数える．dは特徴次元数で，例ではεを0.0001とする．
+
+  covLoss:
+    name: 非対角共分散を抑える項
+    symbol: 'c'
+    formula: '@self=\frac1d\sum_{i\ne j}\allowbreak \big(@covMatrix{S_{ij}}^2+(@covMatrix{S''_{ij}})^2\big)'
+    text: 2組の表現で共分散行列を別々に計算し，対角を除いた成分を二乗して足す．対角にある各特徴の分散はこの項で小さくしない．
+    keywords: covariance regularization
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def vicreg(a, b):
+        match = F.mse_loss(a, b)  # @viewMatch @mse
+        def terms(z):
+            std = (z.var(0, correction=1) + 1e-4).sqrt()  # @sampleVar @sqrt
+            spread = F.relu(1 - std).mean()  # @spreadTerm @positivePart
+            d = z.size(1)
+            cov = torch.cov(z.T).reshape(d, d)  # @covMatrix
+            diag = torch.eye(d, dtype=torch.bool, device=z.device)
+            return spread, cov[~diag].square().sum() / d  # @covLoss
+        va, ca = terms(a)
+        vb, cb = terms(b)
+        spread = (va + vb) / 2  # @spreadLoss
+        return 25 * match + 25 * spread + ca + cb  # @vicreg
+  scratch: |
+    import torch
+
+    def vicreg(a, b):
+        match = ((a - b)**2).mean()  # @viewMatch @mse
+        spread, cost = 0., 0.
+        for z in (a, b):
+            n, d = z.shape
+            centered = z - z.mean(0)
+            cov = centered.T @ centered / (n - 1)  # @covMatrix
+            std = (cov.diagonal() + 1e-4).sqrt()  # @sampleVar @sqrt
+            gap = (1 - std).clamp_min(0)  # @positivePart @spreadTerm
+            spread = spread + gap.mean() / 2  # @spreadLoss
+            off = cov - torch.diag(cov.diagonal())
+            cost = cost + off.square().sum() / d  # @covLoss
+        return 25 * match + 25 * spread + cost  # @vicreg
+  sample: |
+    z = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])
+    print(vicreg(z, z))
+    print(vicreg(z * 0, z * 0))

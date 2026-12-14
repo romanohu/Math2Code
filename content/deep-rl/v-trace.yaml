@@ -1,0 +1,78 @@
+page:
+  name: V-trace
+  english: IMPALA V-Trace Target
+  order: 48
+  root: vTrace
+  legend: [vTraceRho, vTraceCarry, delta, gamma]
+  paper:
+    title: "IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures"
+    url: https://arxiv.org/abs/1802.01561
+
+formulas:
+  vTrace:
+    name: 行動方策の違いを補正した目標
+    symbol: 'v_t'
+    formula: '@self=@value+@vTraceRho @delta\allowbreak +@gamma @vTraceCarry(v_{t+1}-@value{V(s_{t+1})})'
+    text: データ収集時と学習時の方策の違いを，行動確率の比で補正する．終端を途中に含まない1区間を後ろから計算する．末尾の目標には最後の状態価値を置き，終端ならその値を0にする．
+    keywords: IMPALA Vtrace off policy オフポリシー 補正
+    related: [adv, lambdaReturn]
+
+  vTraceRho:
+    name: 今回のTD誤差に掛ける係数
+    symbol: '\rho_t'
+    formula: '@self=\min(\bar\rho,@behaviorRatio)'
+    text: 今回の行動の確率比を上限で切った値である．重要度の極端に大きい標本で更新が不安定になるのを抑える．
+    keywords: truncated importance sampling
+
+  vTraceCarry:
+    name: 将来の補正を伝える係数
+    symbol: 'c_t'
+    formula: '@self=\min(\bar c,@behaviorRatio)'
+    text: 次の時刻から届く補正に掛ける．上限はρの上限以下に取る．例では両方の上限を1にする．
+    keywords: trace cutting
+
+  behaviorRatio:
+    name: 学習中の方策と収集方策の確率比
+    symbol: 'w_t'
+    formula: '@self=\frac{@policy}{\mu(@action\mid @state)}'
+    text: 分母は実際にその行動を選んだ方策の確率である．両方の方策で対応する行動の対数確率を求め，差を指数関数に通す．
+    keywords: behavior policy importance ratio
+    related: [ppo]
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def v_trace(r, v, log_pi, log_mu, gamma, rho_max=1., c_max=1.):  # @reward @value @policy @gamma
+        ratio = (log_pi - log_mu).exp()  # @behaviorRatio
+        rho = ratio.clamp_max(rho_max)  # @vTraceRho
+        c = ratio.clamp_max(c_max)  # @vTraceCarry
+        delta = r + gamma * v[1:] - v[:-1]  # @delta
+        diff = v.new_zeros(())
+        out = torch.empty_like(r)
+        for t in reversed(range(len(r))):
+            diff = rho[t] * delta[t] + gamma * c[t] * diff  # @vTrace
+            out[t] = v[t] + diff  # @vTrace
+        return out
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def v_trace(r, v, log_pi, log_mu, gamma, rho_max=1., c_max=1.):  # @reward @value @policy @gamma
+        w = torch.exp(log_pi - log_mu)  # @behaviorRatio
+        out = v[:-1].clone()
+        for start in range(len(r)):
+            factor = 1.
+            for t in range(start, len(r)):
+                rho = min(w[t], rho_max)  # @vTraceRho
+                delta = r[t] + gamma * v[t+1] - v[t]  # @delta
+                out[start] += factor * rho * delta  # @vTrace
+                factor = factor * gamma * min(w[t], c_max)  # @vTraceCarry
+        return out
+  sample: |
+    r = torch.tensor([1., 1., 2.])
+    v = torch.tensor([0.5, 0.4, 1., 0.])
+    pi = torch.tensor([0.2, 0.8, 0.5])
+    mu = torch.tensor([0.4, 0.4, 0.5])
+    print(v_trace(r, v, pi.log(), mu.log(), 0.9))

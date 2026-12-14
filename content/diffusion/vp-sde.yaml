@@ -1,0 +1,68 @@
+page:
+  name: VP-SDE
+  english: Variance Preserving SDE
+  order: 68
+  root: vpSde
+  legend: [vpDrift, vpAmplitude, brownianStep]
+  paper:
+    title: Score-Based Generative Modeling through Stochastic Differential Equations
+    url: https://arxiv.org/abs/2011.13456
+
+formulas:
+  vpSde:
+    name: 分散を保つ拡散過程の1ステップ
+    symbol: 'x_{t+\Delta t}'
+    formula: '@self\approx @odeState+@vpDrift\,@odeStep{\Delta t}\allowbreak +@vpAmplitude\,@brownianStep'
+    text: DDPMの時間刻みを細かくした連続時間のモデルである．元の分散が1なら厳密な連続過程では1を保つ．例は短い時間の変化をオイラー・丸山法で近似するため，離散化による誤差がある．
+    keywords: variance preserving 確率微分方程式 Euler Maruyama スコアベース
+    related: [forwardStep, diffusionScore]
+
+  vpDrift:
+    name: 原点へ戻すドリフト
+    symbol: 'f(x_t,t)'
+    formula: '@self=-\tfrac12 @vpRate\,x_t'
+    text: 現在の値に比例して，絶対値を小さくする方向に動かす．0.01だけ進むとき，βが2ならこの項で元の値の1パーセントを引く．
+    keywords: drift
+
+  vpRate:
+    name: 連続時間のノイズ率
+    symbol: '\beta(t)'
+    text: 単位時間あたりの分散の増分を決める正の値である．離散時間の小さなステップに対応させるときは時間の刻み幅を掛ける．
+    keywords: diffusion rate
+    related: [noiseSchedule]
+
+  vpAmplitude:
+    name: ブラウン運動に掛ける係数
+    symbol: '\sqrt{@vpRate}'
+    formula: 'g(t)=@self'
+    text: ノイズの分散は係数の2乗に比例するため，率の平方根を掛ける．
+    keywords: diffusion coefficient
+
+  brownianStep:
+    name: ブラウン運動の増分
+    symbol: '\Delta W_t'
+    formula: '@self=@sqrt{\sqrt{@odeStep{\Delta t}}}\,@diffusionNoise'
+    text: 平均0で分散が時間幅と等しい独立な増分である．時間幅を4分の1にすると，増分の標準偏差は半分になる．
+    keywords: Wiener process brownian motion
+    related: [normalPdf]
+
+example:
+  torch: |
+    import torch
+
+    def vp_step(x, beta, dt, eps):  # @odeState @odeStep @vpRate @diffusionNoise
+        drift = -0.5 * beta * x  # @vpDrift
+        dw = dt.sqrt() * eps  # @brownianStep @sqrt
+        return torch.addcmul(x + drift * dt, beta.sqrt(), dw)  # @vpSde @vpAmplitude
+  scratch: |
+    import torch
+
+    def vp_step(x, beta, dt, eps):  # @odeState @odeStep @vpRate @diffusionNoise
+        mean = x - 0.5 * beta * x * dt  # @vpDrift
+        dw = dt ** 0.5 * eps  # @brownianStep @sqrt
+        scale = beta ** 0.5  # @vpAmplitude
+        return mean + scale * dw  # @vpSde
+  sample: |
+    x = torch.tensor([1., -1.])
+    eps = torch.tensor([0.5, 0.2])
+    print(vp_step(x, torch.tensor(2.), torch.tensor(0.01), eps))

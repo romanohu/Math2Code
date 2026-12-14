@@ -1,0 +1,47 @@
+page:
+  name: 回帰木
+  english: Regression Tree
+  order: 25
+  root: regTree
+  legend: [leafMean, leftChild, rightChild, truth]
+  paper: '@gini'
+
+formulas:
+  regTree:
+    name: 各葉の予測値
+    symbol: '\hat y_i'
+    formula: '@self=@leafMean{\bar y_A}=\frac1{\lvert A\rvert}\sum_{j\in A}@truth{y_j},\allowbreak \quad i\in A,\ A\in\{@leftChild,@rightChild\}'
+    text: 同じ葉に到達した標本には同じ実数値を返す．二乗誤差の合計を最小にする値はその葉の正解値の平均である．例は1回だけ分割する木で，左の予測が2，右が9になる．
+    keywords: CART 回帰木 regression stump 決定株
+    related: [mse, treeSplit]
+
+  leafMean:
+    name: 葉に到達した正解値の平均
+    symbol: '\bar y_A'
+    formula: '@self=\arg\min_c\sum_{j\in A}(@truth{y_j}-c)^2'
+    text: 葉ごとに1つの定数を選ぶ．誤差の合計が0になる値を求めると算術平均になる．例では空の葉を作らないしきい値を選ぶ．
+    keywords: leaf value
+    related: [sampleMean]
+
+example:
+  uses: [treeSplit]
+  torch: |
+    import torch
+
+    def stump(x, y, t):  # @truth @splitCut
+        left, right = split(x, t)  # @leftChild @rightChild
+        means = torch.stack([y[left].mean(), y[right].mean()])  # @leafMean
+        return means[(x > t).long()]  # @regTree
+  scratch: |
+    import torch
+
+    def stump(x, y, t):  # @truth @splitCut
+        left, right = split(x, t)  # @leftChild @rightChild
+        out = torch.empty_like(y)
+        for ids in (left, right):
+            out[ids] = y[ids].sum() / len(ids)  # @leafMean
+        return out  # @regTree
+  sample: |
+    x = torch.tensor([1., 2., 4., 5.])
+    y = torch.tensor([1., 3., 8., 10.])
+    print(stump(x, y, 3.))

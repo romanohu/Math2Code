@@ -1,0 +1,60 @@
+page:
+  name: 方策評価
+  english: Policy Evaluation
+  order: 13
+  root: policyEval
+  legend: [policyTransition, policyReward, gamma, bellman]
+  paper:
+    label: 原典
+    title: Dynamic Programming and Markov Processes
+    url: https://books.google.com/books/about/Dynamic_Programming_and_Markov_Processes.html?id=fXJEAAAAIAAJ
+
+formulas:
+  policyEval:
+    name: 固定した方策の状態価値
+    symbol: 'V^\pi'
+    formula: '(I-@gamma @policyTransition)@bellman{V^\pi}=@policyReward'
+    text: ベルマン方程式を状態ごとに並べ，未知の価値を左辺に集める．有限の状態と行動，1未満の割引率を仮定する．PyTorch版は連立方程式を解き，スクラッチ版は同じ方策で最大500回の反復で近似する．
+    keywords: 方策評価 動的計画法 iterative policy evaluation マルコフ決定過程 MDP
+    related: [solve]
+
+  policyTransition:
+    name: 方策に従った状態遷移行列
+    symbol: 'P^\pi'
+    formula: '@self _{ss''}=\sum_a @actionProb @transition'
+    text: 各行動での次状態への遷移確率を，その行動を選ぶ確率で平均する．行が現在の状態，列が次の状態である．
+
+  policyReward:
+    name: 方策に従うときの即時報酬
+    symbol: 'r^\pi'
+    formula: '@self _s=\sum_a @actionProb @meanReward'
+    text: その状態から得られる1ステップの期待報酬である．例の最初の状態では報酬1の行動を0.8の確率で選ぶので，期待値は0.8になる．
+
+example:
+  torch: |
+    import torch
+
+    def evaluate(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
+        p = torch.einsum("sa,sak->sk", policy, prob)  # @policyTransition
+        r = (policy * reward).sum(-1)  # @policyReward
+        eye = torch.eye(len(r), device=r.device, dtype=r.dtype)
+        return torch.linalg.solve(eye - gamma * p, r)  # @policyEval @bellman
+  scratch: |
+    import torch
+
+    def evaluate(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
+        p = (policy[:, :, None] * prob).sum(1)  # @policyTransition
+        r = (policy * reward).sum(-1)  # @policyReward
+        value = torch.zeros_like(r)
+        for _ in range(500):
+            next_value = r + gamma * (p @ value)  # @bellman
+            if torch.equal(value, next_value):
+                break
+            value = next_value
+        return value  # @policyEval
+  sample: |
+    policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])
+    prob = torch.tensor([[[1., 0.], [0., 1.]],
+                         [[0., 1.], [1., 0.]]])
+    reward = torch.tensor([[0., 1.], [0., 2.]])
+    print(evaluate(policy, prob, reward))

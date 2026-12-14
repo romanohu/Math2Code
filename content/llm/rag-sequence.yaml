@@ -1,0 +1,48 @@
+page:
+  name: RAG-Sequence
+  english: Retrieval-Augmented Generation per Sequence
+  order: 51
+  root: ragSequence
+  legend: [docSequence, docWeight]
+  paper: '@ragToken'
+
+formulas:
+  ragSequence:
+    name: 応答単位で文書を混ぜるモデル
+    symbol: 'p_{\rm seq}(y\mid x)'
+    formula: '@self=\sum_j @docWeight\,@docSequence'
+    text: 同じ文書を最後まで使った場合の確率を文書ごとに計算し，最後に平均する．RAG-Tokenと同じ入力を使っても，1つの文書だけで両方の語を当てにくいため，例の結果は0.09になる．
+    keywords: RAG 検索拡張生成 文書単位
+    related: [ragToken, totalProb]
+
+  docSequence:
+    name: 1文書を使った応答全体の確率
+    symbol: 'p(y\mid x,d_j)'
+    formula: '@self=\prod_{t=1}^T @docToken'
+    text: 文書の行を固定して，各列の値を掛ける．語数が増えると積は非常に小さくなるため，PyTorch版は対数を足す形で計算する．
+    keywords: sequence probability
+    related: [responseLog]
+
+example:
+  torch: |
+    import torch
+
+    def rag_sequence(scores, probs):  # @docToken
+        log_q = scores.log_softmax(0)  # @docWeight @softmax
+        log_seq = probs.log().sum(-1)  # @docSequence
+        return torch.logsumexp(log_q + log_seq, dim=0).exp()  # @ragSequence
+  scratch: |
+    import torch
+
+    def rag_sequence(scores, probs):  # @docToken
+        weights = (scores - scores.max()).exp()  # @softmax
+        q = weights / sum(weights)  # @docWeight
+        total = 0.
+        for j, row in enumerate(probs):
+            seq = row.prod()  # @docSequence
+            total = total + q[j] * seq  # @ragSequence
+        return total
+  sample: |
+    scores = torch.tensor([0., 0.])
+    probs = torch.tensor([[0.9, 0.1], [0.1, 0.9]])
+    print(rag_sequence(scores, probs))

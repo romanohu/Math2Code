@@ -1,0 +1,68 @@
+page:
+  name: DINO
+  english: Self-Distillation with No Labels
+  order: 70
+  root: dino
+  legend: [dinoTeacher, dinoStudent, crossDist]
+  paper:
+    title: Emerging Properties in Self-Supervised Vision Transformers
+    url: https://arxiv.org/abs/2104.14294
+
+formulas:
+  dino:
+    name: 異なる切り抜きの間での自己蒸留
+    symbol: 'L_{a\to b}'
+    formula: '@self=@crossDist{H}(@dinoTeacher,@dinoStudent)'
+    text: 教師に画像の大きな領域を見せ，別の切り抜きを見た生徒に同じ分布を予測させる．例は異なる2つの切り抜きの片方向分である．教師の重みは生徒の重みの指数移動平均で更新する．
+    keywords: 自己蒸留 DINO vision transformers マルチクロップ
+    related: [distillation, momentumEncoder, patchEmbed]
+
+  dinoTeacher:
+    name: 中心を引いた教師の分布
+    symbol: 'p_T^{(a)}'
+    formula: '@self=\allowbreak @stopGradient\!\left[ @softmax\!\left(\frac{z_T^{(a)}-@dinoCenter}{@temperature{\tau_T}}\right)\right]'
+    text: 教師の出力で特定の成分だけが常に大きくなるのを抑えるため，中心を引く．さらに小さな温度で分布を鋭くする．教師には勾配を流さない．
+    keywords: centering sharpening
+
+  dinoCenter:
+    name: 教師の出力の移動平均
+    symbol: 'c'
+    formula: 'c^+=m@self+(1-m)\allowbreak \frac1N\sum_i z_{T,i}'
+    text: バッチ内の教師のロジットを列ごとに平均し，過去の中心に少しずつ取り込む．このバッチの損失を計算してから中心を更新する．
+    keywords: center momentum
+    related: [softUpdate]
+
+  dinoStudent:
+    name: 生徒が予測した分布
+    symbol: 'p_S^{(b)}'
+    formula: '@self=@softmax(z_S^{(b)}/@temperature{\tau_S})'
+    text: 生徒の側では中心を引かずに温度を適用する．交差エントロピーには変換後の対数確率が必要なので，実装ではロジットから直接計算する．
+    related: [tempered]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def dino(teacher, student, center, t_teacher, t_student, m):  # @temperature
+        logits = (teacher.detach() - center) / t_teacher  # @stopGradient @dinoCenter
+        target = F.softmax(logits, dim=-1)  # @dinoTeacher @softmax
+        loss = F.cross_entropy(student / t_student, target)  # @dino @dinoStudent @crossDist
+        updated = torch.lerp(center, teacher.detach().mean(0), 1 - m)  # @dinoCenter
+        return loss, updated
+  scratch: |
+    import torch
+
+    def dino(teacher, student, center, t_teacher, t_student, m):  # @temperature
+        z = (teacher.detach() - center) / t_teacher  # @stopGradient @dinoCenter
+        w = (z - z.amax(-1, keepdim=True)).exp()  # @softmax
+        target = w / w.sum(-1, keepdim=True)  # @dinoTeacher
+        logits = student / t_student
+        log_p = logits - torch.logsumexp(logits, -1, keepdim=True)  # @dinoStudent
+        loss = -(target * log_p).sum(-1).mean()  # @dino @crossDist
+        updated = m * center + (1 - m) * teacher.detach().mean(0)  # @dinoCenter
+        return loss, updated
+  sample: |
+    teacher = torch.tensor([[0.2, 0.1], [0.1, 0.3]])
+    student = torch.tensor([[0.3, 0.1], [0.2, 0.4]])
+    print(dino(teacher, student, torch.zeros(2), 0.04, 0.1, 0.9))

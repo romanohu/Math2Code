@@ -1,0 +1,40 @@
+page:
+  name: EM法のEステップ
+  english: EM Expectation Step
+  order: 30
+  root: responsibility
+  legend: [mixtureWeight, componentDensity, gmm]
+  paper:
+    title: Maximum Likelihood from Incomplete Data via the EM Algorithm
+    url: https://doi.org/10.1111/j.2517-6161.1977.tb01600.x
+
+formulas:
+  responsibility:
+    name: 各成分への負担率
+    symbol: 'r_{ik}'
+    formula: '@self=\frac{@mixtureWeight\,@componentDensity}{@gmm}\allowbreak =@softmax(@jointLog{u_i})_k'
+    text: 現在の混合比，平均，分散を固定し，各点がどの成分から来たかを確率で表す．例では0の点から両方の平均までの距離が等しく分散も等しいため，負担率は混合比の0.25と0.75になる．
+    keywords: EMアルゴリズム E-step 責任度 事後確率 ソフトクラスタリング
+    related: [bayes, kMeans, gmmLog]
+
+example:
+  uses: [gmmLog]
+  torch: |
+    import torch
+
+    def e_step(x, weights, means, stds):  # @mixtureWeight @componentDensity
+        scores = log_joint(x, weights, means, stds)  # @jointLog
+        return torch.softmax(scores, dim=-1)  # @responsibility @softmax @gmm
+  scratch: |
+    import torch
+
+    def e_step(x, weights, means, stds):  # @mixtureWeight @componentDensity
+        scores = log_joint(x, weights, means, stds)  # @jointLog
+        weights = (scores - scores.amax(-1, keepdim=True)).exp()
+        total = weights.sum(-1, keepdim=True)  # @gmm
+        return weights / total  # @responsibility @softmax
+  sample: |
+    x = torch.tensor([-2., 0., 2.])
+    weights = torch.tensor([0.25, 0.75])
+    means = torch.tensor([-2., 2.])
+    print(e_step(x, weights, means, torch.ones(2)))

@@ -1,0 +1,49 @@
+page:
+  name: SACのTDターゲット
+  english: Soft Bellman Target
+  order: 81
+  root: sacTarget
+  legend: [softNext, notTerminal, gamma, reward]
+  paper:
+    title: Soft Actor-Critic Algorithms and Applications
+    url: https://arxiv.org/abs/1812.05905
+
+formulas:
+  sacTarget:
+    name: 探索の価値を含めたTD目標
+    symbol: 'y_t'
+    formula: '@self=@reward+@gamma @notTerminal\,@softNext'
+    text: 次の状態で現在の方策から行動を1回引き，その行動の価値と対数密度から目標を作る．終端なら次状態の項は消える．目標を計算する経路では勾配を止める．
+    keywords: SAC critic target soft Q-learning
+    related: [sac, td3]
+
+  softNext:
+    name: 次状態のソフト価値の標本
+    symbol: '\hat V(s'')'
+    formula: '@self=@twinMin\allowbreak -@sacAlpha @sampledActionLog{\log\pi_\theta(a''\mid s'')}'
+    text: 2つのターゲットQ値の小さい方から，温度を掛けた対数密度を引く．同じ行動を両方のクリティックと対数密度の計算に使う．
+    related: [squashedLog]
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def sac_target(r, done, q1, q2, logp, alpha, gamma):  # @reward @notTerminal @firstCritic @secondCritic @sampledActionLog @sacAlpha @gamma
+        q = torch.minimum(q1, q2)  # @twinMin
+        v = q - alpha * logp  # @softNext
+        return r + gamma * v.masked_fill(done, 0.)  # @sacTarget
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def sac_target(r, done, q1, q2, logp, alpha, gamma):  # @reward @notTerminal @firstCritic @secondCritic @sampledActionLog @sacAlpha @gamma
+        q = torch.where(q1 < q2, q1, q2)  # @twinMin
+        v = q - alpha * logp  # @softNext
+        return torch.where(done, r, r + gamma * v)  # @sacTarget
+  sample: |
+    r = torch.tensor([1., 1.])
+    done = torch.tensor([False, True])
+    q1, q2 = torch.tensor([2., 4.]), torch.tensor([3., 1.])
+    logp = torch.tensor([-0.5, -1.])
+    print(sac_target(r, done, q1, q2, logp, 0.2, 0.9))

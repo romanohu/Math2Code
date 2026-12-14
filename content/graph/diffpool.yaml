@@ -1,0 +1,66 @@
+page:
+  name: DiffPool
+  english: Differentiable Graph Pooling
+  order: 57
+  root: diffPool
+  legend: [coarseNodes, coarseEdges, assignment]
+  paper:
+    title: Hierarchical Graph Representation Learning with Differentiable Pooling
+    url: https://arxiv.org/abs/1806.08804
+
+formulas:
+  diffPool:
+    name: 頂点と辺を同時に集約する操作
+    symbol: '(X'',A'')'
+    formula: '@self=\big(@coarseNodes,\allowbreak \ @coarseEdges\big)'
+    text: 各頂点を複数のクラスタに割合で割り当てる．同じ割り当て行列を特徴と隣接行列の両方に使い，例では3頂点のグラフを2頂点のグラフにまとめる．
+    keywords: 階層的グラフプーリング 微分可能プーリング
+    related: [graphPool]
+
+  coarseNodes:
+    name: クラスタの特徴
+    short: 'X'''
+    symbol: '@assignment^{\mathsf T}@nodeFeatures{Z}'
+    formula: 'X''_{ac}=\sum_i @assignment{S_{ia}}@nodeFeatures{Z_{ic}}'
+    text: クラスタaへの所属確率で各頂点の特徴に重みを付けて足す．平均にはしないので，全クラスタで合計した特徴は元の全頂点の合計と等しい．
+    keywords: pooled features
+
+  coarseEdges:
+    name: クラスタ間の辺の重み
+    short: 'A'''
+    symbol: '@assignment^{\mathsf T}@adjacency @assignment'
+    formula: 'A''_{ab}=\sum_{i,j}@assignment{S_{ia}}@adjacency{A_{ij}}@assignment{S_{jb}}'
+    text: 辺の両端の所属確率を掛けて，元の辺を各クラスタ対に分配する．同じクラスタに集まる辺の寄与は対角成分に残る．
+    keywords: coarsened adjacency
+
+  assignment:
+    name: クラスタへの割り当て行列
+    symbol: 'S'
+    formula: '@self_{ia}=@softmax(U_{i,:})_a'
+    text: 別のグラフニューラルネットが出したスコアに対し，クラスタ方向にSoftmaxを適用する．例ではスコアを直接与え，真ん中の頂点を半分ずつ割り当てる．
+    keywords: soft assignment
+
+example:
+  torch: |
+    import torch
+
+    def diffpool(z, a, scores):  # @nodeFeatures @adjacency
+        s = scores.softmax(-1)  # @assignment @softmax
+        pooled = s.T @ z  # @coarseNodes
+        edges = s.T @ a @ s  # @coarseEdges
+        return pooled, edges  # @diffPool
+  scratch: |
+    import torch
+
+    def diffpool(z, a, scores):  # @nodeFeatures @adjacency
+        w = (scores - scores.amax(-1, keepdim=True)).exp()  # @softmax
+        s = w / w.sum(-1, keepdim=True)  # @assignment
+        pooled = sum(torch.outer(row, x) for row, x in zip(s, z))  # @coarseNodes
+        edges = sum(a[i, j] * torch.outer(s[i], s[j])  # @coarseEdges
+                    for i in range(len(z)) for j in range(len(z)))
+        return pooled, edges  # @diffPool
+  sample: |
+    z = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    scores = torch.tensor([[2., 0.], [0., 0.], [0., 2.]])
+    print(diffpool(z, a, scores))

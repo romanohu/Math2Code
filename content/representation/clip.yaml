@@ -1,0 +1,60 @@
+page:
+  name: CLIP
+  english: Contrastive Language–Image Pre-training
+  order: 52
+  root: clipLoss
+  legend: [imageToText, textToImage]
+  paper:
+    title: Learning Transferable Visual Models From Natural Language Supervision
+    url: https://arxiv.org/abs/2103.00020
+
+formulas:
+  clipLoss:
+    name: 画像と文の双方向の対照損失
+    symbol: '\mathcal L_{\rm CLIP}'
+    formula: '@self=\tfrac12\big(@imageToText\allowbreak +@textToImage\big)'
+    text: 画像と説明文のペアを同じ順に並べ，類似度行列の対角が正解になるようにする．画像から文を選ぶ損失と，文から画像を選ぶ損失を平均する．例では温度を与え，原論文ではその逆数の対数を学習する．
+    keywords: CLIP OpenAI マルチモーダル 画像テキスト 対照学習
+    related: [simClr]
+
+  imageToText:
+    name: 画像から説明文を選ぶ損失
+    symbol: 'L_{\rm I\to T}'
+    formula: '@self=@average @infoNce{\ell_i}(@simMatrix{S_{i,:}},i,@temperature)'
+    text: 画像を行，テキストを列にした類似度行列の各行で正解の列を当てる．同じバッチのほかの説明文が負例になる．
+    keywords: image-to-text
+
+  textToImage:
+    name: 説明文から画像を選ぶ損失
+    symbol: 'L_{\rm T\to I}'
+    formula: '@self=@average @infoNce{\ell_i}(@simMatrix{S_{:,i}},i,@temperature)'
+    text: 行と列を入れ替えて同じ損失を計算する．対角要素は変わらなくても，正規化の分母が変わるので2方向の損失は一般に一致しない．
+    keywords: text-to-image
+    related: [transpose]
+
+example:
+  uses: [simMatrix, infoNce]
+  torch: |
+    import torch
+
+    def clip_loss(images, texts, temperature):  # @temperature
+        scores = similarities(images, texts)  # @simMatrix
+        ids = torch.arange(len(images), device=images.device)
+        row = info_nce(scores, ids, temperature).mean()  # @imageToText @infoNce @average
+        col = info_nce(scores.T, ids, temperature).mean()  # @textToImage @infoNce
+        return (row + col) / 2  # @clipLoss
+  scratch: |
+    import torch
+
+    def clip_loss(images, texts, temperature):  # @temperature
+        scores = similarities(images, texts)  # @simMatrix
+        n = len(images)
+        ids = torch.arange(n, device=images.device)
+        row = info_nce(scores, ids, temperature)  # @imageToText @infoNce
+        col = info_nce(scores.T, ids, temperature)  # @textToImage @infoNce
+        return (row + col).sum() / (2 * n)  # @clipLoss @average
+  sample: |
+    images = torch.tensor([[1., 0.], [0., 1.]])
+    texts = torch.tensor([[1., 0.], [0.6, 0.8]])
+    print(clip_loss(images, texts, 0.2))
+    print(clip_loss(images, texts.flip(0), 0.2))

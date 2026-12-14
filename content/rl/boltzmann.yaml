@@ -1,0 +1,38 @@
+page:
+  name: ボルツマン探索
+  english: Boltzmann Exploration
+  order: 37
+  root: boltzmann
+  legend: [temperature, current, softmax]
+  paper:
+    label: 基礎論文
+    title: Boltzmann Exploration Done Right
+    url: https://arxiv.org/abs/1705.10257
+
+formulas:
+  boltzmann:
+    name: 行動価値の差を反映した探索確率
+    symbol: '\pi(a\mid s)'
+    formula: '@self=\allowbreak @softmax\!\left(\frac{@current{Q(s,\cdot)}}{@temperature}\right)_a'
+    text: すべての行動に価値に応じた確率を割り当てる．温度が低いほど最大値の行動に集中し，高いほど一様分布に近づく．同じ価値の単位を保って温度を比較する．
+    keywords: Softmax exploration Boltzmann policy 探索と活用
+    related: [epsilonGreedy, tempered]
+
+example:
+  torch: |
+    import torch
+
+    def boltzmann(q, temperature):  # @current @temperature
+        dist = torch.distributions.Categorical(logits=q / temperature)
+        return dist.probs  # @boltzmann @softmax
+  scratch: |
+    import torch
+
+    def boltzmann(q, temperature):  # @current @temperature
+        scores = (q - q.amax(-1, keepdim=True)) / temperature
+        weights = scores.exp()
+        return weights / weights.sum(-1, keepdim=True)  # @boltzmann @softmax
+  sample: |
+    q = torch.tensor([1., 2., 3.])
+    print(boltzmann(q, 0.5))
+    print(boltzmann(q, 2.))

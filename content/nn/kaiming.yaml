@@ -1,0 +1,44 @@
+page:
+  name: He初期化
+  english: Kaiming Normal Initialization
+  order: 49
+  root: heInit
+  legend: [heStd, linearWeight]
+  paper: '@prelu'
+
+formulas:
+  heInit:
+    name: ReLUの前に置く重みの初期化
+    symbol: 'W_{ij}'
+    formula: '@linearWeight{W_{ij}}\sim\mathcal N(0,@heStd^2)'
+    text: ReLUで負の入力が0になる分を見込んで重みの分散を決める．入力の分布が0を中心に対称なら，ReLUを通した後の2乗平均は通す前の半分になる．例は順伝播に合わせる．
+    keywords: Kaiming He initialization kaiming_normal_ カイミング 初期化
+    related: [xavier, relu]
+
+  heStd:
+    name: ReLU用の初期標準偏差
+    symbol: '\sigma_W'
+    formula: '@self=@sqrt{\sqrt{\frac{2}{@fanIn}}}'
+    text: 1つの出力に入る値が4個なら，分散は0.5，標準偏差は約0.707になる．正規分布から値を引くときに渡すのは標準偏差である．
+    keywords: standard deviation fan_in
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def he_init(w):  # @linearWeight
+        return torch.nn.init.kaiming_normal_(  # @heInit @heStd @sqrt
+            w, mode="fan_in", nonlinearity="relu"  # @fanIn
+        )
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def he_init(w):  # @linearWeight
+        n_in = w.size(1)  # @fanIn
+        std = (2 / n_in) ** 0.5  # @heStd @sqrt
+        return w.normal_(0., std)  # @heInit
+  sample: |
+    torch.manual_seed(7)
+    print(he_init(torch.empty(2, 4)))

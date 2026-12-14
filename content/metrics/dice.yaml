@@ -1,0 +1,47 @@
+page:
+  name: Dice係数
+  english: Sørensen–Dice Coefficient
+  order: 95
+  root: dice
+  legend: [intersection, foregroundSize, iou]
+  paper:
+    title: Measures of the Amount of Ecologic Association Between Species
+    url: https://doi.org/10.2307/1932409
+
+formulas:
+  dice:
+    name: 前景の一致度
+    symbol: '\mathrm{Dice}'
+    formula: '@self=\frac{2@intersection}{@foregroundSize}\allowbreak =\frac{2@iou}{1+@iou}'
+    text: 予測と正解の画素数の合計に対して，共通部分を2回数える．例では2/4になる．前景があるときは二値分類のF1と同じで，両方が空のときはIoUの例に合わせて1を返す．
+    keywords: Dice similarity coefficient DSC ダイス係数
+    related: [fOne]
+
+  foregroundSize:
+    name: 2つの前景の画素数の合計
+    symbol: '\lvert A\rvert+\lvert B\rvert'
+    formula: '@self=@unionSize+@intersection'
+    text: 共通部分の画素は，予測と正解に1回ずつ含まれる．片方だけに含まれる画素は1回しか数えない．
+
+example:
+  torch: |
+    import torch
+
+    def dice(pred, target):
+        common = torch.logical_and(pred, target).sum()  # @intersection
+        size = pred.sum() + target.sum()  # @foregroundSize
+        return torch.where(size > 0, 2 * common / size.clamp_min(1), 1.)  # @dice @iou
+  scratch: |
+    import torch
+
+    def dice(pred, target):
+        common = (pred & target).sum()  # @intersection
+        union = (pred | target).sum()  # @foregroundSize
+        if union == 0:
+            return union.float() + 1
+        overlap = common / union  # @iou
+        return 2 * overlap / (1 + overlap)  # @dice
+  sample: |
+    pred = torch.tensor([[True, True], [False, False]])
+    target = torch.tensor([[True, False], [True, False]])
+    print(dice(pred, target))

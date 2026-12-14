@@ -1,0 +1,44 @@
+page:
+  name: 1×1畳み込み
+  english: Pointwise Convolution
+  order: 18
+  root: pointwise
+  legend: [mixKernel, pixel]
+  paper: '@globalPool'
+
+formulas:
+  pointwise:
+    name: 画素ごとのチャネル変換
+    symbol: 'Y_{oij}'
+    formula: '@self=\sum_c @mixKernel\,@pixel{X_{cij}}'
+    text: 空間上の位置を動かさず，そこに並ぶチャネルを線形変換する．例では1枚の画像の2チャネルから，和と差を取った2チャネルを作る．
+    keywords: pointwise conv 1x1畳み込み 1×1 conv ポイントワイズ
+    related: [conv, affine]
+
+  mixKernel:
+    name: チャネルを混ぜる重み
+    symbol: 'P_{oc}'
+    formula: 'P\in\mathbb R^{C_{\rm out}\times C_{\rm in}}'
+    text: 行が出力，列が入力チャネルに対応する．PyTorchの畳み込みでは，この行列の後ろに高さ1と幅1の軸を足す．
+    keywords: pointwise kernel
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def pointwise(x, w):  # @pixel
+        kernel = w[:, :, None, None]  # @mixKernel
+        return F.conv2d(x, kernel)  # @pointwise
+  scratch: |
+    import torch
+
+    def pointwise(x, w):  # @pixel
+        channels = []
+        for row in w:  # @mixKernel
+            channels.append(sum(a * plane for a, plane in zip(row, x)))  # @pointwise
+        return torch.stack(channels)
+  sample: |
+    x = torch.arange(8.).reshape(2, 2, 2)
+    w = torch.tensor([[1., 1.], [1., -1.]])
+    print(pointwise(x, w))

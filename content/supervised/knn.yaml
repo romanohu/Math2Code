@@ -1,0 +1,67 @@
+page:
+  name: k近傍法
+  english: k-Nearest Neighbors
+  order: 35
+  root: knn
+  legend: [nearestIds, neighborVote, knnK]
+  paper:
+    title: Nearest Neighbor Pattern Classification
+    url: https://doi.org/10.1109/TIT.1967.1053964
+
+formulas:
+  knn:
+    name: 近い標本による多数決
+    symbol: '\hat y_i'
+    formula: '@self=\arg\max_c\allowbreak \sum_{j\in @nearestIds}@neighborVote'
+    text: 入力の近くにある学習データのラベルを数え，最多のクラスを選ぶ．例では距離が等しければ元の行番号が小さい点を先に選び，同票なら小さいクラス番号を返す．
+    keywords: kNN K-NN 最近傍法 k近傍分類
+    related: [zScore]
+
+  nearestIds:
+    name: 距離が小さい順のk点
+    symbol: '\mathcal N_{@knnK}(i)'
+    formula: '@self=\operatorname{arg\,top}_{@knnK}(-@pairDistance)'
+    text: 入力iから各学習点までの距離を求め，小さいものからk個の添字を取る．距離の符号を反転すると，大きい順に選ぶ操作と同じになる．
+    keywords: nearest neighbors
+
+  neighborVote:
+    name: 1つの近傍からの票
+    symbol: '\mathbf1\{@target{y_j}=c\}'
+    text: 学習点jのラベルが候補クラスcと一致すれば1票を加える．この例では距離による重みを付けない．
+    keywords: majority vote 多数決
+
+  knnK:
+    name: 近傍の数
+    symbol: 'k'
+    formula: '1\leq @self\leq N'
+    text: 1なら最も近い点のラベルをそのまま使う．Nは学習点の個数で，Nまで増やすと入力にかかわらず全体の多数派を返す．
+    keywords: n_neighbors
+
+example:
+  uses: [pairDistance]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def knn(x, train, labels, k, classes):  # @featureVector @referencePoint @target @knnK
+        d = distances(x, train)  # @pairDistance
+        ids = d.argsort(dim=-1, stable=True)[:, :k]  # @nearestIds
+        votes = F.one_hot(labels[ids], classes).sum(1)  # @neighborVote
+        return votes.argmax(-1)  # @knn
+  scratch: |
+    import torch
+
+    def knn(x, train, labels, k, classes):  # @featureVector @referencePoint @target @knnK
+        out = []
+        for row in distances(x, train):  # @pairDistance
+            ids = row.argsort(stable=True)[:k]  # @nearestIds
+            counts = labels.new_zeros(classes)
+            for j in ids:
+                counts[labels[j]] += 1  # @neighborVote
+            out.append(counts.argmax())  # @knn
+        return torch.stack(out)
+  sample: |
+    train = torch.tensor([[0.], [1.], [3.], [4.]])
+    labels = torch.tensor([0, 0, 1, 1])
+    x = torch.tensor([[1.5], [2.5]])
+    print(knn(x, train, labels, 3, 2))

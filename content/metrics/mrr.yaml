@@ -1,0 +1,50 @@
+page:
+  name: 平均逆順位
+  english: Mean Reciprocal Rank
+  order: 100
+  root: mrr
+  legend: [recipRank, average]
+  paper:
+    label: 基礎論文
+    title: The TREC-8 Question Answering Track Report
+    url: https://trec.nist.gov/pubs/trec8/papers/qa_report.pdf
+
+formulas:
+  mrr:
+    name: 最初の正解順位の逆数の平均
+    symbol: '\mathrm{MRR}'
+    formula: '@self=@average\,@recipRank'
+    text: 検索ごとに，最初の正解が1位なら1，2位なら1/2，見つからなければ0として平均する．例では3件の検索に対して1，0.5，0となり，平均は0.5である．
+    keywords: MRR 検索順位 ランキング reciprocal rank
+
+  recipRank:
+    name: 検索1件の逆順位
+    symbol: '\mathrm{RR}_i'
+    formula: '@self=\begin{cases}1/@firstRank&\text{hit}\\0&\text{miss}\end{cases}'
+    text: 上位ほど差が大きい．1位から2位への変化で0.5下がるが，2位から3位への変化では約0.167だけ下がる．
+
+  firstRank:
+    name: 最初の正解が現れる順位
+    symbol: 'r_i'
+    formula: '@self=\min\{j:\mathrm{rel}_{ij}=1\}'
+    text: 各行には検索結果を上位から並べ，正解を1で表す．順位は1から数えるので，先頭のインデックスに1を足す．
+    keywords: first relevant item
+
+example:
+  torch: |
+    import torch
+
+    def mrr(hits):
+        rank = hits.long().argmax(-1) + 1  # @firstRank
+        rr = hits.any(-1).float() / rank  # @recipRank
+        return rr.mean()  # @mrr @average
+  scratch: |
+    import torch
+
+    def mrr(hits):
+        ranks = torch.arange(1, hits.size(1) + 1, device=hits.device)  # @firstRank
+        rr = (hits.float() / ranks).amax(-1)  # @recipRank
+        return rr.sum() / len(hits)  # @mrr @average
+  sample: |
+    hits = torch.tensor([[1, 0, 1], [0, 1, 0], [0, 0, 0]])
+    print(mrr(hits))

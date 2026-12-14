@@ -1,0 +1,55 @@
+page:
+  name: ガンマ分布
+  english: Gamma Distribution
+  order: 47
+  root: gammaDensity
+  legend: [gammaShape, gammaRate, gammaFn, waitTime]
+
+formulas:
+  gammaDensity:
+    name: 正の値を取る連続分布
+    symbol: 'f(t)'
+    formula: '@self=\frac{@gammaRate^{@gammaShape}}{@gammaFn(@gammaShape)}@waitTime^{@gammaShape-1}\exp(-@gammaRate @waitTime)'
+    text: 形状が正の整数kなら，ポアソン過程でk回目の事象が起こるまでの待ち時間を表す．例は率を2に固定して1回目と3回目を比べる．
+    keywords: Gamma distribution ガンマ密度
+    related: [exponential, poisson]
+
+  gammaShape:
+    name: 形状パラメータ
+    symbol: 'k'
+    formula: '\mathbb E[T]=\frac{@self}{@gammaRate}'
+    text: 正の実数を取る．1なら指数分布と一致する．率を一定にして形状を3倍にすると平均も3倍になる．
+    keywords: shape concentration
+
+  gammaRate:
+    name: 率パラメータ
+    symbol: '\lambda'
+    formula: '\operatorname{Var}(T)=\frac{@gammaShape}{@self^2}'
+    text: PyTorchの第2引数は率で，尺度の逆数である．形状を変えずに率を2倍にすると平均は半分になる．
+    keywords: rate scale
+
+  gammaFn:
+    name: ガンマ関数
+    symbol: '\Gamma'
+    formula: '@self(k)=\int_0^\infty u^{k-1}e^{-u}\,du'
+    text: 密度の積分を1にそろえるために使う．正の整数kでは，k−1の階乗になる．実装のlgammaはこの範囲でガンマ関数の対数を返す．
+    keywords: gamma function 階乗 factorial lgamma
+
+example:
+  torch: |
+    import torch
+
+    def gamma_pdf(t, k, rate):  # @waitTime @gammaShape @gammaRate
+        dist = torch.distributions.Gamma(k, rate)  # @gammaFn
+        return dist.log_prob(t).exp()  # @gammaDensity
+  scratch: |
+    import torch
+
+    def gamma_pdf(t, k, rate):  # @waitTime @gammaShape @gammaRate
+        log_c = k * rate.log() - k.lgamma()  # @gammaFn
+        log_pdf = log_c + (k - 1) * t.log() - rate * t
+        return log_pdf.exp()  # @gammaDensity
+  sample: |
+    t = torch.tensor([0.5, 1., 1.5])
+    k = torch.tensor([[1.], [3.]])
+    print(gamma_pdf(t, k, torch.tensor(2.)))

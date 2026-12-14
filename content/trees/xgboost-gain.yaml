@@ -1,0 +1,54 @@
+page:
+  name: XGBoostの分割利得
+  english: XGBoost Split Gain
+  order: 55
+  root: xgbGain
+  legend: [leafQuality, splitPenalty, leftChild, rightChild]
+  paper: '@xgbLeaf'
+
+formulas:
+  xgbGain:
+    name: 分割による近似損失の減少
+    symbol: '\mathrm{Gain}'
+    formula: '@self=\tfrac12\big(@leafQuality{Q(@leftChild)}+@leafQuality{Q(@rightChild)}\allowbreak -@leafQuality{Q(S)}\big)-@splitPenalty'
+    text: 親Sを左右に分けた場合の改善量から，葉を1枚増やす費用を引く．利得が正なら分割により二次近似した目的関数が小さくなる．例では二乗誤差の半分から計算した勾配を使う．
+    keywords: XGBoost gain split regularization
+    related: [xgbLeaf, giniDrop]
+
+  leafQuality:
+    name: 葉の改善量の2倍
+    symbol: 'Q(A)'
+    formula: '@self=\frac{@leafGrad{G_A}^2}{@leafHess{H_A}+@leafL2}'
+    text: 集合Aに属する標本の一次・二次微分をそれぞれ集める．最適な葉の出力を二次近似に代入すると，改善量はこの値の半分になる．
+    related: [xgbLeaf]
+
+  splitPenalty:
+    name: 葉を1枚増やす費用
+    symbol: '\gamma'
+    formula: '\Omega_{\rm size}=@self T'
+    text: 葉がT枚ある木に対する複雑さの罰則である．1つの葉を2つに分けると，この罰則がγだけ増える．
+    keywords: min_split_loss gamma
+
+example:
+  torch: |
+    import torch
+
+    def split_gain(g, h, left, lam, gamma):  # @leafGrad @leafHess @leftChild @leafL2 @splitPenalty
+        masks = torch.stack([left, ~left, torch.ones_like(left)])  # @rightChild
+        grad, hess = masks.to(g.dtype) @ g, masks.to(h.dtype) @ h
+        q = grad.square() / (hess + lam)  # @leafQuality
+        return 0.5 * (q[0] + q[1] - q[2]) - gamma  # @xgbGain
+  scratch: |
+    import torch
+
+    def split_gain(g, h, left, lam, gamma):  # @leafGrad @leafHess @leftChild @leafL2 @splitPenalty
+        def quality(grad, hess):
+            return grad.sum()**2 / (hess.sum() + lam)  # @leafQuality
+        ql = quality(g[left], h[left])
+        qr = quality(g[~left], h[~left])  # @rightChild
+        return (ql + qr - quality(g, h)) / 2 - gamma  # @xgbGain
+  sample: |
+    g = torch.tensor([2., 1., -1., -2.])
+    h = torch.ones_like(g)
+    left = torch.tensor([True, True, False, False])
+    print(split_gain(g, h, left, 1., 0.5))

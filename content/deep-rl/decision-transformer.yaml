@@ -1,0 +1,70 @@
+page:
+  name: Decision Transformer
+  english: Return-Conditioned Sequence Modeling
+  order: 100
+  root: decisionTokens
+  legend: [returnToGo, state, action, dtToken]
+  paper:
+    title: "Decision Transformer: Reinforcement Learning via Sequence Modeling"
+    url: https://arxiv.org/abs/2106.01345
+
+formulas:
+  decisionTokens:
+    name: 収益と状態と行動を並べた入力
+    symbol: 'X_t'
+    formula: '@self=\big(@dtToken{e_t(@returnToGo)},@dtToken{e_t(@state)},@dtToken{e_t(@action)}\big)'
+    text: 1時刻につき収益，状態，行動をこの順に並べる．因果的注意を使えば，状態の位置から，直後にある正解の行動を見ずにその行動を予測できる．例はTransformerに入れる直前の系列を作る．
+    keywords: DT オフライン強化学習 決定トランスフォーマー
+    related: [causal]
+
+  returnToGo:
+    name: これから得る報酬の総和
+    symbol: '\widehat R_t'
+    formula: '@self=@discounted\big\vert_{@gamma=1}'
+    text: 学習時はその時刻を含め，終了までに得た報酬を足す．例の報酬が1，2なら各時刻の総和は3，2となる．推論時は目標収益を与え，報酬を得るたびにその分を引く．
+    keywords: return to go RTG
+
+  dtToken:
+    name: 種類ごとの埋め込みに時刻を加える操作
+    symbol: 'e_t(x)'
+    formula: '@self=@linearMap{W_x x}+@timeVector'
+    text: 収益，状態，行動をそれぞれ専用の重みで同じ次元に写す．例ではバイアスと正規化を省き，並び順が読み取れるようにする．
+
+  timeVector:
+    name: 時刻の埋め込み
+    symbol: 'p_t'
+    text: 同じ時刻の3つには共通のベクトルを加える．例では最初の3行には0，次の3行には各成分に1を足す．
+    keywords: timestep embedding
+    related: [embedding]
+
+example:
+  uses: [discounted]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def tokens(rewards, states, actions, weights, time):  # @state @action @timeVector
+        rtg = returns(rewards, gamma=1.)[:, None]  # @returnToGo
+        data = [rtg, states, actions]
+        mapped = [F.linear(x, w) for x, w in zip(data, weights)]  # @linearMap
+        x = torch.stack(mapped, dim=1) + time[:, None, :]  # @dtToken
+        return x.flatten(0, 1)  # @decisionTokens
+  scratch: |
+    import torch
+
+    def tokens(rewards, states, actions, weights, time):  # @state @action @timeVector
+        rtg = returns(rewards, gamma=1.)[:, None]  # @returnToGo
+        rows = []
+        for t in range(len(states)):
+            for x, w in zip([rtg, states, actions], weights):
+                projected = w @ x[t]  # @linearMap
+                rows.append(projected + time[t])  # @dtToken
+        return torch.stack(rows)  # @decisionTokens
+  sample: |
+    rewards = torch.tensor([1., 2.])
+    states = torch.tensor([[0., 4.], [5., 0.]])
+    actions = torch.tensor([[6.], [7.]])
+    weights = [torch.tensor([[1.], [0.]]), torch.eye(2),
+               torch.tensor([[0.], [1.]])]
+    time = torch.tensor([[0., 0.], [1., 1.]])
+    print(tokens(rewards, states, actions, weights, time))

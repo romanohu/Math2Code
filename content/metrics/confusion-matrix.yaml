@@ -1,0 +1,69 @@
+page:
+  name: 混同行列
+  english: Binary Confusion Matrix
+  order: 20
+  root: confusion
+  legend: [tp, fp, fn, tn]
+  paper:
+    label: 基礎論文
+    title: "Evaluation: from precision, recall and F-measure to ROC, informedness, markedness and correlation"
+    url: https://arxiv.org/abs/2010.16061
+
+formulas:
+  confusion:
+    name: 正解と予測の組み合わせ
+    symbol: 'C'
+    formula: '@self=\begin{bmatrix}@tn&@fp\\@fn&@tp\end{bmatrix}'
+    text: 行が正解，列が予測で，どちらも負例，正例の順に並べる．対角が正解数で，右上は誤検出，左下は見逃しである．例では8件を検査し，5件が正解になる．
+    keywords: confusion matrix 真陽性 偽陽性 真陰性 偽陰性 分割表
+    related: [binaryDecision]
+
+  tp:
+    name: 真陽性
+    symbol: '\mathrm{TP}'
+    formula: '@self=\sum_i\mathbf1\{@binaryLabel{y_i}=1,\ @binaryDecision=1\}'
+    text: 正例を正例と判定した数である．例では先頭の2件が該当する．
+    keywords: true positive 正検出
+
+  fp:
+    name: 偽陽性
+    symbol: '\mathrm{FP}'
+    formula: '@self=\sum_i\mathbf1\{@binaryLabel{y_i}=0,\ @binaryDecision=1\}'
+    text: 負例を正例と判定した数である．例では4件目と5件目を誤検出している．
+    keywords: false positive 誤検出
+
+  fn:
+    name: 偽陰性
+    symbol: '\mathrm{FN}'
+    formula: '@self=\sum_i\mathbf1\{@binaryLabel{y_i}=1,\ @binaryDecision=0\}'
+    text: 正例を負例と判定した数である．例では3件目の正例を見逃している．
+    keywords: false negative 見逃し
+
+  tn:
+    name: 真陰性
+    symbol: '\mathrm{TN}'
+    formula: '@self=\sum_i\mathbf1\{@binaryLabel{y_i}=0,\ @binaryDecision=0\}'
+    text: 負例を負例と判定した数である．例では最後の3件が該当する．
+    keywords: true negative
+
+example:
+  torch: |
+    import torch
+
+    def confusion(y, pred):  # @binaryLabel @binaryDecision
+        ids = 2 * y.long() + pred.long()
+        counts = torch.bincount(ids, minlength=4)  # @tn @fp @fn @tp
+        return counts.reshape(2, 2)  # @confusion
+  scratch: |
+    import torch
+
+    def confusion(y, pred):  # @binaryLabel @binaryDecision
+        tn = ((y == 0) & (pred == 0)).sum()  # @tn
+        fp = ((y == 0) & (pred == 1)).sum()  # @fp
+        fn = ((y == 1) & (pred == 0)).sum()  # @fn
+        tp = ((y == 1) & (pred == 1)).sum()  # @tp
+        return torch.stack([tn, fp, fn, tp]).reshape(2, 2)  # @confusion
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    print(confusion(y, pred))

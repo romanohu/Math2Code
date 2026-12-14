@@ -1,0 +1,44 @@
+page:
+  name: IQLのQ関数
+  english: IQL Q-Function Loss
+  order: 96
+  root: iqlQloss
+  legend: [iqlTarget, chosenQ, mse]
+  paper: '@iql'
+
+formulas:
+  iqlQloss:
+    name: 次の状態価値を使ったQ回帰
+    symbol: 'L_Q'
+    formula: '@self=@mse{\operatorname{MSE}}(@chosenQ,@iqlTarget)'
+    text: 収集済みの遷移から，実際に取った行動の価値だけを更新する．次状態の行動を新たに選ばず，Expectile損失で学んだ状態価値を使う．
+    keywords: IQL critic
+    related: [iql, dqn]
+
+  iqlTarget:
+    name: IQLの回帰目標
+    symbol: 'y_t'
+    formula: '@self=@reward+@gamma @notTerminal @value{V_\psi(s_{t+1})}'
+    text: 次の状態のVを割り引いて足す．この更新中はVを固定し，終端に到達したときは報酬だけを目標にする．
+    related: [tdZero]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def iql_q(q, r, done, next_v, gamma):  # @chosenQ @reward @notTerminal @value @gamma
+        y = r + gamma * next_v.detach().masked_fill(done, 0.)  # @iqlTarget
+        return F.mse_loss(q, y)  # @iqlQloss @mse
+  scratch: |
+    import torch
+
+    def iql_q(q, r, done, next_v, gamma):  # @chosenQ @reward @notTerminal @value @gamma
+        with torch.no_grad():
+            y = torch.where(done, r, r + gamma * next_v)  # @iqlTarget
+        return (q - y).square().mean()  # @iqlQloss @mse
+  sample: |
+    q = torch.tensor([2., 2.])
+    r = torch.tensor([1., 1.])
+    done = torch.tensor([False, True])
+    print(iql_q(q, r, done, torch.tensor([2., 2.]), 0.9))

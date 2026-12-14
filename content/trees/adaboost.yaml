@@ -1,0 +1,60 @@
+page:
+  name: AdaBoost
+  english: Adaptive Boosting
+  order: 40
+  root: adaBoost
+  legend: [boostError, boostVote, boostMass]
+  paper:
+    title: A Decision-Theoretic Generalization of On-Line Learning and an Application to Boosting
+    url: https://www.sciencedirect.com/science/article/pii/S002200009791504X
+
+formulas:
+  adaBoost:
+    name: 誤分類した標本の重みの更新
+    symbol: 'w_i^+'
+    formula: '@boostVote=\tfrac12\log\frac{1-@boostError}{@boostError},\allowbreak\qquad @self=\frac{@boostMass}{\sum_j @boostMass{u_j}}'
+    text: 1段分の二値分類を扱う．正解と予測を±1で表し，間違えた点ほど次の分類器で重く扱う．例では4件中1件を間違え，その1件の重みが0.25から0.5に上がる．
+    keywords: Adaptive Boosting アダブースト 弱学習器
+    related: [randomForest]
+
+  boostError:
+    name: 重み付き誤り率
+    symbol: '\epsilon'
+    formula: '@self=\sum_i w_i\mathbf1\{@signedLabel\ne h_i\}'
+    text: 重みの総和を1とし，誤分類した点の重みだけを足す．例では0より大きく0.5未満の誤り率を仮定する．完全に分類できたときは更新を打ち切れる．
+
+  boostVote:
+    name: 弱分類器の投票の強さ
+    symbol: '\alpha'
+    formula: '\hat y(x)=\operatorname{sgn}\sum_t @self _t h_t(x)'
+    text: 誤り率が低いほど投票に大きな重みを付ける．誤り率が0.5なら投票の重みは0になる．
+    keywords: 分類器の信頼度
+
+  boostMass:
+    name: 正規化前の標本の重み
+    symbol: 'u_i'
+    formula: '@self=w_i\exp(-@boostVote @signedLabel h_i)'
+    text: 予測hと正解yの積が−1なら指数の符号が正になり，誤分類した点の重みが大きくなる．
+
+example:
+  torch: |
+    import torch
+
+    def adaboost(w, y, pred):  # @signedLabel
+        error = w[y != pred].sum()  # @boostError
+        vote = -torch.logit(error) / 2  # @boostVote
+        log_weights = w.log() - vote * y * pred  # @boostMass
+        return vote, torch.softmax(log_weights, dim=0)  # @adaBoost
+  scratch: |
+    import torch
+
+    def adaboost(w, y, pred):  # @signedLabel
+        error = (w * (y != pred)).sum()  # @boostError
+        vote = 0.5 * ((1 - error) / error).log()  # @boostVote
+        u = w * (-vote * y * pred).exp()  # @boostMass
+        return vote, u / u.sum()  # @adaBoost
+  sample: |
+    w = torch.full((4,), 0.25)
+    y = torch.tensor([1, 1, -1, -1])
+    pred = torch.tensor([1, -1, -1, -1])
+    print(adaboost(w, y, pred))

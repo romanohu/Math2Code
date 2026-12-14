@@ -1,0 +1,51 @@
+page:
+  name: 行動価値の逐次平均
+  english: Incremental Sample Average
+  order: 5
+  root: banditMean
+  legend: [pullCount, banditError, reward]
+  paper: '@mcValue'
+
+formulas:
+  banditMean:
+    name: 報酬を受け取った腕の価値更新
+    symbol: 'Q_{n+1}(a)'
+    formula: '@self=@current{Q_n(a)}+\allowbreak \frac{@banditError}{@pullCount}'
+    text: 腕は選べる行動を指す．選んだ腕の報酬を平均するとき，全履歴を持たず，これまでの平均と回数だけで更新できる．例では2回の平均が0.5の腕で報酬1を受け取り，新しい平均は2/3になる．
+    keywords: multi armed bandit バンディット 標本平均 action value
+    related: [sampleMean, epsilonGreedy]
+
+  pullCount:
+    name: 選んだ後の累積回数
+    symbol: 'n+1'
+    formula: 'N_{t+1}(a)=N_t(a)+1'
+    text: 今回の選択も含めた回数で割る．初めて選んだときは1で割るので，初期値によらず最初の報酬がそのまま平均になる．
+
+  banditError:
+    name: 観測と過去の平均との差
+    symbol: '@reward-@current{Q_n(a)}'
+    formula: 'e_t=@self'
+    text: この腕をn回選んだ時点での平均から，今回どれだけ外れたかを表す．ほかの腕の平均はそのまま残す．
+
+example:
+  torch: |
+    import torch
+
+    def update(q, count, arm, reward):  # @current @reward
+        q, count = q.clone(), count.clone()
+        count[arm] += 1  # @pullCount
+        observed = q.new_tensor(reward)
+        q[arm] = torch.lerp(q[arm], observed, count[arm].to(q.dtype).reciprocal())  # @banditError @banditMean
+        return q, count
+  scratch: |
+    import torch
+
+    def update(q, count, arm, reward):  # @current @reward
+        q, count = q.clone(), count.clone()
+        count[arm] += 1  # @pullCount
+        err = reward - q[arm]  # @banditError
+        q[arm] += err / count[arm]  # @banditMean
+        return q, count
+  sample: |
+    q = torch.tensor([0.5, 0.75])
+    print(update(q, torch.tensor([2, 4]), 0, 1.))

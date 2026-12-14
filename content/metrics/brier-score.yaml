@@ -1,0 +1,36 @@
+page:
+  name: Brierスコア
+  english: Brier Score
+  order: 75
+  root: brier
+  legend: [binaryProb, binaryLabel, average]
+  paper:
+    title: Verification of Forecasts Expressed in Terms of Probability
+    url: https://journals.ametsoc.org/view/journals/mwre/78/1/1520-0493_1950_078_0001_vofeit_2_0_co_2.xml
+
+formulas:
+  brier:
+    name: 確率予測の二乗誤差
+    symbol: '\mathrm{BS}'
+    formula: '@self=@average\,(@binaryProb{p_i}-@binaryLabel{y_i})^2'
+    text: 正例の予測確率と0か1の正解を比べる二値版である．正例に0.9を割り当てると誤差は0.01，0.1なら0.81になる．両クラスの二乗誤差を足す規約ではこの値の2倍になる．
+    keywords: ブライアスコア 確率予測 ブライアー calibration
+    related: [mse, bce]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def brier(p, y):  # @binaryProb @binaryLabel
+        return F.mse_loss(p, y.to(p.dtype))  # @brier @average
+  scratch: |
+    import torch
+
+    def brier(p, y):  # @binaryProb @binaryLabel
+        err = p - y.to(p.dtype)
+        return (err * err).sum() / len(y)  # @brier @average
+  sample: |
+    y = torch.tensor([1, 0])
+    print(brier(torch.tensor([0.9, 0.1]), y))
+    print(brier(torch.tensor([0.1, 0.9]), y))

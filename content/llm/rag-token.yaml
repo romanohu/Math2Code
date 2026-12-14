@@ -1,0 +1,56 @@
+page:
+  name: RAG-Token
+  english: Retrieval-Augmented Generation per Token
+  order: 50
+  root: ragToken
+  legend: [docWeight, docToken]
+  paper:
+    title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+    url: https://arxiv.org/abs/2005.11401
+
+formulas:
+  ragToken:
+    name: 語ごとに文書の寄与を足すモデル
+    symbol: 'p_{\rm tok}(y\mid x)'
+    formula: '@self=\prod_{t=1}^T\sum_j @docWeight\,@docToken'
+    text: 検索した文書ごとに次の語の確率を求め，検索の重みで平均する．例では最初の語に文書1，次の語に文書2が役立つ．どちらの語も平均確率が0.5なので，応答全体の確率は0.25になる．
+    keywords: RAG 検索拡張生成 検索拡張言語モデル generation
+    related: [totalProb, causalLM]
+
+  docWeight:
+    name: 検索した文書の重み
+    symbol: 'q_j'
+    formula: '@self=@softmax(s)_j'
+    text: 上位の文書だけを対象に，質問との関連度スコアから重みを作る．例では2つのスコアが同じなので，どちらの重みも0.5になる．
+    keywords: retriever 検索スコア dense retrieval
+
+  docToken:
+    name: 文書を参照したときの語の確率
+    symbol: 'p_{jt}'
+    formula: '@self=p_\theta(y_t\mid x,d_j,y_{<t})'
+    text: 質問x，検索文書，それまでの応答を条件に，実際に続いた語に付けた確率である．入力例の行は文書，列は応答内の時刻に対応する．
+    keywords: conditional generation
+    related: [responseLog]
+
+example:
+  torch: |
+    import torch
+
+    def rag_token(scores, probs):  # @docToken
+        log_q = scores.log_softmax(0)  # @docWeight @softmax
+        log_p = torch.logsumexp(log_q[:, None] + probs.log(), dim=0)
+        return log_p.sum().exp()  # @ragToken
+  scratch: |
+    import torch
+
+    def rag_token(scores, probs):  # @docToken
+        weights = (scores - scores.max()).exp()  # @softmax
+        q = weights / sum(weights)  # @docWeight
+        total = 1.
+        for col in probs.T:
+            total = total * sum(q * col)  # @ragToken
+        return total
+  sample: |
+    scores = torch.tensor([0., 0.])
+    probs = torch.tensor([[0.9, 0.1], [0.1, 0.9]])
+    print(rag_token(scores, probs))

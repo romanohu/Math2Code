@@ -1,0 +1,71 @@
+page:
+  name: GraphNorm
+  english: Graph Normalization
+  order: 73
+  root: graphNorm
+  legend: [graphCenter, graphDenom, gain, bias]
+  paper:
+    title: "GraphNorm: A Principled Approach to Accelerating Graph Neural Network Training"
+    url: https://arxiv.org/abs/2009.03294
+
+formulas:
+  graphNorm:
+    name: グラフごとの特徴の正規化
+    symbol: 'y_{ic}'
+    formula: '@self=@gain{\gamma_c}\frac{@graphCenter}{@graphDenom}+@bias{\beta_c}'
+    text: 同じグラフの頂点だけで特徴ごとの平均と尺度を求める．平均を引く割合は学習できる．例の第1成分は平均をすべて引き，第2成分は半分だけ残す．
+    keywords: グラフ正規化 graph normalization
+    related: [layerNorm]
+
+  graphCenter:
+    name: 平均を一部だけ引いた特徴
+    symbol: 'u_{ic}'
+    formula: '@self=@nodeFeatures{h_{ic}}-@meanShare\,@graphPool{g_{bc}}'
+    text: 頂点iが属するグラフbの平均を使う．1頂点だけのグラフでは，平均をすべて引くと入力の値に関係なく0になる．
+    keywords: shift centering
+
+  meanShare:
+    name: 平均をどれだけ引くかを決める重み
+    symbol: '\alpha_c'
+    text: 特徴ごとに学習する係数である．1なら平均との差を取り，0なら元の特徴をそのまま分子に使う．
+    keywords: mean scale
+
+  graphDenom:
+    name: グラフと特徴ごとの分母
+    short: 's_{bc}'
+    symbol: '\sqrt{@graphEnergy+@epsilon}'
+    formula: 's_{bc}=@self'
+    text: 平均を調整した後の2乗平均に微小な値を足し，平方根を取る．同じグラフの同じ成分には共通の分母を使う．
+    keywords: root mean square
+
+  graphEnergy:
+    name: 調整後の特徴の2乗平均
+    symbol: 'v_{bc}'
+    formula: '@self=\frac1{@graphSize}\sum_{i\in @graphMembers}@graphCenter^2'
+    text: 平均を部分的に引いた後の値を，もう一度中心化せずに2乗する．平均をすべて引いたときは通常の母分散の計算に一致する．
+    keywords: second moment
+
+example:
+  uses: [graphPool]
+  torch: |
+    import torch
+
+    def graph_norm(h, batch, alpha, gain, bias, eps=1e-5):  # @nodeFeatures @meanShare @gain @bias @epsilon
+        u = h - alpha * pool(h, batch)[batch]  # @graphCenter @graphPool
+        energy = pool(u.square(), batch)[batch]  # @graphEnergy
+        inv = torch.rsqrt(energy + eps)  # @graphDenom
+        return gain * (u * inv) + bias  # @graphNorm
+  scratch: |
+    import torch
+
+    def graph_norm(h, batch, alpha, gain, bias, eps=1e-5):  # @nodeFeatures @meanShare @gain @bias @epsilon
+        means = pool(h, batch)  # @graphPool
+        u = torch.stack([x - alpha * means[b] for x, b in zip(h, batch)])  # @graphCenter
+        energy = pool(u * u, batch)  # @graphEnergy
+        scale = (energy + eps).sqrt()  # @graphDenom
+        return torch.stack([gain * x / scale[b] + bias for x, b in zip(u, batch)])  # @graphNorm
+  sample: |
+    h = torch.tensor([[1., 2.], [3., 4.], [5., 6.]])
+    batch = torch.tensor([0, 0, 1])
+    alpha = torch.tensor([1., 0.5])
+    print(graph_norm(h, batch, alpha, torch.ones(2), torch.zeros(2)))

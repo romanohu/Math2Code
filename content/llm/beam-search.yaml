@@ -1,0 +1,65 @@
+page:
+  name: ビーム探索
+  english: Beam Search
+  order: 16
+  root: beamSearch
+  legend: [candidateScore, beamWidth]
+  paper:
+    label: 基礎論文
+    title: "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation"
+    url: https://arxiv.org/abs/1609.08144
+
+formulas:
+  beamSearch:
+    name: 1語延ばした候補の上位選択
+    symbol: '\mathcal B_{t+1}'
+    formula: '@self=\operatorname{Top}_{@beamWidth}\!\left(@candidateScore\right)'
+    text: それぞれの候補から全語へ1歩進み，枝をまとめた中から上位を選ぶ．例は終了記号を考えず，得点，親の番号，追加する語のIDを返す．1つの親から複数の候補が残ってもよい．
+    keywords: Beam search ビームサーチ 探索 デコーディング
+    related: [causalLM, topK]
+
+  candidateScore:
+    name: 1語延ばした列の対数確率
+    symbol: 's_{b,j}'
+    formula: '@self=@beamScore+@tokenLog{\log p_\theta(j\mid y_b)}'
+    text: 親bの得点に，その文脈に続く語jの対数確率を加える．親の得点が高くても，各語に確率が分散すると他の親の候補に追い越される．
+    keywords: hypothesis score
+
+  beamScore:
+    name: ここまでの候補の得点
+    symbol: 's_b'
+    formula: '@self=\log p_\theta(y_b\mid x)'
+    text: 親となる候補列が生成される対数確率である．先頭の空列は確率1なので得点は0から始める．
+    keywords: cumulative log probability
+    related: [responseLog]
+
+  beamWidth:
+    name: 残す候補列の数
+    symbol: 'B'
+    text: 1なら，毎回その場で最も確率の高い語を選ぶ貪欲法になる．幅を増やすほど多くの文脈に対して次の予測を計算する．
+    keywords: beam width greedy decoding
+
+example:
+  torch: |
+    import torch
+
+    def beam_step(score, log_p, width):  # @beamScore @tokenLog @beamWidth
+        candidate = score[:, None] + log_p  # @candidateScore
+        flat = candidate.flatten().argsort(descending=True, stable=True)[:width]  # @beamSearch
+        parent, token = torch.unravel_index(flat, candidate.shape)  # @beamSearch
+        return candidate[parent, token], parent, token
+  scratch: |
+    import torch
+
+    def beam_step(score, log_p, width):  # @beamScore @tokenLog @beamWidth
+        pool = []
+        for b in range(len(score)):
+            for j in range(log_p.size(1)):
+                pool.append((score[b] + log_p[b, j], b, j))  # @candidateScore
+        best = sorted(pool, key=lambda row: -row[0])[:width]  # @beamSearch
+        values, parents, tokens = zip(*best)
+        return torch.stack(values), torch.tensor(parents), torch.tensor(tokens)
+  sample: |
+    score = torch.tensor([0.6, 0.4]).log()
+    log_p = torch.tensor([[0.45, 0.4, 0.15], [0.1, 0.8, 0.1]]).log()
+    print(beam_step(score, log_p, 2))

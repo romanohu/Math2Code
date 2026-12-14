@@ -1,0 +1,103 @@
+page:
+  name: EDM
+  english: EDM Preconditioning
+  order: 72
+  root: edm
+  legend: [edmSkip, edmOut, edmNet, edmInput]
+  paper:
+    title: Elucidating the Design Space of Diffusion-Based Generative Models
+    url: https://arxiv.org/abs/2206.00364
+
+formulas:
+  edm:
+    name: ノイズ量に合わせた入出力の調整
+    symbol: 'D_\theta(x,\sigma)'
+    formula: '@self=@edmSkip @edmInput\allowbreak +@edmOut @edmNet'
+    text: ノイズ量が小さいときは入力を多く残し，大きいときはネットワークによる補正を重視する．例ではネットワークを簡単な関数に置き換え，ノイズ量が違う2行に各係数を掛ける．
+    keywords: EDM preconditioning Elucidating the Design Space 事前条件付け
+    related: [noisePredLoss]
+
+  edmInput:
+    name: ガウスノイズを足した入力
+    symbol: 'x'
+    formula: '@self=@cleanSample+@edmSigma\,@diffusionNoise'
+    text: 元データに標準偏差σのノイズを足す．例では元データと実際に加えた標準正規乱数を引数にしている．
+    keywords: noisy sample
+
+  edmSkip:
+    name: そのまま残す入力の割合
+    symbol: 'c_{\rm skip}'
+    formula: '@self=\frac{@dataSigma^2}{@dataSigma^2+@edmSigma^2}'
+    text: ノイズの標準偏差とデータの標準偏差が同じなら0.5になる．例の1行目がこの場合に当たる．
+    keywords: skip scaling
+    related: [residual]
+
+  edmOut:
+    name: 予測の出力倍率
+    symbol: 'c_{\rm out}'
+    formula: '@self=@edmSigma\,@dataSigma\,@edmIn'
+    text: ノイズが小さいときはσに近づき，大きいときはデータの標準偏差に近づく．
+    keywords: output scaling
+
+  edmNet:
+    name: 尺度をそろえたネットワークの出力
+    short: 'F_\theta'
+    symbol: 'F_\theta(@edmIn x,@edmTime)'
+    text: 大きさを調整した入力と，ノイズ量を示す値をネットワークに与える．例では2つの引数を足してtanhに通す．
+    keywords: denoiser
+
+  edmIn:
+    name: 入力の倍率
+    symbol: 'c_{\rm in}'
+    formula: '@self=\frac1{@sqrt{\sqrt{@dataSigma^2+@edmSigma^2}}}'
+    text: データとノイズが独立なら和の分散はそれぞれの分散の和になる．標準偏差の逆数を掛けて入力の尺度をそろえる．
+    keywords: input scaling
+
+  edmTime:
+    name: ノイズ量の条件付け
+    symbol: 'c_{\rm noise}'
+    formula: '@self=\tfrac14\log @edmSigma'
+    text: 広い範囲を動く正の標準偏差を対数に変換する．例では2行目のσが1なので，ネットワークに渡すこの値は0になる．
+    keywords: noise conditioning
+
+  edmSigma:
+    name: 加えるノイズの標準偏差
+    symbol: '\sigma'
+    text: 例ではサンプルごとに0.5と1を使う．対数を取るため正の値を指定する．
+    keywords: noise level
+
+  dataSigma:
+    name: データの標準偏差
+    symbol: '\sigma_{\rm data}'
+    text: ノイズを加える前のデータの代表的な尺度を表す定数である．ここでは0.5を使う．
+    keywords: sigma_data
+
+example:
+  torch: |
+    import torch
+
+    def edm(x0, eps, sigma, data=0.5):  # @cleanSample @diffusionNoise @edmSigma @dataSigma
+        x = torch.addcmul(x0, sigma, eps)  # @edmInput
+        var = data**2 + sigma.square()
+        skip = data**2 / var  # @edmSkip
+        scale = var.rsqrt()  # @edmIn @sqrt
+        out = sigma * data * scale  # @edmOut
+        time = sigma.log() / 4  # @edmTime
+        pred = torch.tanh(scale * x + time)  # @edmNet
+        return torch.addcmul(skip * x, out, pred)  # @edm
+  scratch: |
+    import torch
+
+    def edm(x0, eps, sigma, data=0.5):  # @cleanSample @diffusionNoise @edmSigma @dataSigma
+        x = x0 + sigma * eps  # @edmInput
+        denom = (data**2 + sigma**2).sqrt()  # @sqrt
+        skip = (data / denom)**2  # @edmSkip
+        scaled = x / denom  # @edmIn
+        out = sigma * data / denom  # @edmOut
+        time = 0.25 * sigma.log()  # @edmTime
+        pred = (scaled + time).tanh()  # @edmNet
+        return skip * x + out * pred  # @edm
+  sample: |
+    x0 = torch.tensor([[1., -1.], [1., -1.]])
+    eps = torch.tensor([[0., 1.], [0., 1.]])
+    print(edm(x0, eps, torch.tensor([[0.5], [1.]])))

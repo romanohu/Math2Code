@@ -1,0 +1,61 @@
+page:
+  name: QR-DQN
+  english: Quantile Regression DQN
+  order: 38
+  root: qrDqn
+  legend: [quantilePair, quantileHuber, midQuantile]
+  paper: '@quantileHuber'
+
+formulas:
+  qrDqn:
+    name: 収益分布の分位点を学習する損失
+    symbol: 'L_{\rm QR}'
+    formula: '@self=\frac1M\sum_{i=1}^N\sum_{j=1}^M\allowbreak @quantileHuber{\rho_{@midQuantile}^\kappa}(@quantilePair)'
+    text: 予測した各分位点を，すべての目標分位点と比較する．例では1つの状態と行動を扱い，目標M個では平均，予測N個では和を取る．C51が確率を動かすのに対して，ここでは各点の位置を動かす．
+    keywords: QRDQN quantile regression DQN 分布型強化学習
+    related: [c51, dqn]
+
+  midQuantile:
+    name: 等間隔に区切った確率区間の中点
+    symbol: '\tau_i'
+    formula: '@self=\frac{i-\tfrac12}{N}'
+    text: 区間をN個に等分し，それぞれの中央の確率で分位点を推定する．予測が2個なら0.25と0.75になる．
+    related: [pinball]
+
+  quantilePair:
+    name: 目標jと予測iの差
+    symbol: 'u_{ij}'
+    formula: '@self=@quantileTarget-\theta_i'
+    text: 予測の軸と目標の軸をずらし，すべての組み合わせの残差を作る．正ならその予測が目標より小さい．
+
+  quantileTarget:
+    name: 次状態から作る目標分位点
+    symbol: 'y_j'
+    formula: '@self=@reward+@gamma @notTerminal\,\theta''_j'
+    text: 次状態の行動を選んだ後，その行動の収益分布から各分位点を取り出す．終端なら全目標は報酬に等しくなる．例は計算済みの目標を受け取る．
+
+example:
+  uses: [quantileHuber]
+  torch: |
+    import torch
+
+    def qr_loss(pred, target):
+        n = pred.numel()
+        tau = (torch.arange(n, device=pred.device, dtype=pred.dtype) + 0.5) / n  # @midQuantile
+        u = target.detach()[None, :] - pred[:, None]  # @quantilePair @quantileTarget
+        losses = quantile_huber(u, tau[:, None])  # @quantileHuber
+        return losses.mean(1).sum()  # @qrDqn
+  scratch: |
+    import torch
+
+    def qr_loss(pred, target):
+        total = 0.
+        for i, value in enumerate(pred):
+            tau = pred.new_tensor((i + 0.5) / len(pred))  # @midQuantile
+            u = target.detach() - value  # @quantilePair @quantileTarget
+            total = total + quantile_huber(u, tau).mean()  # @quantileHuber
+        return total  # @qrDqn
+  sample: |
+    pred = torch.tensor([1., 3.])
+    target = torch.tensor([0., 2., 4.])
+    print(qr_loss(pred, target))

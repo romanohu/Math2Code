@@ -1,0 +1,45 @@
+page:
+  name: ロジスティック回帰
+  english: Logistic Regression
+  order: 30
+  root: logistic
+  legend: [logOdds, sigmoid, linearScore, intercept]
+  paper:
+    title: The Regression Analysis of Binary Sequences
+    url: https://academic.oup.com/jrsssb/article/20/2/215/7027376
+
+formulas:
+  logistic:
+    name: 正例になる条件付き確率
+    symbol: 'P(y_i=1\mid x_i)'
+    formula: '@self=\allowbreak @sigmoid\!\left(@logOdds\right)'
+    text: 線形モデルの出力を正例の確率に変換する．スコアが0の点では確率が0.5になる．学習時にBCEWithLogitsLossを使う場合は変換前のスコアを渡す．
+    keywords: ロジット回帰 logistic regression 二値分類
+    related: [bce, binaryDecision, linearRegression]
+
+  logOdds:
+    name: 対数オッズ
+    symbol: '@linearScore+@intercept'
+    formula: '\log\frac{@binaryProb}{1-@binaryProb}=@self'
+    text: 正例と負例の確率の比に自然対数を取った値である．この値がlog 2だけ増えると，オッズは2倍になる．
+    keywords: log odds logit ロジット
+    related: [sigmoid]
+
+example:
+  torch: |
+    import torch
+
+    def logistic(x, w, b):  # @featureVector @regressionWeight @intercept
+        logits = torch.mv(x, w) + b  # @logOdds @linearScore
+        return torch.sigmoid(logits)  # @logistic @sigmoid @binaryProb
+  scratch: |
+    import torch
+
+    def logistic(x, w, b):  # @featureVector @regressionWeight @intercept
+        z = (x * w).sum(-1) + b  # @logOdds @linearScore
+        t = (-z.abs()).exp()
+        return torch.where(z >= 0, 1 / (1 + t), t / (1 + t))  # @logistic @sigmoid @binaryProb
+  sample: |
+    x = torch.tensor([[-1., 1.], [0., 1.], [1., 1.]])
+    w = torch.tensor([2., 1.])
+    print(logistic(x, w, -1.))

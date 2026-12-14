@@ -1,0 +1,69 @@
+page:
+  name: オートエンコーダ
+  english: Autoencoder
+  order: 5
+  root: autoencoder
+  legend: [aeCode, aeDecode, aeError]
+  paper:
+    label: 基礎論文
+    title: Reducing the Dimensionality of Data with Neural Networks
+    url: https://doi.org/10.1126/science.1127647
+
+formulas:
+  autoencoder:
+    name: 圧縮した表現からの再構成
+    symbol: 'L_{\rm AE}'
+    formula: '@aeCode=f_\phi(x),\quad @aeDecode=g_\theta(@aeCode),\allowbreak \qquad @self=@aeError'
+    text: 入力そのものを正解として，小さなベクトルに圧縮してから元の次元に戻す．例では3次元から2次元に絞り，3番目の値をどう復元するかで誤差が変わる．
+    keywords: AE 自己符号化器 auto encoder 次元削減 再構成
+    related: [pca, vae]
+
+  aeCode:
+    name: エンコーダの出力
+    symbol: 'z'
+    formula: '@self=@relu(W_e x+b_e)'
+    text: 入力の特徴を少数の成分にまとめる．例では全結合層の後にReLUを適用する．
+    related: [affine]
+
+  aeDecode:
+    name: 復元した入力
+    symbol: '\hat x'
+    formula: '@self=W_d @aeCode+b_d'
+    text: 潜在表現から入力と同じ形の値を予測する．この例では出力の範囲を制限せず，実数値をそのまま返す．
+    related: [affine]
+
+  aeError:
+    name: 入力と復元結果の誤差
+    symbol: '\operatorname{MSE}(\hat x,x)'
+    formula: '@self=@mse'
+    text: 実装ではバッチと特徴のすべての要素で二乗誤差の平均を取る．誤差を逆伝播するとエンコーダとデコーダを同時に学習できる．
+    related: [backprop]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def encode_decode(x, we, be, wd, bd):
+        z = F.relu(F.linear(x, we, be))  # @aeCode @relu
+        return F.linear(z, wd, bd)  # @aeDecode
+
+    def autoencoder(x, we, be, wd, bd):
+        out = encode_decode(x, we, be, wd, bd)
+        return F.mse_loss(out, x)  # @autoencoder @aeError @mse
+  scratch: |
+    import torch
+
+    def encode_decode(x, we, be, wd, bd):
+        hidden = x @ we.T + be
+        z = hidden.clamp_min(0)  # @aeCode @relu
+        return z @ wd.T + bd  # @aeDecode
+
+    def autoencoder(x, we, be, wd, bd):
+        out = encode_decode(x, we, be, wd, bd)
+        return ((out - x)**2).mean()  # @autoencoder @aeError @mse
+  sample: |
+    x = torch.tensor([[1., 2., 3.], [1., 1., 0.]])
+    we = torch.tensor([[1., 0., 0.], [0., 1., 0.]])
+    wd = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(autoencoder(x, we, torch.zeros(2), wd, torch.zeros(3)))

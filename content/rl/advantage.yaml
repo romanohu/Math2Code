@@ -1,0 +1,42 @@
+page:
+  name: アドバンテージ関数
+  english: Advantage Function
+  order: 11
+  root: advantage
+  legend: [actionValue, bellman]
+  paper:
+    label: 基礎論文
+    title: Advantage Updating Applied to a Differential Game
+    url: https://proceedings.neurips.cc/paper/1994/file/2a9d121cd9c3a1832bb6d2cc6bd7a8a7-Paper.pdf
+
+formulas:
+  advantage:
+    name: 方策の平均から見た行動の価値
+    symbol: 'A^\pi(s,a)'
+    formula: '@self=@actionValue{Q^\pi(s,a)}\allowbreak -@bellman'
+    text: 状態sで行動aを選ぶ価値から，方策に従ったときの平均を引く．この差を同じ方策で平均すると0になる．例では行動価値が1と3，選択確率が0.25と0.75なので，差は−1.5と0.5になる．
+    keywords: アドバンテージ 優位関数 advantage function A(s,a)
+    related: [actorCritic]
+
+example:
+  torch: |
+    import torch
+
+    def advantage(q, policy):  # @actionValue @actionProb
+        value = torch.einsum("sa,sa->s", policy, q)  # @bellman
+        return q - value[:, None]  # @advantage
+  scratch: |
+    import torch
+
+    def advantage(q, policy):  # @actionValue @actionProb
+        out = torch.empty_like(q)
+        for s in range(len(q)):
+            mean = (policy[s] * q[s]).sum()  # @bellman
+            out[s] = q[s] - mean  # @advantage
+        return out
+  sample: |
+    q = torch.tensor([[1., 3.]])
+    policy = torch.tensor([[0.25, 0.75]])
+    a = advantage(q, policy)
+    print(a)
+    print((policy * a).sum(-1))

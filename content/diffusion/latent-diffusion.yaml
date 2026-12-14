@@ -1,0 +1,67 @@
+page:
+  name: 潜在拡散モデル
+  english: Latent Diffusion Model
+  order: 27
+  root: ldm
+  legend: [latentDenoise, diffusionNoise, mse]
+  paper:
+    title: High-Resolution Image Synthesis with Latent Diffusion Models
+    url: https://arxiv.org/abs/2112.10752
+
+formulas:
+  ldm:
+    name: 潜在空間でのノイズ予測損失
+    symbol: 'L_{\rm LDM}'
+    formula: '@self=\mathbb E\!\left[@mse{\operatorname{MSE}}(@diffusionNoise,@latentDenoise)\right]'
+    text: 画像を小さな潜在表現に圧縮し，そこでノイズを加えて予測する．例は4成分を2成分に縮める固定のエンコーダと，1時刻だけを扱う線形予測器で，損失の計算を追う．
+    keywords: LDM Stable Diffusion 潜在変数 画像生成
+    related: [noisePredLoss, autoencoder, crossAttention]
+
+  latentDenoise:
+    name: 潜在表現に加えたノイズの予測
+    symbol: '\epsilon_\theta(z_t,t)'
+    formula: '@self=f_\theta(@noisyLatent,@diffusionTime)'
+    text: 出力は画像と同じ大きさでなく，ノイズを加えた潜在表現と同じ形になる．例の予測器は時刻を固定しているので，重み行列だけで表す．
+    keywords: denoising network
+
+  noisyLatent:
+    name: ノイズを含む潜在表現
+    symbol: 'z_t'
+    formula: '@self=@signalCoeff\,@latentCode+@noiseCoeff\,@diffusionNoise'
+    text: DDPMの元データを画像からエンコーダの出力に置き換える．どの割合で信号とノイズを混ぜるかはDDPMと同じである．
+    keywords: noisy latent
+    related: [ddpm]
+
+  latentCode:
+    name: 拡散を始める前の潜在表現
+    symbol: 'z_0'
+    formula: '@self=\mathcal E(@cleanSample)'
+    text: 学習済みエンコーダの出力を固定して使う．拡散モデルの学習で誤差を伝える先は，この例ではノイズ予測器だけである．
+    keywords: image encoder latent code
+    related: [autoencoder, vae]
+
+example:
+  uses: [ddpm, noisePredLoss]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def latent_loss(x, encoder, pred, abar, eps):  # @cleanSample @diffusionNoise @diffusionTime
+        z = F.linear(x, encoder).detach()  # @latentCode
+        noisy = diffuse(z, abar, eps)  # @noisyLatent @signalCoeff @noiseCoeff
+        estimate = F.linear(noisy, pred)  # @latentDenoise
+        return noise_loss(estimate, eps)  # @ldm @mse
+  scratch: |
+    import torch
+
+    def latent_loss(x, encoder, pred, abar, eps):  # @cleanSample @diffusionNoise @diffusionTime
+        z = (x @ encoder.T).detach()  # @latentCode
+        noisy = diffuse(z, abar, eps)  # @noisyLatent @signalCoeff @noiseCoeff
+        estimate = noisy @ pred.T  # @latentDenoise
+        return noise_loss(estimate, eps)  # @ldm @mse
+  sample: |
+    x = torch.tensor([[1., 1., 0., 2.]])
+    encoder = torch.tensor([[0.5, 0.5, 0., 0.], [0., 0., 0.5, 0.5]])
+    pred = torch.eye(2, requires_grad=True)
+    eps = torch.tensor([[1., -1.]])
+    print(latent_loss(x, encoder, pred, torch.tensor(0.64), eps))

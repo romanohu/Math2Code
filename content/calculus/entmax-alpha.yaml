@@ -1,0 +1,66 @@
+page:
+  name: entmaxのα微分
+  english: Entmax Shape Derivative
+  order: 44
+  root: entAlphaGrad
+  legend: [entPrediction, entEscort, entInfo, entAlpha]
+  paper: '@entAttention'
+
+formulas:
+  entAlphaGrad:
+    name: αに対する確率の変化率
+    symbol: 'd_i'
+    formula: '@self=\frac{\partial @entPrediction}{\partial @entAlpha}\allowbreak =\frac{@entPrediction-@entEscort}{(@entAlpha-1)^2}\allowbreak +\frac{@entInfo-@entEscort @entropy{H(p)}}{@entAlpha-1}'
+    text: ロジットを固定し，αを少し増やしたときに各確率がどう動くかを調べる．例は1より大きく2未満のαを扱う．総確率は1のままなので，増える分と減る分を足すと0になる．
+    keywords: entmax alpha derivative 適応的疎性 learnable alpha shape parameter
+    related: [entJac, entAttention]
+
+  entEscort:
+    name: 微分の重みを正規化した分布
+    symbol: '\tilde p_i'
+    formula: '@self=\frac{@entSlope}{@entNormalizer}'
+    text: ロジット微分に現れる重みを，和が1になるように割り直す．αが1.5なら，正の確率の平方根に比例する．
+    keywords: escort distribution
+    related: [entJac]
+
+  entInfo:
+    name: 1成分がエントロピーに寄与する量
+    symbol: 'h_i'
+    formula: '@self=@entPrediction @surprise'
+    text: 確率と自己情報量を掛ける．全成分の和はシャノンエントロピーである．確率0の成分では対数を直接計算せず，寄与を0とする．
+    keywords: Shannon entropy contribution
+    related: [entropy]
+
+example:
+  uses: [entmax]
+  torch: |
+    import torch
+
+    def ent_derivatives(p, alpha):  # @entPrediction @entAlpha
+        s = p.pow(2 - alpha)  # @entSlope
+        q = s / s.sum(-1, keepdim=True)  # @entEscort @entNormalizer
+        h = torch.special.entr(p)  # @entInfo @surprise
+        entropy = h.sum(-1, keepdim=True)  # @entropy
+        a = alpha - 1
+        dp = (p - q) / a**2 + (h - q * entropy) / a  # @entAlphaGrad
+        return s, dp
+  scratch: |
+    import torch
+
+    def ent_derivatives(p, alpha):  # @entPrediction @entAlpha
+        s = p ** (2 - alpha)  # @entSlope
+        rows = []
+        for row, weights in zip(p, s):
+            q = weights / sum(weights)  # @entEscort @entNormalizer
+            h = torch.zeros_like(row)
+            pos = row > 0
+            h[pos] = -row[pos] * row[pos].log()  # @entInfo @surprise
+            centered = h - q * sum(h)  # @entropy
+            a = alpha - 1
+            rows.append((row - q + a * centered) / a**2)  # @entAlphaGrad
+        return s, torch.stack(rows)
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
+    alpha = 1.5
+    p = entmax(z, alpha)
+    print(ent_derivatives(p, alpha)[1])

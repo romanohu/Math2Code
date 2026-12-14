@@ -1,0 +1,60 @@
+page:
+  name: SimCLR
+  english: Normalized Temperature-Scaled Cross Entropy
+  order: 35
+  root: simClr
+  legend: [viewPair, viewScore, infoNce, temperature]
+  paper:
+    title: A Simple Framework for Contrastive Learning of Visual Representations
+    url: https://arxiv.org/abs/2002.05709
+
+formulas:
+  simClr:
+    name: 変換した画像対のNT-Xent損失
+    symbol: '\mathcal L_{\rm NT}'
+    formula: '@self=\frac1{2N}\sum_{i=1}^{2N}\allowbreak @infoNce{\ell_i}(@viewScore,@viewPair,@temperature)'
+    text: 同じ入力から独立に作った2つの表現を正例とし，自分自身を候補から外す．N個の元データから2N個の表現を作り，各行で1個の正例と2N−2個の負例を比較する．
+    keywords: NT-Xent NTXent SimCLR contrastive learning 自己教師あり学習
+
+  viewPair:
+    name: もう片方の表現の位置
+    symbol: 'j_i^+'
+    formula: '@self=\begin{cases}i+N&i\leq N\\i-N&i>N\end{cases}'
+    text: 1つ目の変換の全N行に，2つ目の変換の全N行を続ける．例では行と列の番号を0から数えるので，0行目の正例は2列目になる．
+    keywords: positive pair augmentation
+
+  viewScore:
+    name: 自己比較を除いたスコア行
+    symbol: 'S''_{i,:}'
+    formula: 'S''_{ij}=\begin{cases}@simMatrix&i\ne j\\-\infty&i=j\end{cases}'
+    text: 2N個の表現どうしのコサイン類似度を求める．対角を負の無限大にすると指数が0になり，自分自身を分母から外せる．
+    keywords: mask self similarity
+
+example:
+  uses: [simMatrix, infoNce]
+  torch: |
+    import torch
+
+    def simclr(a, b, temperature):  # @temperature
+        z = torch.cat([a, b])
+        scores = similarities(z, z)  # @simMatrix
+        mask = torch.eye(len(z), device=z.device, dtype=torch.bool)
+        scores = scores.masked_fill(mask, -torch.inf)  # @viewScore
+        positive = torch.arange(len(z), device=z.device).roll(len(a))  # @viewPair
+        return info_nce(scores, positive, temperature).mean()  # @infoNce @simClr
+  scratch: |
+    import torch
+
+    def simclr(a, b, temperature):  # @temperature
+        z = torch.cat([a, b])
+        scores = similarities(z, z)  # @simMatrix
+        scores = scores.clone()
+        scores.fill_diagonal_(-torch.inf)  # @viewScore
+        ids = torch.arange(len(z), device=z.device)
+        positive = (ids + len(a)) % len(z)  # @viewPair
+        loss = info_nce(scores, positive, temperature)  # @infoNce
+        return loss.sum() / len(z)  # @simClr
+  sample: |
+    a = torch.tensor([[1., 0.], [0., 1.]])
+    b = torch.tensor([[0.8, 0.6], [0., 1.]])
+    print(simclr(a, b, 0.5))

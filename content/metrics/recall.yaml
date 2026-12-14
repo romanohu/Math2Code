@@ -1,0 +1,37 @@
+page:
+  name: 再現率
+  english: Recall
+  order: 35
+  root: recall
+  legend: [tp, fn]
+  paper: '@confusion'
+
+formulas:
+  recall:
+    name: 正例のうち検出できた割合
+    symbol: 'R'
+    formula: '@self=\frac{@tp}{@tp+@fn}'
+    text: 実際の正例3件のうち2件を検出したので，約0.667になる．真陽性率や感度とも呼ぶ．実際の正例がないときは定義できないため，ここでは0を返す．
+    keywords: recall sensitivity TPR 感度 真陽性率
+    related: [confusion, precision]
+
+example:
+  uses: [confusion]
+  torch: |
+    import torch
+
+    def recall(y, pred):  # @binaryLabel @binaryDecision
+        matrix = confusion(y, pred)
+        tp = matrix[1, 1]  # @tp
+        actual = matrix[1].sum()  # @tp @fn
+        return tp / actual.clamp_min(1)  # @recall
+  scratch: |
+    import torch
+
+    def recall(y, pred):  # @binaryLabel @binaryDecision
+        _, (fn, tp) = confusion(y, pred)  # @tp @fn
+        return tp / (tp + fn).clamp_min(1)  # @recall
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    print(recall(y, pred))

@@ -1,0 +1,71 @@
+page:
+  name: 期待較正誤差
+  english: Expected Calibration Error
+  order: 80
+  root: ece
+  legend: [binMass, binAccuracy, binConfidence]
+  paper:
+    title: Obtaining Well Calibrated Probabilities Using Bayesian Binning
+    url: https://doi.org/10.1609/aaai.v29i1.9602
+
+formulas:
+  ece:
+    name: 確信度と正解率のずれ
+    symbol: '\mathrm{ECE}'
+    formula: '@self=\sum_m @binMass\allowbreak \lvert @binAccuracy-@binConfidence\rvert'
+    text: 最大予測確率を確信度として区間に分け，区間ごとの正解率との差を件数で重み付けする．空の区間は寄与しない．同じ予測でも区間の取り方で値が変わる．
+    keywords: ECE 期待校正誤差 calibration キャリブレーション 信頼度
+    related: [brier, accuracy]
+
+  binMass:
+    name: 区間に入った標本の割合
+    symbol: '\frac{\lvert B_m\rvert}{N}'
+    formula: 'B_m=\{i:\allowbreak (m-1)/M<c_i\leq m/M\}'
+    text: 区間は右端を含む．確信度0は最初の区間に含める．例では0.5を最初の区間に含め，確率が同点なら先頭のクラスを選ぶ．
+    keywords: bin reliability diagram
+
+  binAccuracy:
+    name: 区間内の正解率
+    symbol: '\mathrm{acc}_m'
+    formula: '@self=\frac{1}{\lvert B_m\rvert}\allowbreak \sum_{i\in B_m}\mathbf1\{\hat y_i=@target\}'
+    text: 同じ確信度の範囲に入った予測だけを取り出し，正解と一致した割合を調べる．
+    related: [accuracy]
+
+  binConfidence:
+    name: 区間内の平均確信度
+    symbol: '\mathrm{conf}_m'
+    formula: '@self=\frac{1}{\lvert B_m\rvert}\allowbreak \sum_{i\in B_m}\max_c p_{ic}'
+    text: 各標本で最大のクラス確率を取り，区間内で平均する．例えば平均確信度が0.85で正解率が0.5なら，その区間では0.35だけ過信している．
+    keywords: confidence
+
+example:
+  torch: |
+    import torch
+
+    def ece(probs, y, bins):
+        confidence, pred = probs.max(-1)  # @binConfidence
+        correct = (pred == y).to(probs.dtype)  # @target @binAccuracy
+        edges = torch.arange(1, bins, device=probs.device, dtype=probs.dtype) / bins
+        ids = torch.bucketize(confidence, edges)  # @binMass
+        diffs = probs.new_zeros(bins)
+        diffs.scatter_add_(0, ids, correct - confidence)  # @binAccuracy @binConfidence
+        return diffs.abs().sum() / len(y)  # @ece @binMass
+  scratch: |
+    import torch
+
+    def ece(probs, y, bins):
+        confidence = probs.amax(-1)
+        correct = (probs.argmax(-1) == y).to(probs.dtype)  # @target
+        total = probs.new_zeros(())
+        for m in range(bins):
+            mask = confidence <= (m + 1) / bins
+            if m > 0:
+                mask &= confidence > m / bins  # @binMass
+            if mask.any():
+                acc = correct[mask].mean()  # @binAccuracy
+                conf = confidence[mask].mean()  # @binConfidence
+                total += mask.sum() * (acc - conf).abs()
+        return total / len(y)  # @ece
+  sample: |
+    probs = torch.tensor([[0.5, 0.5], [0.9, 0.1], [0.2, 0.8]])
+    print(ece(probs, torch.tensor([0, 0, 0]), 2))

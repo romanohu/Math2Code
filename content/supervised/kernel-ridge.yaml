@@ -1,0 +1,52 @@
+page:
+  name: カーネルリッジ回帰
+  english: Kernel Ridge Regression
+  order: 55
+  root: kernelRidge
+  legend: [kernelCoeffs, rbfKernel]
+  paper:
+    title: Ridge Regression Learning Algorithm in Dual Variables
+    url: https://mlanthology.org/icml/1998/saunders1998icml-ridge/
+
+formulas:
+  kernelRidge:
+    name: 類似度の重み付き和による予測
+    symbol: '\hat y(x)'
+    formula: '@self=\sum_{j=1}^N @kernelCoeffs{a_j}\,@rbfKernel{K(x,x_j)}'
+    text: 学習点ごとに係数を1つ決め，新しい点と学習点の類似度に掛けて足す．例ではRBFカーネルを使い，両端が低く中央が高い関係を学習する．
+    keywords: kernel ridge KRR カーネル法 双対
+    related: [ridge]
+
+  kernelCoeffs:
+    name: 学習点ごとの双対係数
+    symbol: 'a'
+    formula: '(@rbfKernel{K}+@penaltyStrength I)@self=@responseVector'
+    text: 学習点どうしのカーネル行列の対角に正のλを足し，連立方程式を解く．通常のリッジ回帰で特徴数に対応していた次元が学習点数になる．
+    keywords: dual coefficients
+    related: [solve]
+
+example:
+  uses: [rbfKernel]
+  torch: |
+    import torch
+
+    def kernel_ridge(train, y, x, gamma, lam):  # @responseVector @rbfGamma @penaltyStrength
+        gram = rbf(train, train, gamma)  # @rbfKernel
+        eye = torch.eye(len(train), device=x.device, dtype=x.dtype)
+        a = torch.linalg.solve(gram + lam * eye, y)  # @kernelCoeffs
+        return rbf(x, train, gamma) @ a  # @kernelRidge @rbfKernel
+  scratch: |
+    import torch
+
+    def kernel_ridge(train, y, x, gamma, lam):  # @responseVector @rbfGamma @penaltyStrength
+        gram = rbf(train, train, gamma)  # @rbfKernel
+        gram = gram + torch.diag(gram.new_full((len(train),), lam))
+        lower = torch.linalg.cholesky(gram)
+        a = torch.cholesky_solve(y[:, None], lower)[:, 0]  # @kernelCoeffs
+        sim = rbf(x, train, gamma)  # @rbfKernel
+        return (sim * a).sum(-1)  # @kernelRidge
+  sample: |
+    train = torch.tensor([[-1.], [0.], [1.]])
+    y = torch.tensor([0., 1., 0.])
+    x = torch.tensor([[-0.5], [0.], [0.5]])
+    print(kernel_ridge(train, y, x, 1., 0.1))

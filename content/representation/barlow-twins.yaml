@@ -1,0 +1,72 @@
+page:
+  name: Barlow Twins
+  english: Redundancy Reduction
+  order: 55
+  root: barlow
+  legend: [barlowDiag, barlowOff, viewCorrelation, redundancyWeight]
+  paper:
+    title: "Barlow Twins: Self-Supervised Learning via Redundancy Reduction"
+    url: https://arxiv.org/abs/2103.03230
+
+formulas:
+  barlow:
+    name: 相互相関に基づく損失
+    symbol: '\mathcal L_{\rm BT}'
+    formula: '@self=@barlowDiag\allowbreak +@redundancyWeight @barlowOff'
+    text: 同じデータから得た2組の表現を，特徴ごとにバッチ方向に標準化して比べる．同じ列の相関を1へ，異なる列の相関を0へ近づける．例では同じ表現でも列どうしが似ていると損失が残る．
+    keywords: Barlow Twins 自己教師あり学習 冗長性削減
+    related: [pearson]
+
+  barlowDiag:
+    name: 同じ特徴をそろえる項
+    symbol: '\sum_i(1-@viewCorrelation{C_{ii}})^2'
+    text: データの変換が変わっても，同じ番号の特徴が同じように変化することを求める．
+    keywords: invariance
+
+  barlowOff:
+    name: 異なる特徴の重複を抑える項
+    symbol: '\sum_{i\ne j}@viewCorrelation^2'
+    text: 非対角成分の二乗を足す．複数の列が同じ情報だけを表す場合，大きなペナルティが掛かる．
+    keywords: redundancy reduction
+
+  viewCorrelation:
+    name: 2組の表現の相互相関
+    symbol: 'C_{ij}'
+    formula: '@self=\frac1N\sum_b @zScore{\tilde z^{(1)}_{bi}} @zScore{\tilde z^{(2)}_{bj}}'
+    text: 列ごとに平均を引き，分母がNの標準偏差で割ったものを使う．例では各列の分散が正のデータを与える．
+    keywords: cross-correlation matrix
+
+  redundancyWeight:
+    name: 非対角項に掛ける重み
+    symbol: '\lambda'
+    text: 列どうしの相関を抑える強さを決める．特徴次元が大きいほど，対角成分に対して非対角成分の数が増える．
+
+example:
+  uses: [zScore]
+  torch: |
+    import torch
+
+    def barlow(a, b, weight):  # @redundancyWeight
+        u, v = standardize(a), standardize(b)  # @zScore
+        c = u.T @ v / len(a)  # @viewCorrelation
+        diag = (1 - c.diagonal()).square().sum()  # @barlowDiag
+        mask = torch.eye(c.size(0), device=a.device, dtype=torch.bool)
+        off = c[~mask].square().sum()  # @barlowOff
+        return diag + weight * off  # @barlow
+  scratch: |
+    import torch
+
+    def barlow(a, b, weight):  # @redundancyWeight
+        u, v = standardize(a), standardize(b)  # @zScore
+        diag, off = 0., 0.
+        for i in range(u.size(1)):
+            for j in range(v.size(1)):
+                c = (u[:, i] * v[:, j]).mean()  # @viewCorrelation
+                if i == j:
+                    diag = diag + (1 - c)**2  # @barlowDiag
+                else:
+                    off = off + c**2  # @barlowOff
+        return diag + weight * off  # @barlow
+  sample: |
+    a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
+    print(barlow(a, a, 0.05))

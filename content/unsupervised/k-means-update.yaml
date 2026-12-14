@@ -1,0 +1,63 @@
+page:
+  name: k-meansの中心更新
+  english: Lloyd’s Algorithm
+  order: 10
+  root: centroidUpdate
+  legend: [clusterMembers, clusterCount, featureVector]
+  paper:
+    title: Least Squares Quantization in PCM
+    url: https://web.stanford.edu/class/ee398a/handouts/papers/Lloyd%20-%20Least%20Squares%20Q%20in%20PCM.pdf
+
+formulas:
+  centroidUpdate:
+    name: 割り当てた点の平均
+    symbol: 'c_j^+'
+    formula: '@self=\frac1{@clusterCount}\sum_{i\in @clusterMembers}@featureVector'
+    text: 所属を固定すると，二乗距離の和が最小になる中心は各クラスタの平均である．例では中心が0と6から0.5と5.5に移り，二乗距離の和が2から1に下がる．
+    keywords: Lloyd 法 centroid 重心 更新
+    related: [kMeans, sampleMean]
+
+  clusterMembers:
+    name: 中心jに割り当てた点の添字
+    symbol: 'C_j'
+    formula: '@self=\{i:@clusterAssign=j\}'
+    text: 1つのデータ点は1つのクラスタだけに所属する．実装ではクラスタ番号がjだった行だけを選ぶ．
+    keywords: クラスタ集合
+
+  clusterCount:
+    name: クラスタ内の点数
+    symbol: '\lvert C_j\rvert'
+    formula: '@self=\sum_i\mathbf1\{@clusterAssign=j\}'
+    text: 空のクラスタでは平均が定まらない．この例では1点も割り当てられなかった中心を，前の位置に保つ．
+    keywords: 空クラスタ
+
+example:
+  uses: [kMeans]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def update_centers(x, centers):  # @featureVector
+        ids, _ = assign(x, centers)  # @clusterAssign
+        mask = F.one_hot(ids, len(centers)).to(x.dtype)  # @clusterMembers
+        counts = mask.sum(0)[:, None]  # @clusterCount
+        means = (mask.T @ x) / counts.clamp_min(1)  # @centroidUpdate
+        return torch.where(counts > 0, means, centers)
+  scratch: |
+    import torch
+
+    def update_centers(x, centers):  # @featureVector
+        ids, _ = assign(x, centers)  # @clusterAssign
+        out = centers.clone()
+        for j in range(len(centers)):
+            points = x[ids == j]  # @clusterMembers
+            n = len(points)  # @clusterCount
+            if n:
+                out[j] = points.sum(0) / n  # @centroidUpdate
+        return out
+  sample: |
+    x = torch.tensor([[0.], [1.], [5.], [6.]])
+    centers = torch.tensor([[0.], [6.]])
+    updated = update_centers(x, centers)
+    print(updated)
+    print(assign(x, updated))

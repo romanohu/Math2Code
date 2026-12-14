@@ -1,0 +1,36 @@
+page:
+  name: Mish
+  english: Mish Activation
+  order: 34
+  root: mish
+  legend: [softplus, tanh, actX]
+  paper:
+    title: "Mish: A Self Regularized Non-Monotonic Activation Function"
+    url: https://arxiv.org/abs/1908.08681
+
+formulas:
+  mish:
+    name: Softplusを使うゲート
+    symbol: '\operatorname{Mish}'
+    formula: '@self(@actX)=@actX\,@tanh(@softplus(@actX))'
+    text: Softplusの出力を双曲線正接で0から1の間に収め，元の入力に掛ける．入力を−5から−1に増やすと出力は一度下がり，そこから0に向かって上がる．
+    keywords: ミッシュ 非単調
+    related: [silu, gelu]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def mish(x):  # @actX
+        return F.mish(x)  # @mish @tanh @softplus
+  scratch: |
+    import torch
+
+    def mish(x):  # @actX
+        s = torch.logaddexp(x, torch.zeros_like(x))  # @softplus
+        gate = s.tanh()  # @tanh
+        return x * gate  # @mish
+  sample: |
+    x = torch.tensor([-5., -1., 0., 1., 5.])
+    print(mish(x))

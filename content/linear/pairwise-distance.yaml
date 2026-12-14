@@ -1,0 +1,37 @@
+page:
+  name: 距離行列
+  english: Pairwise Distances
+  order: 43
+  root: pairDistance
+  legend: [euclidean, featureVector, referencePoint]
+
+formulas:
+  pairDistance:
+    name: 2組の点の全組み合わせの距離
+    symbol: 'D_{ij}'
+    formula: '@self=@euclidean{d(@featureVector,@referencePoint)}\allowbreak =@lTwo{\lVert @featureVector-@referencePoint\rVert_2}'
+    text: N個の点とM個の比較対象を受け取り，N行M列の距離を返す．比較対象に同じ点集合を渡すと正方行列になり，対角成分は0になる．
+    keywords: cdist pairwise distance 距離行列
+
+  referencePoint:
+    name: 比較する点
+    symbol: 'c_j'
+    formula: '@self\in\mathbb R^d'
+    text: 比較対象の行列の第j行である．最近傍法では学習データ，k-meansではクラスタの中心を並べる．
+
+example:
+  torch: |
+    import torch
+
+    def distances(x, centers):  # @featureVector @referencePoint
+        return torch.cdist(x, centers, p=2)  # @pairDistance @euclidean @lTwo
+  scratch: |
+    import torch
+
+    def distances(x, centers):  # @featureVector @referencePoint
+        diff = x[:, None, :] - centers[None, :, :]
+        return diff.square().sum(-1).sqrt()  # @pairDistance @euclidean @lTwo
+  sample: |
+    x = torch.tensor([[0., 0.], [3., 4.]])
+    centers = torch.tensor([[0., 0.], [3., 0.], [3., 4.]])
+    print(distances(x, centers))

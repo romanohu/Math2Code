@@ -1,0 +1,55 @@
+page:
+  name: 混合分布の対数尤度
+  english: Mixture Log-Likelihood
+  order: 28
+  root: gmmLog
+  legend: [jointLog, logSumExp]
+  paper: '@gmm'
+
+formulas:
+  gmmLog:
+    name: 全観測点の対数密度の和
+    symbol: '\ell'
+    formula: '@self=\sum_i @logSumExp _k\!\left(@jointLog\right)'
+    text: 各点について成分を足してから対数を取り，独立な点どうしでは足し合わせる．対数密度から直接計算すれば，すべての平均から遠い点でも密度が0に丸められにくい．
+    keywords: GMM log likelihood mixture NLL
+    related: [gmm]
+
+  jointLog:
+    name: 点と成分の同時対数密度
+    symbol: 'u_{ik}'
+    formula: '@self=\log @mixtureWeight\allowbreak +@normalLog{\log @componentDensity}'
+    text: 混合比の対数とその成分の対数密度を足す．例ではすべての混合比と標準偏差を正にする．行が観測点，列が成分に対応する．
+    keywords: log joint
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal
+
+    def log_joint(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
+        log_pdf = Normal(means, stds).log_prob(x[:, None])  # @normalLog @componentDensity
+        return weights.log() + log_pdf  # @jointLog
+
+    def mixture_ll(x, weights, means, stds):
+        scores = log_joint(x, weights, means, stds)
+        return torch.logsumexp(scores, dim=-1).sum()  # @gmmLog @logSumExp
+  scratch: |
+    import torch
+    import math
+
+    def log_joint(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
+        z = (x[:, None] - means) / stds
+        log_pdf = -(z**2 + math.log(2*math.pi)) / 2 - stds.log()  # @normalLog @componentDensity
+        return weights.log() + log_pdf  # @jointLog
+
+    def mixture_ll(x, weights, means, stds):
+        scores = log_joint(x, weights, means, stds)
+        peak = scores.amax(-1, keepdim=True)
+        total = (scores - peak).exp().sum(-1, keepdim=True)
+        return (peak + total.log()).sum()  # @gmmLog @logSumExp
+  sample: |
+    x = torch.tensor([-2., 0., 2., 100.])
+    weights = torch.tensor([0.25, 0.75])
+    means = torch.tensor([-2., 2.])
+    print(mixture_ll(x, weights, means, torch.ones(2)))

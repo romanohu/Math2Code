@@ -1,0 +1,59 @@
+page:
+  name: SimSiam
+  english: Simple Siamese Networks
+  order: 45
+  root: simSiam
+  legend: [siamCost, siamOther]
+  paper:
+    title: Exploring Simple Siamese Representation Learning
+    url: https://arxiv.org/abs/2011.10566
+
+formulas:
+  simSiam:
+    name: エンコーダを共有する対称損失
+    symbol: 'L_{\rm SimSiam}'
+    formula: '@self=\tfrac12 @siamCost\allowbreak +\tfrac12 @siamOther'
+    text: 同じエンコーダで2つの表現を作り，予測器の出力をもう片方の表現に近づける．ターゲットとして使うときだけ勾配を止める．負例も移動平均のネットワークも使わない．
+    keywords: SimSiam Siamese 自己教師あり表現学習
+    related: [byol]
+
+  siamCost:
+    name: 勾配を片側で止めた負の類似度
+    symbol: 'D(p_1,z_2)'
+    formula: 'D(p,z)=-@cosine{\cos(p,@stopGradient[z])}'
+    text: 予測pの側だけをこの項で更新する．完全に同じ向きなら−1，直交すると0，反対向きなら1になる．
+    keywords: negative cosine similarity
+
+  siamOther:
+    name: もう一方の入力を使った予測
+    symbol: 'D(p_2,z_1)'
+    formula: '@self=-@cosine{\cos(p_2,@stopGradient[z_1])}'
+    text: 1つ目の入力を固定して2つ目から予測する．エンコーダを共有しているので，どちらの入力からも予測側を経由して勾配が届く．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def simsiam(p1, p2, z1, z2):
+        def loss(p, z):
+            return -F.cosine_similarity(p, z.detach(), dim=-1)  # @cosine @stopGradient
+        a = loss(p1, z2)  # @siamCost
+        b = loss(p2, z1)  # @siamOther
+        return (a + b).mean() / 2  # @simSiam
+  scratch: |
+    import torch
+
+    def simsiam(p1, p2, z1, z2):
+        def unit(x):
+            return x / x.square().sum(-1, keepdim=True).sqrt().clamp_min(1e-8)
+        def loss(p, z):
+            return -(unit(p) * unit(z.detach())).sum(-1)  # @cosine @stopGradient
+        a = loss(p1, z2)  # @siamCost
+        b = loss(p2, z1)  # @siamOther
+        return (a.sum() + b.sum()) / (2 * len(a))  # @simSiam
+  sample: |
+    p1 = torch.tensor([[1., 0.]])
+    p2 = torch.tensor([[0., 1.]])
+    print(simsiam(p1, p2, p2, p1))
+    print(simsiam(p1, p2, p1, p2))

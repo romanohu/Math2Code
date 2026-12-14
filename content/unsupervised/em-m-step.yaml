@@ -1,0 +1,70 @@
+page:
+  name: EM法のMステップ
+  english: EM Maximization Step
+  order: 35
+  root: emUpdate
+  legend: [effCount, emMean, emVar, responsibility]
+  paper: '@responsibility'
+
+formulas:
+  emUpdate:
+    name: 混合比，平均，分散の再推定
+    symbol: '\theta_k^+'
+    formula: '@mixtureWeight{\pi_k^+}=\frac{@effCount}{N},\quad \allowbreak \mu_k^+=@emMean,\allowbreak \quad(\sigma_k^2)^+=@emVar'
+    text: 負担率を固定し，成分ごとに重み付きの平均と分散を求め直す．1点につき1成分の負担率だけを1にすると，平均の更新はk-meansと同じになる．例は各成分の有効件数が正の場合を扱う．
+    keywords: EMアルゴリズム M-step 最尤推定
+    related: [centroidUpdate, gmmLog]
+
+  effCount:
+    name: 成分ごとの有効件数
+    symbol: 'N_k'
+    formula: '@self=\sum_i @responsibility'
+    text: 各点から成分kへの負担率を足す．例えば3点がそれぞれ0.5ずつ寄与したとき，有効件数は1.5である．全成分の有効件数の和は点の総数に等しい．
+
+  emMean:
+    name: 更新後の成分平均
+    short: '\mu_k^+'
+    symbol: '\frac{\sum_i @responsibility x_i}{@effCount}'
+    formula: '\mu_k^+=@self'
+    text: 成分kに属する確率が高い点を強く反映する．更新前の平均からの距離は，すでに負担率の計算に入っている．
+    related: [sampleMean]
+
+  emVar:
+    name: 更新後の成分分散
+    short: '(\sigma_k^2)^+'
+    symbol: '\frac{\sum_i @responsibility(x_i-@emMean{\mu_k^+})^2}{@effCount}'
+    formula: '(\sigma_k^2)^+=@self'
+    text: 更新後の平均からのずれを使う．例では最尤推定のため有効件数で割る．次のEステップには分散の平方根を渡す．
+    keywords: 分散推定
+    related: [variance]
+
+example:
+  uses: [responsibility]
+  torch: |
+    import torch
+
+    def m_step(x, r):  # @responsibility
+        n = r.sum(0)  # @effCount
+        weights = n / len(x)  # @mixtureWeight
+        means = (r.T @ x) / n  # @emMean
+        diff = x[:, None] - means
+        var = (r * diff.square()).sum(0) / n  # @emVar
+        return weights, means, var  # @emUpdate
+  scratch: |
+    import torch
+
+    def m_step(x, r):  # @responsibility
+        weights, means, variances = [], [], []
+        for values in r.T:
+            n = values.sum()  # @effCount
+            weights.append(n / len(x))  # @mixtureWeight
+            mean = (values * x).sum() / n  # @emMean
+            means.append(mean)
+            variances.append((values * (x - mean)**2).sum() / n)  # @emVar
+        return tuple(torch.stack(a) for a in (weights, means, variances))  # @emUpdate
+  sample: |
+    x = torch.tensor([-2., 0., 2.])
+    weights = torch.tensor([0.25, 0.75])
+    means = torch.tensor([-2., 2.])
+    r = e_step(x, weights, means, torch.ones(2))
+    print(m_step(x, r))

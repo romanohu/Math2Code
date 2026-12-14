@@ -1,0 +1,56 @@
+page:
+  name: Xavier初期化
+  english: Xavier Uniform Initialization
+  order: 48
+  root: xavier
+  legend: [glorotLimit, linearWeight]
+  paper:
+    title: Understanding the Difficulty of Training Deep Feedforward Neural Networks
+    url: https://proceedings.mlr.press/v9/glorot10a.html
+
+formulas:
+  xavier:
+    name: 入出力の幅で決める初期値
+    symbol: 'W_{ij}'
+    formula: '@linearWeight{W_{ij}}\sim\mathcal U(-@glorotLimit,@glorotLimit)'
+    text: 全結合層の重みを0の周りに一様に散らす．順伝播の信号と逆伝播の勾配の両方を考えて，入力数と出力数の平均で分散を決める．例は倍率を1に固定する．
+    keywords: Glorot initialization xavier_uniform_ グロロット 重み初期化
+    related: [affine]
+
+  glorotLimit:
+    name: 一様分布の上限
+    symbol: 'a'
+    formula: '@self=@sqrt{\sqrt{\frac{6}{@fanIn+@fanOut}}}'
+    text: −aからaまでの一様分布の分散はaの2乗を3で割った値になる．例は入力4，出力2なので上限がちょうど1になる．
+    keywords: gain bound
+
+  fanIn:
+    name: 出力1つに入る値の個数
+    symbol: 'n_{\rm in}'
+    text: 全結合層では重み行列の列数である．畳み込みでは入力側のチャネル数とカーネルの大きさの両方が効く．
+    keywords: fan_in 入力数
+
+  fanOut:
+    name: 入力1つが渡る出力の個数
+    symbol: 'n_{\rm out}'
+    text: 全結合層では重み行列の行数である．例では4個の入力それぞれが2個の出力につながる．
+    keywords: fan_out 出力数
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def xavier(w):  # @linearWeight
+        return torch.nn.init.xavier_uniform_(w)  # @xavier @glorotLimit @fanIn @fanOut @sqrt
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def xavier(w):  # @linearWeight
+        n_out, n_in = w.shape  # @fanOut @fanIn
+        bound = (6 / (n_in + n_out)) ** 0.5  # @glorotLimit @sqrt
+        return w.uniform_(-bound, bound)  # @xavier
+  sample: |
+    torch.manual_seed(7)
+    print(xavier(torch.empty(2, 4)))

@@ -1,0 +1,51 @@
+page:
+  name: Fβスコア
+  english: F-beta Score
+  order: 42
+  root: fBeta
+  legend: [fBetaWeight, precision, recall]
+  paper: '@confusion'
+
+formulas:
+  fBeta:
+    name: 重み付き調和平均
+    symbol: 'F_\beta'
+    formula: '@self=\frac{(1+@fBetaWeight^2)@precision @recall}{@fBetaWeight^2 @precision+@recall}'
+    text: 適合率と再現率をまとめるときの重みを調整する．例では再現率が適合率より高いので，βを大きくすると値が高くなる．分母が0なら0を返す．
+    keywords: Fbeta F2 F0.5 F-score F値
+    related: [fOne]
+
+  fBetaWeight:
+    name: 再現率を重視する度合い
+    symbol: '\beta'
+    formula: '@self\in(0,\infty)'
+    text: 1ならF1と同じになる．1未満は適合率，1より大きければ再現率を強く反映する．逆数で書くと再現率の逆数にβの二乗が掛かる．
+
+example:
+  uses: [precision, recall]
+  torch: |
+    import torch
+
+    def f_beta(y, pred, beta):  # @fBetaWeight
+        p = precision(y, pred)  # @precision
+        r = recall(y, pred)  # @recall
+        denom = beta**2 * p + r
+        if denom == 0:
+            return torch.zeros_like(p)
+        return (1 + beta**2) * p * r / denom  # @fBeta
+  scratch: |
+    import torch
+
+    def f_beta(y, pred, beta):  # @fBetaWeight
+        (_, fp), (fn, tp) = confusion(y, pred)
+        predicted = tp + fp  # @precision
+        actual = tp + fn  # @recall
+        denom = predicted + beta**2 * actual
+        if denom == 0:
+            return tp.float()
+        return (1 + beta**2) * tp / denom  # @fBeta
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    for beta in (0.5, 1., 2.):
+        print(f_beta(y, pred, beta))

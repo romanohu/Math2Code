@@ -1,0 +1,82 @@
+page:
+  name: 投機的デコーディング
+  english: Speculative Decoding
+  order: 30
+  root: speculative
+  legend: [acceptRate, draftProb, rejectMass, correctionProb]
+  paper:
+    title: Fast Inference from Transformers via Speculative Decoding
+    url: https://arxiv.org/abs/2211.17192
+
+formulas:
+  speculative:
+    name: 採用と引き直しを合わせた分布
+    symbol: 'P(Y=i)'
+    formula: '@self=@draftProb\,@acceptRate+@rejectMass\,@correctionProb'
+    text: 小さなモデルの提案を採用するか，棄却後に不足分から引き直す．この2経路を合計すると目的の分布pに戻る．例は1トークン分の採用確率，引き直しの分布，最終分布を返す．
+    keywords: 投機的サンプリング speculative sampling assisted decoding draft model
+    related: [causalLM, totalProb]
+
+  acceptRate:
+    name: 提案された語を採用する確率
+    symbol: 'a_i'
+    formula: '@self=\min\!\left(1,\frac{@desiredProb}{@draftProb}\right)\quad(q_i>0)'
+    text: 目的の確率より多く提案される語だけ，一部を棄却する．例の先頭の語は0.5の確率で提案され，そのうち0.4を採用する．
+    keywords: acceptance probability
+
+  draftProb:
+    name: 提案モデルの確率
+    symbol: 'q_i'
+    text: 軽いモデルが語iを提案する確率である．0の語は提案されないので，実装ではその採用確率を便宜上1として割り算を避ける．
+    keywords: draft probability
+
+  desiredProb:
+    name: 目的のモデルの確率
+    symbol: 'p_i'
+    text: 本来サンプリングしたい分布の成分である．同じ語彙と同じ文脈について，提案モデルと確率を比較する．
+    keywords: target probability
+
+  rejectMass:
+    name: 提案が棄却される確率
+    symbol: 'r'
+    formula: '@self=\sum_i @positivePart{[@desiredProb-@draftProb]_+}'
+    text: 2つの分布の総和はどちらも1なので，提案が過剰な分と不足する分の合計量は等しい．例で棄却される確率は0.3である．
+    keywords: rejection probability total variation
+
+  correctionProb:
+    name: 棄却後に引き直す分布
+    symbol: 'b_i'
+    formula: '@self=\frac{@positivePart{[@desiredProb-@draftProb]_+}}{@rejectMass}\quad(r>0)'
+    text: 提案が不足した語だけに確率を割り当て直す．2つの分布が同じなら引き直しは起こらない．例の関数はその場合に限り，この項をすべて0にする．
+    keywords: residual distribution
+
+example:
+  torch: |
+    import torch
+
+    def speculative(p, q):  # @desiredProb @draftProb
+        a = torch.ones_like(q)
+        mask = q > 0
+        a[mask] = (p[mask] / q[mask]).clamp_max(1)  # @acceptRate
+        diff = torch.relu(p - q)  # @positivePart
+        r = diff.sum()  # @rejectMass
+        b = diff / r if r > 0 else torch.zeros_like(p)  # @correctionProb
+        return a, b, q * a + r * b  # @speculative
+  scratch: |
+    import torch
+
+    def speculative(p, q):  # @desiredProb @draftProb
+        a = torch.ones_like(p)
+        diff = torch.zeros_like(p)
+        for i in range(len(p)):
+            if q[i] > p[i]:
+                a[i] = p[i] / q[i]  # @acceptRate
+            else:
+                diff[i] = p[i] - q[i]  # @positivePart
+        r = sum(diff)  # @rejectMass
+        b = diff / r if r > 0 else diff  # @correctionProb
+        return a, b, torch.minimum(p, q) + r * b  # @speculative
+  sample: |
+    p = torch.tensor([0.2, 0.5, 0.3])
+    q = torch.tensor([0.5, 0.3, 0.2])
+    print(speculative(p, q))

@@ -14,8 +14,8 @@ formulas:
     symbol: 'O_i'
     formula: '@self=@attention\!\left(@query{Q_i},@kvKey,@kvValue\right)'
     text: 複数のクエリヘッドで同じキーとバリューを共有する．クエリのヘッド数はKVヘッド数の整数倍とし，添字は0から数える．
-    keywords: Grouped Query Attention MQA multi-query
-    related: [multiHead]
+    keywords: Grouped Query Attention グループ化クエリ
+    related: [multiHead, mqa]
 
   kvIndex:
     name: 共有先の番号

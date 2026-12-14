@@ -1,0 +1,55 @@
+page:
+  name: IPO
+  english: Identity Preference Optimization
+  order: 22
+  root: ipo
+  legend: [implicitWin, implicitLose, ipoGoal]
+  paper:
+    title: A General Theoretical Paradigm to Understand Learning from Human Preferences
+    url: https://arxiv.org/abs/2310.12036
+
+formulas:
+  ipo:
+    name: 対数比の差を目標に近づける損失
+    symbol: 'L_{\rm IPO}'
+    formula: '@self=\big((@implicitWin-@implicitLose)-@ipoGoal\big)^2'
+    text: 参照モデルからの対数確率の変化を2つの回答で比べる．差が目標に届かないときは広げ，超えているときは縮める．例では差が2で，目標が2のときだけ損失が0になる．
+    keywords: Identity Preference Optimization ΨPO 選好最適化
+    related: [dpo]
+
+  ipoGoal:
+    name: 対数比の差の目標値
+    symbol: 'm_\tau'
+    formula: '@self=\frac{1}{2@ipoReg}'
+    text: 選ばれた回答と比較対象の間に求める差である．学習前後で2つの回答の確率比をどれだけ変えるかを対数で指定する．
+    keywords: target gap
+
+  ipoReg:
+    name: 参照モデルへの正則化係数
+    symbol: '\tau_{\rm IPO}'
+    formula: '@self>0'
+    text: 係数を2倍にすると，目標とする差は半分になる．例では0.5，0.25，0.125の順に弱めて比べる．
+    keywords: regularization
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def ipo(win, lose, ref_win, ref_lose, tau):  # @ipoReg
+        gap = (win - ref_win.detach()) - (lose - ref_lose.detach())  # @implicitWin @implicitLose
+        target = 0.5 / tau  # @ipoGoal
+        return F.mse_loss(gap.expand_as(target), target, reduction="none")  # @ipo
+  scratch: |
+    import torch
+
+    def ipo(win, lose, ref_win, ref_lose, tau):  # @ipoReg
+        uw = win - ref_win.detach()  # @implicitWin
+        ul = lose - ref_lose.detach()  # @implicitLose
+        target = 1 / (2 * tau)  # @ipoGoal
+        return ((uw - ul) - target) ** 2  # @ipo
+  sample: |
+    win, lose = torch.tensor([-2., -4.])
+    ref_win, ref_lose = torch.tensor([-3., -3.])
+    tau = torch.tensor([0.5, 0.25, 0.125])
+    print(ipo(win, lose, ref_win, ref_lose, tau))

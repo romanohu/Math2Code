@@ -1,0 +1,51 @@
+page:
+  name: 決定係数
+  english: Coefficient of Determination
+  order: 10
+  root: rSquared
+  legend: [residualEnergy, totalVariation]
+
+formulas:
+  rSquared:
+    name: 平均値の予測からの改善度
+    symbol: 'R^2'
+    formula: '@self=1-\frac{@residualEnergy{\sum_i @square}}{@totalVariation}'
+    text: 全件を正解の平均で予測すると0，完全に一致すると1である．基準より悪い予測では負になる．正解がすべて同じ場合は分母が0になるため，例ではNaNを返す．
+    keywords: R2 R² r squared 決定係数 回帰 精度
+    related: [mse, linearRegression]
+
+  totalVariation:
+    name: 正解値の全平方和
+    symbol: '\sum_i(@truth-@sampleMean{\bar y})^2'
+    formula: '\mathrm{TSS}=@self'
+    text: 正解値が平均のまわりにどれだけ広がるかを測る．分母を標本数で割ると，分母にNを使う分散に一致する．
+    keywords: TSS SST
+    related: [variance]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def r_squared(pred, y):  # @pred @truth
+        rss = F.mse_loss(pred, y, reduction="sum")  # @residualEnergy @square @error
+        tss = y.var(correction=0) * y.numel()  # @totalVariation @sampleMean
+        if tss == 0:
+            return y.new_tensor(float("nan"))
+        return 1 - rss / tss  # @rSquared
+  scratch: |
+    import torch
+
+    def r_squared(pred, y):  # @pred @truth
+        err = pred - y  # @error
+        rss = err.square().sum()  # @residualEnergy @square
+        mean = y.sum() / y.numel()  # @sampleMean
+        tss = ((y - mean) ** 2).sum()  # @totalVariation
+        if tss == 0:
+            return y.new_tensor(float("nan"))
+        return 1 - rss / tss  # @rSquared
+  sample: |
+    y = torch.tensor([1., 2., 3.])
+    print(r_squared(y, y))
+    print(r_squared(torch.tensor([2., 2., 2.]), y))
+    print(r_squared(torch.tensor([1., 2., 6.]), y))

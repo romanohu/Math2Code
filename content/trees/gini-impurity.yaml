@@ -1,0 +1,47 @@
+page:
+  name: ジニ不純度
+  english: Gini Impurity
+  order: 5
+  root: gini
+  legend: [nodeRate, count]
+  paper:
+    label: 原典
+    title: Classification and Regression Trees
+    url: https://www.routledge.com/Classification-and-Regression-Trees/Breiman-Friedman-StoneOlshen/p/book/9780412048418
+
+formulas:
+  gini:
+    name: ノード内のラベルの混ざり具合
+    symbol: 'G(S)'
+    formula: '@self=1-\sum_{c=1}^{@count}@nodeRate^2'
+    text: 同じノードのクラス比率に従って独立に2回ラベルを引き，異なるクラスになる確率である．1クラスだけなら0，2クラスが半々なら0.5になる．
+    keywords: Gini index CART ジニ係数 分類木
+    related: [entropy, tsallis]
+
+  nodeRate:
+    name: ノード内のクラス比率
+    symbol: 'p_c'
+    formula: '@self=\frac{1}{\lvert S\rvert}\sum_{i\in S}\mathbf1\{@target=c\}'
+    text: ノードに到達した標本の集合をSとし，その中でクラスcの標本が占める割合を求める．実装ではラベルを0から数える．
+    keywords: クラス頻度 経験確率
+
+example:
+  torch: |
+    import torch
+
+    def gini(y, classes):  # @target @count
+        freq = torch.bincount(y, minlength=classes)
+        p = freq.float() / y.numel()  # @nodeRate
+        return 1 - torch.dot(p, p)  # @gini
+  scratch: |
+    import torch
+
+    def gini(y, classes):  # @target @count
+        total = 0.
+        for c in range(classes):
+            p = (y == c).sum() / y.numel()  # @nodeRate
+            total = total + p * (1 - p)
+        return total  # @gini
+  sample: |
+    print(gini(torch.tensor([0, 0, 0, 0]), 2))
+    print(gini(torch.tensor([0, 0, 1, 1]), 2))

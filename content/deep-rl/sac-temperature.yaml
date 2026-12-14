@@ -1,0 +1,57 @@
+page:
+  name: SACの温度調整
+  english: Automatic Entropy Tuning
+  order: 82
+  root: sacTemperature
+  legend: [logAlpha, entropyGap, entropyTarget]
+  paper: '@sacTarget'
+
+formulas:
+  sacTemperature:
+    name: エントロピーと温度の調整
+    symbol: 'J(\xi)'
+    formula: '@self=@average\,@logAlpha\,\allowbreak @stopGradient[@entropyGap]'
+    text: 対数温度ξを最適化して温度を正に保つ．エントロピーが目標を下回ると勾配が負になり，勾配降下で温度が上がる．ここでは原論文の温度そのものを使う目的関数を，対数温度で再パラメータ化する．
+    keywords: SAC temperature alpha 自動エントロピー調整
+    related: [sac, policyEntropy]
+
+  logAlpha:
+    name: 対数温度から戻した係数
+    symbol: 'e^\xi'
+    formula: '@sacAlpha=@self'
+    text: 実数のパラメータξを指数関数で正のαに変換する．ξそのものを係数に使う実装とは勾配の大きさが変わる．
+    keywords: log_alpha
+
+  entropyGap:
+    name: 標本の情報量と目標値の差
+    symbol: '-\log\pi_i-@entropyTarget'
+    formula: '@self=-@sampledActionLog-@entropyTarget'
+    text: 行動の負の対数密度は，方策のエントロピーを1標本で推定した値である．ここでは温度だけを更新するために方策の出力を固定する．
+
+  entropyTarget:
+    name: 目標エントロピー
+    symbol: '\bar H'
+    text: 方策に保ちたいエントロピーの基準である．連続変数の微分エントロピーは負にもなりうる．
+
+example:
+  torch: |
+    import torch
+
+    def temperature_loss(log_alpha, logp, target):  # @sampledActionLog @entropyTarget
+        alpha = log_alpha.exp()  # @sacAlpha @logAlpha
+        gap = -logp.detach() - target  # @entropyGap @stopGradient
+        return (alpha * gap).mean()  # @sacTemperature @average
+  scratch: |
+    import torch
+
+    def temperature_loss(log_alpha, logp, target):  # @sampledActionLog @entropyTarget
+        alpha = torch.exp(log_alpha)  # @sacAlpha @logAlpha
+        with torch.no_grad():  # @stopGradient
+            gap = -logp - target  # @entropyGap
+        return alpha * gap.sum() / gap.numel()  # @sacTemperature @average
+  sample: |
+    log_alpha = torch.tensor(0., requires_grad=True)
+    logp = torch.tensor([-0.1, -0.3])
+    loss = temperature_loss(log_alpha, logp, 0.5)
+    print(loss)
+    print(torch.autograd.grad(loss, log_alpha)[0])

@@ -1,0 +1,53 @@
+page:
+  name: 決定木の分割
+  english: Decision Tree Split
+  order: 10
+  root: treeSplit
+  legend: [leftChild, rightChild, splitCut]
+  paper: '@gini'
+
+formulas:
+  treeSplit:
+    name: 1つの特徴で左右に分ける条件
+    symbol: 'S=L\cup R'
+    formula: '@leftChild=\{i:x_{ij}\leq @splitCut\},\allowbreak\quad @rightChild=\{i:x_{ij}>@splitCut\}'
+    text: 特徴量jとしきい値で親ノードの標本を2つに分ける．例では同じ値を持つ標本を引き離さないよう，等号を左に含める．
+    keywords: 二分木 decision stump 分岐 条件 CART 決定株
+
+  leftChild:
+    name: 左の子ノード
+    symbol: 'L'
+    formula: '\lvert @self\rvert=\sum_i\mathbf1\{x_{ij}\leq @splitCut\}'
+    text: しきい値以下の値を持つ標本の添字集合である．例では1と2の2件が左へ進む．
+
+  rightChild:
+    name: 右の子ノード
+    symbol: 'R'
+    formula: '@self=S\setminus @leftChild'
+    text: 親ノードのうち左に入らなかった標本の集合である．入力は欠損を含まない実数とする．
+
+  splitCut:
+    name: 特徴量の分割候補
+    symbol: 't'
+    formula: '@self=\frac{x_{(k)j}+x_{(k+1)j}}2'
+    text: 特徴量を小さい順に並べたとき，値の異なる隣り合う2点の中間を候補にできる．例では2と4の間の3で分ける．
+    keywords: 閾値 しきい値 threshold
+
+example:
+  torch: |
+    import torch
+
+    def split(x, t):  # @splitCut
+        left = torch.nonzero(x <= t).flatten()  # @leftChild
+        right = torch.nonzero(x > t).flatten()  # @rightChild
+        return left, right  # @treeSplit
+  scratch: |
+    import torch
+
+    def split(x, t):  # @splitCut
+        ids = torch.arange(len(x), device=x.device)
+        mask = x <= t  # @leftChild
+        return ids[mask], ids[~mask]  # @treeSplit @rightChild
+  sample: |
+    x = torch.tensor([1., 2., 4., 5.])
+    print(split(x, 3.))

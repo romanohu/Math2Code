@@ -1,0 +1,44 @@
+page:
+  name: PReLU
+  english: Parametric Rectified Linear Unit
+  order: 14
+  root: prelu
+  legend: [channelSlope, positivePart, negativePart]
+  paper:
+    title: "Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification"
+    url: https://arxiv.org/abs/1502.01852
+
+formulas:
+  prelu:
+    name: 負の傾きを学習するReLU
+    symbol: '\operatorname{PReLU}'
+    formula: '@self(x_c)=@positivePart{\max(0,x_c)}\allowbreak +@channelSlope\,@negativePart{\min(0,x_c)}'
+    text: チャネルごとに，入力が負のときの傾きも重みと一緒に学習する．例の1行目では同じ−2を入力しても出力は−0.2と−1に分かれる．
+    keywords: Parametric ReLU パラメトリックReLU
+    related: [leaky, relu]
+
+  channelSlope:
+    name: チャネルcの学習可能な傾き
+    symbol: 'a_c'
+    formula: '\frac{\partial y_c}{\partial @self}=@negativePart{\min(0,x_c)}'
+    text: 入力が正のとき，この係数に対する勾配は0である．例では傾きにrequires_gradを付け，2つのチャネルに別々の初期値を与える．
+    keywords: learnable slope
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def prelu(x, a):  # @actX @channelSlope
+        return F.prelu(x, a)  # @prelu @positivePart @negativePart
+  scratch: |
+    import torch
+
+    def prelu(x, a):  # @actX @channelSlope
+        pos = torch.where(x > 0, x, 0.)  # @positivePart
+        neg = torch.where(x > 0, 0., x)  # @negativePart
+        return pos + a * neg  # @prelu
+  sample: |
+    x = torch.tensor([[-2., -2.], [1., 1.]])
+    a = torch.tensor([0.1, 0.5], requires_grad=True)
+    print(prelu(x, a))

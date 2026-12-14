@@ -1,0 +1,58 @@
+page:
+  name: 混合ガウスモデル
+  english: Gaussian Mixture Model
+  order: 25
+  root: gmm
+  legend: [mixtureWeight, componentDensity]
+  paper:
+    label: 基礎論文
+    title: Maximum Likelihood from Incomplete Data via the EM Algorithm
+    url: https://doi.org/10.1111/j.2517-6161.1977.tb01600.x
+
+formulas:
+  gmm:
+    name: 複数の正規分布を混ぜた密度
+    symbol: 'p(x_i)'
+    formula: '@self=\sum_{k=1}^K\allowbreak @mixtureWeight\,@componentDensity'
+    text: まず混合比で成分を選び，次にその成分の正規分布から値を得る．成分を観測できないときは，すべての成分の密度を混合比で重み付けして足す．例は平均が−2と2の1次元分布である．
+    keywords: GMM 混合正規分布 Gaussian mixture model クラスタリング
+    related: [totalProb, marginal]
+
+  mixtureWeight:
+    name: 混合比
+    symbol: '\pi_k'
+    formula: '@self\geq0,\quad\sum_k @self=1'
+    text: 成分kが選ばれる事前確率である．点を観測した後の所属確率は，各成分がその点にどれだけ高い密度を割り当てるかにも依存する．
+    keywords: mixing coefficient
+    related: [categorical]
+
+  componentDensity:
+    name: 成分kでの確率密度
+    symbol: '\mathcal N(x_i;\mu_k,\sigma_k^2)'
+    formula: '@self=\allowbreak @normalPdf{p_k(x_i)}'
+    text: 各成分は固有の平均と分散を持つ．式の第3引数は分散だが，PyTorchのNormalにはその平方根である標準偏差を渡す．
+    keywords: Gaussian component
+    related: [normalLog]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical, Normal, MixtureSameFamily
+
+    def density(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
+        components = Normal(means, stds)  # @componentDensity @normalPdf
+        mixture = MixtureSameFamily(Categorical(weights), components)
+        return mixture.log_prob(x).exp()  # @gmm
+  scratch: |
+    import torch
+    import math
+
+    def density(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
+        z = (x[:, None] - means) / stds
+        pdf = (-0.5 * z.square()).exp() / (math.sqrt(2*math.pi) * stds)  # @componentDensity @normalPdf
+        return (weights * pdf).sum(-1)  # @gmm
+  sample: |
+    x = torch.tensor([-2., 0., 2.])
+    weights = torch.tensor([0.25, 0.75])
+    means = torch.tensor([-2., 2.])
+    print(density(x, weights, means, torch.ones(2)))

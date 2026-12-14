@@ -1,0 +1,45 @@
+page:
+  name: 温度による確率較正
+  english: Temperature Calibration
+  order: 85
+  root: calibration
+  legend: [temperature, crossEntropy, scaledLogits]
+  paper:
+    title: On Calibration of Modern Neural Networks
+    url: https://arxiv.org/abs/1706.04599
+
+formulas:
+  calibration:
+    name: 検証データで選ぶ温度
+    symbol: '\tau^*'
+    formula: '@self=\arg\min_{@temperature>0}\allowbreak @crossEntropy\!\left(@scaledLogits,y\right)'
+    text: モデルを固定し，検証データで交差エントロピーが小さくなる温度を選ぶ．例は4候補の中で最小のものを探す．正の温度で割っても予測クラスの順位は変わらない．
+    keywords: 温度スケーリング 校正 temperature scaling 確率校正
+    related: [tempered, ece]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def calibrate(z, y, candidates):  # @temperature
+        scores = z[None] / candidates[:, None, None]  # @scaledLogits
+        labels = y.expand(len(candidates), -1)
+        losses = F.cross_entropy(
+            scores.transpose(1, 2), labels, reduction="none")  # @crossEntropy
+        return candidates[losses.mean(1).argmin()]  # @calibration
+  scratch: |
+    import torch
+
+    def calibrate(z, y, candidates):  # @temperature
+        losses = []
+        for t in candidates:
+            s = z / t  # @scaledLogits
+            correct = s.gather(1, y[:, None]).squeeze(1)
+            nll = torch.logsumexp(s, dim=1) - correct  # @crossEntropy
+            losses.append(nll.mean())
+        return candidates[torch.stack(losses).argmin()]  # @calibration
+  sample: |
+    z = torch.tensor([[4., 0.], [0., 4.], [4., 0.], [4., 0.]])
+    y = torch.tensor([0, 1, 1, 0])
+    print(calibrate(z, y, torch.tensor([0.5, 1., 2., 4.])))

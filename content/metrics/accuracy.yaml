@@ -1,0 +1,35 @@
+page:
+  name: 正解率
+  english: Accuracy
+  order: 25
+  root: accuracy
+  legend: [tp, tn, fp, fn]
+  paper: '@confusion'
+
+formulas:
+  accuracy:
+    name: 判定が正しかった割合
+    symbol: '\mathrm{Acc}'
+    formula: '@self=\frac{@tp+@tn}{@tp+@tn+@fp+@fn}'
+    text: 例では8件中5件で正解と予測が一致し，正解率は62.5％になる．負例ばかりのデータでは，すべて負例と予測しても高い値が出る．
+    keywords: accuracy 正答率 分類精度
+    related: [confusion]
+
+example:
+  uses: [confusion]
+  torch: |
+    import torch
+
+    def accuracy(y, pred):  # @binaryLabel @binaryDecision
+        matrix = confusion(y, pred)  # @tp @tn @fp @fn
+        return matrix.diagonal().sum() / matrix.sum()  # @accuracy
+  scratch: |
+    import torch
+
+    def accuracy(y, pred):  # @binaryLabel @binaryDecision
+        (tn, fp), (fn, tp) = confusion(y, pred)  # @tp @tn @fp @fn
+        return (tp + tn) / (tp + tn + fp + fn)  # @accuracy
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    print(accuracy(y, pred))

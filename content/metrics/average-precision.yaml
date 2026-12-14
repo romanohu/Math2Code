@@ -1,0 +1,46 @@
+page:
+  name: 平均適合率
+  english: Average Precision
+  order: 70
+  root: averagePrecision
+  legend: [recallGain, precision]
+  paper: '@prCurve'
+
+formulas:
+  averagePrecision:
+    name: 再現率の増分を重みにした平均
+    symbol: '\mathrm{AP}'
+    formula: '@self=\sum_i @recallGain\,@precision{P_i}'
+    text: 再現率が上がる区間ごとに，区間の右端の適合率を使う．例では0.5×1と0.5×2/3の和で5/6になる．線形補間したPR曲線の台形積分とは値が異なることがある．
+    keywords: AP average precision 非補間 PR-AUC
+    related: [prCurve, rocAuc]
+
+  recallGain:
+    name: 新たに検出した正例の割合
+    symbol: '\Delta R_i'
+    formula: '@self=@recall{R_i}-@recall{R_{i-1}}'
+    text: しきい値を1段階下げて回収できた正例の件数を，全正例の件数で割った値である．負例しか増えない区間は重みが0になる．
+
+example:
+  uses: [prCurve]
+  torch: |
+    import torch
+
+    def average_precision(y, p):
+        points = pr_curve(y, p)  # @recall @precision
+        gain = torch.diff(points[:, 0])  # @recallGain @recall
+        return torch.dot(gain, points[1:, 1])  # @averagePrecision @precision
+  scratch: |
+    import torch
+
+    def average_precision(y, p):
+        points = pr_curve(y, p)  # @recall @precision
+        total = 0.
+        for before, after in zip(points[:-1], points[1:]):
+            gain = after[0] - before[0]  # @recallGain @recall
+            total = total + gain * after[1]  # @precision @averagePrecision
+        return total
+  sample: |
+    y = torch.tensor([1, 0, 1, 0])
+    p = torch.tensor([0.9, 0.7, 0.7, 0.1])
+    print(average_precision(y, p))

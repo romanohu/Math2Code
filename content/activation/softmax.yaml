@@ -64,5 +64,5 @@ example:
         total = weights.sum(dim=-1, keepdim=True)  # @normalizer @count
         return weights / total  # @softmax
   sample: |
-    z = torch.tensor([[1., 2., 3.], [9., 1., 0.]])
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
     print(softmax(z))

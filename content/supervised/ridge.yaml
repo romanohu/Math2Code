@@ -1,0 +1,57 @@
+page:
+  name: リッジ回帰
+  english: Ridge Regression
+  order: 15
+  root: ridge
+  legend: [residualEnergy, ridgePenalty, penaltyStrength]
+  paper:
+    title: "Ridge Regression: Biased Estimation for Nonorthogonal Problems"
+    url: https://doi.org/10.1080/00401706.1970.10488634
+
+formulas:
+  ridge:
+    name: L2正則化付き最小二乗法
+    symbol: '\hat w_\lambda'
+    formula: '@self=\arg\min_{@regressionWeight}\,\{\allowbreak @residualEnergy+@ridgePenalty\}'
+    text: 誤差が小さくても係数が大きすぎる解には罰則を加える．例では切片を含めず，全係数を正則化する．列が一次従属でも正のλを加えると解が一意になる．
+    keywords: ridge regression リッジ回帰 Tikhonov L2正則化
+    related: [leastSquares, normalEquation]
+
+  ridgePenalty:
+    name: 係数の二乗和への罰則
+    symbol: '@penaltyStrength @lTwo{\lVert @regressionWeight\rVert_2}^2'
+    formula: '@self=@penaltyStrength\sum_j w_j^2'
+    text: 係数が2倍になると，その成分の罰則は4倍になる．ここでは目的関数に加える．AdamWは更新時に重みを直接縮める．
+    keywords: L2 penalty 重み減衰
+    related: [adamW]
+
+  penaltyStrength:
+    name: 正則化の強さ
+    symbol: '\lambda'
+    formula: '@self\geq 0'
+    text: 0なら罰則は消える．誤差を合計するか平均するかで，同じ強さの罰則に必要な値が変わる．
+    keywords: regularization
+
+example:
+  torch: |
+    import torch
+
+    def ridge(x, y, lam):  # @layerInput @responseVector @penaltyStrength
+        eye = torch.eye(x.shape[1], device=x.device, dtype=x.dtype)
+        gram = x.T @ x  # @residualEnergy
+        return torch.linalg.solve(
+            gram + lam * eye, x.T @ y)  # @ridge @regressionWeight @ridgePenalty @lTwo
+  scratch: |
+    import torch
+
+    def ridge(x, y, lam):  # @layerInput @responseVector @penaltyStrength
+        d = x.shape[1]
+        eye = torch.eye(d, device=x.device, dtype=x.dtype)
+        extra = lam**0.5 * eye  # @ridgePenalty @lTwo
+        design = torch.cat([x, extra])  # @residualEnergy
+        target = torch.cat([y, y.new_zeros(d)])
+        return torch.linalg.lstsq(design, target).solution  # @ridge @regressionWeight
+  sample: |
+    x = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
+    y = torch.tensor([1., 2., 3.])
+    print(ridge(x, y, 1.))

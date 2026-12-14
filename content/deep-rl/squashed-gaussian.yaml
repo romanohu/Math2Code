@@ -1,0 +1,60 @@
+page:
+  name: Tanhガウス方策
+  english: Squashed Gaussian Policy
+  order: 79
+  root: squashedLog
+  legend: [boundedAction, tanhLogJac, normalLog]
+  paper: '@sac'
+
+formulas:
+  squashedLog:
+    name: Tanh変換後の行動の対数密度
+    symbol: '\log\pi(a\mid s)'
+    formula: '@boundedAction=@tanh(@reparam{u}),\allowbreak\quad @self=\sum_j\big(@normalLog{\log p(u_j)}\allowbreak -@tanhLogJac\big)'
+    text: 独立な正規分布から得た値をTanhで変換し，行動の各成分を−1と1の間に収める．変換で伸び縮みした分を対数密度から引く．実装は乱数を入力として渡し，行動と補正後の対数密度を返す．
+    keywords: tanh gaussian tanh transform SAC log probability 対数ヤコビアン
+    related: [sac, normalizingFlow]
+
+  boundedAction:
+    name: 範囲を制限した連続行動
+    symbol: 'a'
+    formula: 'a_j=@tanh(\mu_j+\sigma_j\epsilon_j)'
+    text: 各成分を対応する平均，標準偏差，固定した標準正規ノイズから計算する．極端な入力では丸めで±1になるため，密度を計算するまで変換前の値も残す．
+    related: [reparam]
+
+  tanhLogJac:
+    name: Tanhの体積変化の対数
+    symbol: '\log(1-a_j^2)'
+    formula: '@self=2\big(\log 2-u_j\allowbreak -@softplus(-2u_j)\big)'
+    text: Tanhの傾きは1から出力の二乗を引いた値である．行動が±1に丸められても，変換前の値とSoftplusを使うとlog 0を避けられる．
+    keywords: Jacobian correction tanh
+    related: [jacobian]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal, TanhTransform
+
+    def policy_logp(mean, std, noise):
+        u = mean + std * noise  # @reparam
+        transform = TanhTransform()
+        a = transform(u)  # @boundedAction @tanh
+        base = Normal(mean, std).log_prob(u)  # @normalLog
+        log_det = transform.log_abs_det_jacobian(u, a)  # @tanhLogJac @softplus
+        return a, (base - log_det).sum(-1)  # @squashedLog
+  scratch: |
+    import torch
+    import math
+
+    def policy_logp(mean, std, noise):
+        u = mean + std * noise  # @reparam
+        a = u.tanh()  # @boundedAction @tanh
+        base = -(noise**2 + math.log(2 * math.pi)) / 2 - std.log()  # @normalLog
+        softplus = torch.logaddexp(torch.zeros_like(u), -2 * u)  # @softplus
+        log_det = 2 * (math.log(2) - u - softplus)  # @tanhLogJac
+        return a, (base - log_det).sum(-1)  # @squashedLog
+  sample: |
+    mean = torch.tensor([[0., 0.], [12., -12.]])
+    std = torch.ones_like(mean)
+    noise = torch.tensor([[0., 1.], [0., 0.]])
+    print(policy_logp(mean, std, noise))

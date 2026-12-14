@@ -1,0 +1,38 @@
+page:
+  name: 類似度行列
+  english: Cosine Similarity Matrix
+  order: 25
+  root: simMatrix
+  legend: [unitVector, cosine, dotProduct]
+
+formulas:
+  simMatrix:
+    name: 2組の特徴量のコサイン類似度
+    symbol: 'S_{ij}'
+    formula: '@self=@cosine{\cos(x_i,y_j)}\allowbreak =@dotProduct{@unitVector{\hat x_i}^{\mathsf T}@unitVector{\hat y_j}}'
+    text: 各行をL2正規化し，2組の行ベクトルの内積をすべて計算する．同じ対象が同じ行番号なら，対角が正例，それ以外が負例のスコアになる．
+    keywords: 類似度行列 cosine similarity matrix 対照学習
+    related: [gramMatrix, pairDistance]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def similarities(x, y):
+        a = F.normalize(x, dim=-1, eps=1e-8)  # @unitVector
+        b = F.normalize(y, dim=-1, eps=1e-8)  # @unitVector
+        return a @ b.T  # @simMatrix @cosine @dotProduct
+  scratch: |
+    import torch
+
+    def similarities(x, y):
+        def unit(v):
+            norm = v.square().sum(-1, keepdim=True).sqrt()
+            return v / norm.clamp_min(1e-8)  # @unitVector
+        a, b = unit(x), unit(y)
+        return (a[:, None] * b[None, :]).sum(-1)  # @simMatrix @cosine @dotProduct
+  sample: |
+    x = torch.tensor([[1., 0.], [0., 2.]])
+    y = torch.tensor([[2., 0.], [1., 1.], [-1., 0.]])
+    print(similarities(x, y))

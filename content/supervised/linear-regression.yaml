@@ -1,0 +1,62 @@
+page:
+  name: 線形回帰
+  english: Linear Regression
+  order: 5
+  root: linearRegression
+  legend: [linearScore, regressionWeight, intercept]
+
+formulas:
+  linearRegression:
+    name: 線形モデルの予測
+    symbol: '\hat y_i'
+    formula: '@self=@linearScore+@intercept'
+    text: 特徴量の重み付き和に切片を足して，連続値を予測する．例では1列目が1増えると，他の特徴が同じなら予測は2増える．
+    keywords: 単回帰 重回帰 直線 linear regression
+    related: [affine, mse]
+
+  linearScore:
+    name: 特徴量の重み付き和
+    symbol: '@regressionWeight^{\mathsf T}@featureVector'
+    formula: '@self=\sum_{j=1}^{d}w_j x_{ij}'
+    text: 1件の入力と回帰係数の内積である．実装では各入力を行に並べ，全件分を一度に計算する．
+    keywords: 線形予測子 線形スコア
+    related: [dotProduct]
+
+  featureVector:
+    name: 1件の特徴ベクトル
+    symbol: 'x_i'
+    formula: '@self=(@layerInput _{i,:})^{\mathsf T}'
+    text: 入力行列のi行目を列ベクトルとして読む．列の順番は学習時と予測時でそろえる．
+    keywords: 説明変数 特徴量 covariate
+
+  regressionWeight:
+    name: 回帰係数
+    symbol: 'w'
+    formula: '@self=(w_1,\ldots,w_d)^{\mathsf T}'
+    text: 他の特徴量を固定したとき，特徴量jが1増えたときの予測の変化量が係数の第j成分になる．
+    keywords: 偏回帰係数 傾き 係数
+
+  intercept:
+    name: 切片
+    symbol: 'b'
+    formula: '@self=f(0)'
+    text: すべての特徴量が0のときの予測値である．入力に定数1の列を加え，その列の係数として学習することもできる．
+    keywords: バイアス bias
+
+example:
+  torch: |
+    import torch
+
+    def predict(x, w, b):  # @layerInput @featureVector @regressionWeight @intercept
+        score = torch.mv(x, w)  # @linearScore
+        return score + b  # @linearRegression
+  scratch: |
+    import torch
+
+    def predict(x, w, b):  # @layerInput @featureVector @regressionWeight @intercept
+        score = (x * w).sum(-1)  # @linearScore
+        return score + b  # @linearRegression
+  sample: |
+    x = torch.tensor([[1., 3.], [2., 3.], [2., 1.]])
+    w = torch.tensor([2., -0.5])
+    print(predict(x, w, torch.tensor(1.)))

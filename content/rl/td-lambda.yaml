@@ -1,0 +1,56 @@
+page:
+  name: TD(λ)
+  english: TD Learning with Eligibility Traces
+  order: 30
+  root: tdLambda
+  legend: [stateTrace, delta, rate, lambda]
+  paper: '@delta'
+
+formulas:
+  tdLambda:
+    name: 過去の状態へのTD誤差の配分
+    symbol: 'V_{t+1}(s)'
+    formula: '@stateTrace=@gamma @lambda E_{t-1}(s)+@stateHit,\allowbreak\qquad @self=@value{V_t(s)}+@rate @delta @stateTrace'
+    text: 過去の訪問の重みを割引率とλの積で減らし，現在の状態の重みに1を足す．1つのTD誤差で複数の状態の価値を更新できる．λが0なら現在の状態だけを変えるTD(0)になる．
+    keywords: TD lambda TDラムダ backward view 後方観測
+    related: [tdZero, lambdaReturn, sarsaLambda]
+
+  stateTrace:
+    name: 状態ごとの累積トレース
+    symbol: 'E_t(s)'
+    formula: '@self=\sum_a @eligibility'
+    text: 表形式で各状態の訪問を記録する．状態と行動の組で持つトレースを行動方向に足しても得られる．エピソード開始時には0に戻す．
+
+  stateHit:
+    name: 今訪れた状態の印
+    symbol: '\mathbf1\{@state=s\}'
+    text: 現在の状態に対応する成分だけを1にする．以前に訪れたことがあれば，残っている重みに1を加える．
+    keywords: one-hot
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def td_lambda(v, e, s, r, next_s, done,
+                  lr=0.1, gamma=0.9, lam=0.8):  # @value @state @reward @rate @gamma @lambda
+        target = r if done else r + gamma * v[next_s]
+        delta = target - v[s]  # @delta
+        hit = F.one_hot(torch.tensor(s, device=v.device), len(v))  # @stateHit
+        trace = gamma * lam * e + hit  # @stateTrace
+        return torch.addcmul(v, trace, delta, value=lr), trace  # @tdLambda
+  scratch: |
+    import torch
+
+    def td_lambda(v, e, s, r, next_s, done,
+                  lr=0.1, gamma=0.9, lam=0.8):  # @value @state @reward @rate @gamma @lambda
+        future = 0. if done else v[next_s]
+        delta = r + gamma * future - v[s]  # @delta
+        trace = e * (gamma * lam)  # @stateTrace
+        trace[s] += 1  # @stateHit
+        return v + lr * trace * delta, trace  # @tdLambda
+  sample: |
+    v = torch.tensor([0., 1.])
+    e = torch.zeros_like(v)
+    v, e = td_lambda(v, e, 0, 0., 1, False)
+    print(td_lambda(v, e, 1, 2., 0, True))

@@ -1,0 +1,36 @@
+page:
+  name: Expectile損失
+  english: Expectile Loss
+  order: 45
+  root: expectile
+  legend: [asymWeight, signedError, asymLevel]
+  paper:
+    title: Asymmetric Least Squares Estimation and Testing
+    url: https://doi.org/10.2307/1911031
+
+formulas:
+  expectile:
+    name: 非対称な二乗誤差
+    symbol: 'L_\tau(u)'
+    formula: '@self=@asymWeight\,@signedError^2'
+    text: 残差が正ならτ，負なら1−τを掛けて二乗誤差を測る．τが0.5なら期待損失を最小にする予測は平均である．同じ重みで絶対誤差を使う分位点回帰は中央値を推定する．
+    keywords: 期待分位点 expectile regression エクスペクタイル 損失 非対称最小二乗法
+    related: [mse, pinball]
+
+example:
+  torch: |
+    import torch
+
+    def expectile(u, tau):  # @signedError @asymLevel
+        weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
+        return weight * u.square()  # @expectile
+  scratch: |
+    import torch
+
+    def expectile(u, tau):  # @signedError @asymLevel
+        positive = u.clamp_min(0)
+        negative = u.clamp_max(0)
+        return tau * positive**2 + (1 - tau) * negative**2  # @expectile @asymWeight
+  sample: |
+    u = torch.tensor([-2., -1., 0., 1., 2.])
+    print(expectile(u, 0.8))

@@ -3,6 +3,12 @@
 - { id: loss, name: 損失関数 }
 - { id: optimization, name: 最適化 }
 
+- { id: supervised, name: 教師あり学習, divider: true }
+- { id: trees, name: 決定木・アンサンブル }
+- { id: unsupervised, name: 教師なし学習 }
+- { id: representation, name: 表現学習 }
+- { id: metrics, name: 評価指標 }
+
 - { id: vision, name: 画像認識・CNN, divider: true }
 - { id: sequence, name: 系列モデル }
 - { id: graph, name: グラフニューラルネット }
@@ -13,7 +19,8 @@
 - { id: generative, name: 生成モデル, divider: true }
 - { id: diffusion, name: 拡散モデル }
 
-- { id: rl, name: 強化学習, divider: true }
+- { id: bandit, name: 多腕バンディット, divider: true }
+- { id: rl, name: 強化学習 }
 - { id: deep-rl, name: 深層強化学習 }
 - { id: alignment, name: 選好学習・RLHF }
 

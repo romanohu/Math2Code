@@ -1,0 +1,82 @@
+page:
+  name: entmaxの逆伝播
+  english: Differentiable Entmax
+  order: 52
+  root: entBackward
+  legend: [entLogitGrad, learnedAlphaGrad]
+  paper: '@entAttention'
+
+formulas:
+  entBackward:
+    name: ロジットとαに返す勾配
+    symbol: '\nabla L'
+    formula: '@self=\left(@entLogitGrad,\allowbreak \ @learnedAlphaGrad\right)'
+    text: 順伝播は二分法で確率を求め，逆伝播は解析式で計算する．例は2行のロジットで1つのαを共有する．PyTorch版ではtorch.autograd.Functionに1階微分を定義し，スクラッチ版では同じ勾配を直接求める．
+    keywords: entmax backward learnable alpha カスタム自動微分 学習可能なα
+    related: [vjp, entmax, entAttention]
+
+  entLogitGrad:
+    name: ロジットに返す勾配
+    symbol: '\nabla_z L'
+    formula: '\frac{\partial L}{\partial @logit}=@entSlope\left(@entUpstream-\sum_j @entEscort{\tilde p_j}@entUpstream{g_j}\right)'
+    text: 各行で出力勾配の重み付き平均を引き，成分ごとの微分の重みを掛ける．ヤコビ行列そのものを作らずに済む．
+    keywords: input gradient
+    related: [entJac]
+
+  learnedAlphaGrad:
+    name: 共有するαに返す勾配
+    symbol: '\frac{\partial L}{\partial @entAlpha}'
+    formula: '@self=\sum_i @entUpstream\,@entAlphaGrad'
+    text: 1行分は出力から届いた勾配とα微分の内積である．複数行で同じαを使う場合は全行の寄与を足す．例では1より大きく2未満のスカラーを使う．
+    keywords: alpha gradient
+    related: [dotProduct]
+
+  entUpstream:
+    name: 各確率に届いた勾配
+    symbol: 'g_i'
+    formula: '@self=\frac{\partial L}{\partial @entPrediction}'
+    text: 例では予測確率と指定した重みの積を全成分で足した値を損失とする．そのため各確率に届く勾配は指定した重みそのものになる．
+    keywords: upstream gradient
+    related: [backprop]
+
+example:
+  uses: [entAlphaGrad]
+  torch: |
+    import torch
+
+    class AdaptiveEntmax(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, z, alpha):  # @logit @entAlpha
+            p = entmax(z, alpha.item())  # @entPrediction @entmax
+            ctx.save_for_backward(p, alpha)
+            return p
+
+        @staticmethod
+        def backward(ctx, g):  # @entUpstream
+            p, alpha = ctx.saved_tensors
+            s, dp = ent_derivatives(p, alpha)  # @entSlope @entAlphaGrad
+            q = s / s.sum(-1, keepdim=True)  # @entEscort
+            dz = s * (g - (q * g).sum(-1, keepdim=True))  # @entLogitGrad
+            da = (g * dp).sum()  # @learnedAlphaGrad
+            return dz, da  # @entBackward
+
+    def gradients(z, alpha, g):
+        p = AdaptiveEntmax.apply(z.requires_grad_(), alpha.requires_grad_())
+        return torch.autograd.grad(p, (z, alpha), g)  # @entBackward
+  scratch: |
+    import torch
+
+    def gradients(z, alpha, g):  # @logit @entAlpha @entUpstream
+        p = entmax(z, alpha.item())  # @entPrediction @entmax
+        s, dp = ent_derivatives(p, alpha)  # @entSlope @entAlphaGrad
+        rows = []
+        for weights, grad in zip(s, g):
+            avg = sum(weights * grad) / sum(weights)  # @entEscort
+            rows.append(weights * (grad - avg))  # @entLogitGrad
+        da = sum(sum(u * v) for u, v in zip(g, dp))  # @learnedAlphaGrad
+        return torch.stack(rows), da  # @entBackward
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
+    alpha = z.new_tensor(1.5)
+    g = z.new_tensor([[1., 0., 0.], [0., 1., 0.]])
+    print(gradients(z, alpha, g))

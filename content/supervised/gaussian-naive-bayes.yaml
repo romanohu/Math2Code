@@ -1,0 +1,52 @@
+page:
+  name: ガウシアンナイーブベイズ
+  english: Gaussian Naive Bayes
+  order: 40
+  root: gaussianNB
+  legend: [nbScore, softmax]
+  paper:
+    label: 基礎論文
+    title: On the Optimality of the Simple Bayesian Classifier under Zero-One Loss
+    url: https://doi.org/10.1023/A:1007413511361
+
+formulas:
+  gaussianNB:
+    name: クラスごとの事後確率
+    symbol: 'P(c\mid x)'
+    formula: '@self=@softmax\!\left(@nbScore{s(x)}\right)_c'
+    text: クラスを固定すると各特徴量は独立な正規分布に従うと仮定する．各クラスの対数スコアを正規化すれば，入力を観測した後の確率が得られる．
+    keywords: ナイーブベイズ 朴素ベイズ GaussianNB naive Bayes
+    related: [bayes]
+
+  nbScore:
+    name: 対数事前確率と対数尤度の和
+    symbol: 's_c(x)'
+    formula: '@self=\log @prior{P(c)}\allowbreak +\sum_j @normalLog{\log\mathcal N(x_j;\mu_{cj},\sigma_{cj}^2)}'
+    text: クラスの出現頻度と特徴量ごとの密度を掛け合わせる代わりに，対数を足す．例では学習済みの平均と正の標準偏差を与え，すべての事前確率を正とする．
+    keywords: class conditional likelihood 条件付き独立
+    related: [normalPdf]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal
+
+    def naive_bayes(x, prior, mean, std):  # @prior @normalMean @normalStd
+        density = Normal(mean, std).log_prob(x[:, None, :])  # @normalLog
+        scores = prior.log() + density.sum(-1)  # @nbScore
+        return torch.softmax(scores, dim=-1)  # @gaussianNB @softmax
+  scratch: |
+    import torch
+    import math
+
+    def naive_bayes(x, prior, mean, std):  # @prior @normalMean @normalStd
+        z = (x[:, None, :] - mean) / std
+        log_p = -0.5 * (z**2 + math.log(2*math.pi)) - std.log()  # @normalLog
+        scores = log_p.sum(-1) + prior.log()  # @nbScore
+        w = (scores - scores.amax(-1, keepdim=True)).exp()
+        return w / w.sum(-1, keepdim=True)  # @gaussianNB @softmax
+  sample: |
+    x = torch.tensor([[0., 0.], [1., 1.]])
+    mean = torch.tensor([[0., 0.], [2., 2.]])
+    prior = torch.tensor([0.6, 0.4])
+    print(naive_bayes(x, prior, mean, torch.ones_like(mean)))

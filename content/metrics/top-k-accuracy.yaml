@@ -1,0 +1,44 @@
+page:
+  name: Top-k正解率
+  english: Top-k Accuracy
+  order: 46
+  root: topAccuracy
+  legend: [rankCandidates, target, average]
+
+formulas:
+  topAccuracy:
+    name: 上位k件に正解を含む割合
+    symbol: '\mathrm{Acc}_{k}'
+    formula: '@self=@average\allowbreak \mathbf1\{@target\in @rankCandidates\}'
+    text: クラススコアの上位k個のどこかに正解があれば1件の正解と数える．例では1位だけなら2件中1件，2位までなら両方が正解になる．
+    keywords: topk accuracy Top-1 Top-5 top-k精度
+    related: [accuracy, topK]
+
+  rankCandidates:
+    name: スコア上位k件のクラス集合
+    symbol: 'S_i^{(k)}'
+    formula: '@self=\operatorname{Top}_k(@classLogit{z_{i,:}})'
+    text: 行ごとにスコアを大きい順に並べ，最初のk個のクラス番号を得る．同点のときは元のクラス番号が小さい順とする．
+    keywords: ランキング
+
+example:
+  torch: |
+    import torch
+
+    def top_accuracy(z, y, k):  # @classLogit @target
+        ids = z.argsort(dim=1, descending=True, stable=True)[:, :k]  # @rankCandidates
+        hits = (ids == y[:, None]).any(1)
+        return hits.float().mean()  # @topAccuracy @average
+  scratch: |
+    import torch
+
+    def top_accuracy(z, y, k):  # @classLogit @target
+        correct = z.gather(1, y[:, None])
+        before = torch.arange(z.size(1), device=z.device) < y[:, None]
+        higher = (z > correct) | ((z == correct) & before)  # @rankCandidates
+        rank = 1 + higher.sum(1)
+        return (rank <= k).sum() / len(y)  # @topAccuracy @average
+  sample: |
+    z = torch.tensor([[2., 3., 0.], [3., 0., 1.]])
+    print(top_accuracy(z, torch.tensor([1, 2]), 1))
+    print(top_accuracy(z, torch.tensor([1, 2]), 2))

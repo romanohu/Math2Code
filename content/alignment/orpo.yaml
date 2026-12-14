@@ -1,0 +1,61 @@
+page:
+  name: ORPO
+  english: Odds Ratio Preference Optimization
+  order: 24
+  root: orpo
+  legend: [avgResponse, oddsDiff, oddsWeight, sigmoid]
+  paper:
+    title: "ORPO: Monolithic Preference Optimization without Reference Model"
+    url: https://arxiv.org/abs/2403.07691
+
+formulas:
+  orpo:
+    name: 正解の学習とオッズ比の選好損失
+    symbol: 'L_{\rm ORPO}'
+    formula: '@self=-@avgResponse{\bar\ell_w}\allowbreak -@oddsWeight\log @sigmoid(@oddsDiff)'
+    text: 選ばれた回答wの平均負の対数尤度に，比較対象lとのオッズ比による損失を足す．例ではwを固定し，lが生成されにくくなると第2項だけが小さくなる．
+    keywords: オッズ比 選好学習 reference free
+    related: [sft, simPo]
+
+  oddsDiff:
+    name: 対数オッズの差
+    symbol: '\Delta_o'
+    formula: '@self=@respOdds{o_w}-@respOdds{o_l}'
+    text: オッズの比を対数にした量である．両者のオッズが等しければ0になり，シグモイドの値は0.5になる．
+    keywords: log odds ratio
+
+  respOdds:
+    name: 応答の対数オッズ
+    symbol: 'o_y'
+    formula: '@self=@avgResponse-\log(1-e^{@avgResponse})'
+    text: 平均対数確率を指数関数で戻した値をpとして，pと1−pの比の対数を取る．pが1に近いときの桁落ちを抑えるため，差の計算にexpm1を使う．
+    keywords: logit expm1
+
+  oddsWeight:
+    name: 選好損失の重み
+    symbol: '\lambda'
+    text: 0なら選ばれた回答だけで教師あり学習を行う．大きくするほど応答間の差が損失に強く反映される．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def orpo(win, lose, weight=0.1):  # @avgResponse @oddsWeight
+        def log_odds(u):
+            return u - torch.log(-torch.expm1(u))  # @respOdds
+        gap = log_odds(win) - log_odds(lose)  # @oddsDiff
+        return -win - weight * F.logsigmoid(gap)  # @orpo @sigmoid
+  scratch: |
+    import torch
+
+    def orpo(win, lose, weight=0.1):  # @avgResponse @oddsWeight
+        ow = win - (-win.expm1()).log()  # @respOdds
+        ol = lose - (-lose.expm1()).log()  # @respOdds
+        gap = ow - ol  # @oddsDiff
+        penalty = torch.logaddexp(torch.zeros_like(gap), -gap)  # @sigmoid
+        return -win + weight * penalty  # @orpo
+  sample: |
+    win = torch.tensor(-0.5)
+    lose = torch.tensor([-0.5, -1., -2.])
+    print(orpo(win, lose))

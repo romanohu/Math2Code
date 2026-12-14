@@ -1,0 +1,47 @@
+page:
+  name: CQL
+  english: Conservative Q-Learning
+  order: 90
+  root: cql
+  legend: [allActionCost, chosenQ, average]
+  paper:
+    title: Conservative Q-Learning for Offline Reinforcement Learning
+    url: https://arxiv.org/abs/2006.04779
+
+formulas:
+  cql:
+    name: 未観測の行動の過大評価への罰則
+    symbol: 'R_{\rm CQL}'
+    formula: '@self=@average\big(@allActionCost\allowbreak -@chosenQ{Q_\theta(s_i,a_i)}\big)'
+    text: 離散行動のCQLでTD損失に加える正則化項である．全行動の価値をまとめた量から，データに記録された行動の価値を引く．この差はQ値をロジットとみなす交差エントロピーと一致する．
+    keywords: CQL(H) conservative Q learning オフライン強化学習 保守的Q学習
+    related: [crossEntropy, dqn]
+
+  allActionCost:
+    name: 全行動を対象にしたソフトな最大値
+    symbol: '\log\sum_a e^{Q_\theta(s_i,a)}'
+    formula: '@self=\allowbreak @logSumExp _a(Q_\theta(s_i,a))'
+    text: 特定の行動価値が極端に大きくなるとこの値も増える．収集した行動に対しては同じQ値を後で引くため，ほかの行動との相対的な差が効く．
+    keywords: logsumexp
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def cql_penalty(q, actions):
+        return F.cross_entropy(q, actions)  # @cql @allActionCost @chosenQ @average @logSumExp
+  scratch: |
+    import torch
+
+    def cql_penalty(q, actions):
+        peak = q.amax(-1)
+        total = (q - peak[:, None]).exp().sum(-1)
+        cost = peak + total.log()  # @allActionCost @logSumExp
+        seen = q.gather(1, actions[:, None]).squeeze(1)  # @chosenQ
+        return (cost - seen).mean()  # @cql @average
+  sample: |
+    actions = torch.tensor([0, 1])
+    q = torch.tensor([[2., 0.], [0., 1.]])
+    print(cql_penalty(q, actions))
+    print(cql_penalty(q.flip(1), actions))

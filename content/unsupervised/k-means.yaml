@@ -1,0 +1,53 @@
+page:
+  name: k-means
+  english: k-Means Clustering
+  order: 5
+  root: kMeans
+  legend: [clusterAssign, closestSq, pairDistance]
+  paper:
+    title: Some Methods for Classification and Analysis of Multivariate Observations
+    url: https://sci2s.ugr.es/keel/pdf/algorithm/congreso/1967-MacQueen-MSP.pdf
+
+formulas:
+  kMeans:
+    name: クラスタ内の二乗距離の和
+    symbol: 'J(C)'
+    formula: '@clusterAssign=\arg\min_j @pairDistance^2,\allowbreak\qquad @self=\sum_i @closestSq'
+    text: 各点を最も近い中心に割り当て，その距離の二乗を合計する．中心の更新と割り当てを交互に繰り返してこの値を下げる．例では0と1が左の中心，5と6が右の中心に入る．
+    keywords: K-means kmeans k平均法 クラスタリング inertia WCSS
+
+  clusterAssign:
+    name: 所属するクラスタの番号
+    symbol: 'a_i'
+    formula: '@self=\arg\min_j @pairDistance'
+    text: 距離行列を行ごとに見て，最小の要素の列番号を選ぶ．複数の中心が等距離にあるときは先頭のものを選ぶ．
+    keywords: 割当 最近傍 セントロイド
+
+  closestSq:
+    name: 最も近い中心までの二乗距離
+    symbol: 'D_{i,@clusterAssign}^2'
+    formula: '@self=\min_j @pairDistance^2'
+    text: 大きいほど既存の中心から離れた点である．例では点1から最寄りの中心0までの距離が1なので，目的関数に1を加える．
+
+example:
+  uses: [pairDistance]
+  torch: |
+    import torch
+
+    def assign(x, centers):  # @featureVector @referencePoint
+        squared = distances(x, centers).square()  # @pairDistance
+        best, ids = squared.min(-1)  # @closestSq @clusterAssign
+        return ids, best.sum()  # @kMeans
+  scratch: |
+    import torch
+
+    def assign(x, centers):  # @featureVector @referencePoint
+        d = distances(x, centers)  # @pairDistance
+        ids = d.argmin(-1)  # @clusterAssign
+        rows = torch.arange(len(x), device=x.device)
+        best = d[rows, ids] ** 2  # @closestSq
+        return ids, best.sum()  # @kMeans
+  sample: |
+    x = torch.tensor([[0.], [1.], [5.], [6.]])
+    centers = torch.tensor([[0.], [6.]])
+    print(assign(x, centers))

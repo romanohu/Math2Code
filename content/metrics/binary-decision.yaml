@@ -1,0 +1,37 @@
+page:
+  name: 二値分類のしきい値
+  english: Binary Decision Threshold
+  order: 15
+  root: binaryDecision
+  legend: [decisionCut, binaryProb]
+
+formulas:
+  binaryDecision:
+    name: 確率から予測ラベルへの変換
+    symbol: '\hat y_i'
+    formula: '@self=\mathbf1\{@binaryProb{p_i}\geq @decisionCut\}'
+    text: 予測確率がしきい値以上なら正例と判定する．しきい値を下げると正例と判定する件数は減らないが，負例を誤って拾うこともある．
+    keywords: 閾値 判定 しきい値 二値化 cutoff threshold
+
+  decisionCut:
+    name: 正例と判定する確率の下限
+    symbol: 't'
+    formula: '0\leq @self\leq1'
+    text: 例では0.5ちょうどを正例とする．実際の運用では，見逃しと誤検出のどちらを避けたいかに応じて検証データで値を決める．
+    keywords: 閾値 決定境界
+
+example:
+  torch: |
+    import torch
+
+    def decide(p, t):  # @binaryProb @decisionCut
+        return torch.ge(p, t).long()  # @binaryDecision
+  scratch: |
+    import torch
+
+    def decide(p, t):  # @binaryProb @decisionCut
+        return torch.where(p < t, 0, 1)  # @binaryDecision
+  sample: |
+    p = torch.tensor([0.2, 0.5, 0.7, 0.9])
+    print(decide(p, 0.5))
+    print(decide(p, 0.8))

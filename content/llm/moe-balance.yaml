@@ -1,0 +1,76 @@
+page:
+  name: MoEの負荷分散
+  english: Switch Transformer Load Balancing Loss
+  order: 47
+  root: moeBalance
+  legend: [dispatchRate, routerMean, expertCount, balanceWeight]
+  paper:
+    title: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity"
+    url: https://arxiv.org/abs/2101.03961
+
+formulas:
+  moeBalance:
+    name: 割り当ての偏りを抑える損失
+    symbol: 'L_{\rm aux}'
+    formula: '@self=@balanceWeight @expertCount\sum_i @dispatchRate\,@routerMean'
+    text: 各トークンを専門家1つに送るSwitch Transformerの損失である．選ばれる頻度とルータの平均確率がともに高い専門家があると，その項が大きくなる．例は3語のうち2語を最初の専門家に送る．
+    keywords: MoE load balancing auxiliary loss ルーティング Switch Transformer
+    related: [moe]
+
+  dispatchRate:
+    name: 実際の割り当て比率
+    symbol: 'f_i'
+    formula: '@self=\frac1T\sum_t \mathbf 1[i=\arg\max_j @routerProb{p_{tj}}]'
+    text: 最も確率の高い専門家を各トークンについて1つ選ぶ．この選択は離散的で，この比率を通じてルータには勾配が流れない．
+    keywords: token fraction routing
+
+  routerMean:
+    name: 専門家ごとの平均確率
+    symbol: 'P_i'
+    formula: '@self=\frac1T\sum_t @routerProb'
+    text: 選ばれなかったときの確率も含めて平均する．補助損失の勾配はこの経路からルータに伝わる．
+    keywords: routing probability
+
+  routerProb:
+    name: 各トークンを送る確率
+    symbol: 'p_{ti}'
+    formula: '@self=@softmax(z_t)_i'
+    text: 各トークンのルータ出力を，全専門家にわたって確率に変換する．
+    keywords: router
+
+  expertCount:
+    name: 専門家の総数
+    symbol: 'E'
+    text: 割り当てが一様なら，この倍率を掛けた後の損失が専門家の数に依存しなくなる．
+
+  balanceWeight:
+    name: 補助損失に掛ける係数
+    symbol: '\alpha'
+    text: 主目的に対してどの程度負荷分散を重視するかを決める．例では0.01である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def balance(logits, alpha=0.01):  # @balanceWeight
+        n = logits.size(-1)  # @expertCount
+        p = logits.softmax(-1)  # @routerProb @softmax
+        f = F.one_hot(p.argmax(-1), n).to(p.dtype).mean(0)  # @dispatchRate
+        mean = p.mean(0)  # @routerMean
+        return alpha * n * torch.dot(f, mean)  # @moeBalance
+  scratch: |
+    import torch
+
+    def balance(logits, alpha=0.01):  # @balanceWeight
+        t, n = logits.shape  # @expertCount
+        weights = (logits - logits.amax(1, keepdim=True)).exp()  # @softmax
+        p = weights / weights.sum(1, keepdim=True)  # @routerProb
+        count = logits.new_zeros(n)
+        for row in p:
+            count[row.argmax()] += 1  # @dispatchRate
+        mean = p.sum(0) / t  # @routerMean
+        return alpha * n * sum((count / t) * mean)  # @moeBalance
+  sample: |
+    logits = torch.tensor([[2., 0.], [1., 0.], [0., 1.]])
+    print(balance(logits))

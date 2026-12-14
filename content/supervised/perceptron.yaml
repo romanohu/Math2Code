@@ -1,0 +1,48 @@
+page:
+  name: パーセプトロン
+  english: Perceptron
+  order: 25
+  root: perceptron
+  legend: [mistake, signedMargin, featureVector, learningRate]
+  paper:
+    title: "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain"
+    url: https://doi.org/10.1037/h0042519
+
+formulas:
+  perceptron:
+    name: 誤分類したときの重み更新
+    symbol: 'w^+'
+    formula: '@self=@regressionWeight+\allowbreak @learningRate @mistake @signedLabel @featureVector'
+    text: 正解とスコアの符号が異なるか，境界上にある点だけで更新する．正例なら特徴ベクトルの方向へ，負例なら逆方向へ動かす．例では切片を0に固定している．
+    keywords: パーセプトロン 学習則 線形分類
+    related: [hinge, svm]
+
+  mistake:
+    name: 更新する条件
+    symbol: '\mathbf1\{@signedMargin\le0\}'
+    formula: '@self=\begin{cases}1&y_i f_i\le0\\0&y_i f_i>0\end{cases}'
+    text: 正しく分類した点からは学習しない．重みを0で初期化すると全点のスコアが0になるため，等号の場合も更新に含める．
+
+example:
+  torch: |
+    import torch
+
+    def perceptron(w, x, y, lr):  # @regressionWeight @featureVector @signedLabel @learningRate
+        score = torch.dot(w, x)  # @linearScore
+        wrong = y * score <= 0  # @mistake @signedMargin
+        return torch.where(wrong, w + lr * y * x, w)  # @perceptron
+  scratch: |
+    import torch
+
+    def perceptron(w, x, y, lr):  # @regressionWeight @featureVector @signedLabel @learningRate
+        score = (w * x).sum()  # @linearScore
+        margin = y * score  # @signedMargin
+        if margin <= 0:  # @mistake
+            return w + lr * y * x  # @perceptron
+        return w
+  sample: |
+    x = torch.tensor([1., -2.])
+    w = torch.zeros(2)
+    w = perceptron(w, x, -1., 0.5)
+    print(w)
+    print(perceptron(w, x, -1., 0.5))

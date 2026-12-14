@@ -1,0 +1,56 @@
+page:
+  name: ZCA白色化
+  english: ZCA Whitening
+  order: 42
+  root: zca
+  legend: [centered, whiteningTransform]
+  paper:
+    title: Optimal Whitening and Decorrelation
+    url: https://arxiv.org/abs/1512.00809
+
+formulas:
+  zca:
+    name: 元の座標軸での白色化
+    symbol: 'Z_{\rm ZCA}'
+    formula: '@self=@centered\,@whiteningTransform'
+    text: 主成分の軸に移り，各方向を標準偏差で割ってから元の軸に戻す．例は全方向に分散があり，出力の標本共分散が単位行列になるデータを使う．
+    keywords: whitening 白色化 無相関化 ZCA
+    related: [pca, zScore]
+
+  whiteningTransform:
+    name: 共分散行列の逆平方根
+    symbol: 'S^{-1/2}'
+    formula: '@self=@principalAxes{V}\,@invStdDiag\,@transpose{V^{\mathsf T}}'
+    text: 共分散行列の固有ベクトルを列に並べたVを使う．固有値が0の方向はこのままでは割れないので，その方向を落とすか，固有値を正の値で下から制限する必要がある．
+    related: [covMatrix, spectral]
+
+  invStdDiag:
+    name: 方向ごとの標準偏差の逆数
+    symbol: '\Lambda^{-1/2}'
+    formula: '(@self)_{jj}=\frac{1}{@sqrt{\sqrt{@eigen{\lambda_j}}}}'
+    text: 固有値はその方向に射影したデータの分散である．平方根を取った値で割ると，各主成分の分散が1にそろう．
+
+example:
+  torch: |
+    import torch
+
+    def whiten(x):
+        xc = x - x.mean(0)  # @centered
+        values, v = torch.linalg.eigh(torch.cov(x.T))  # @principalAxes @covMatrix @eigen
+        scale = values.rsqrt()  # @invStdDiag @sqrt
+        transform = (v * scale) @ v.T  # @whiteningTransform @transpose
+        return xc @ transform  # @zca
+  scratch: |
+    import torch
+
+    def whiten(x):
+        n = len(x)
+        xc = x - x.sum(0) / n  # @centered
+        cov = (xc.T @ xc) / (n - 1)  # @covMatrix
+        values, v = torch.linalg.eigh(cov)  # @eigen @principalAxes
+        projected = xc @ v
+        scaled = projected / values.sqrt()  # @invStdDiag @sqrt
+        return scaled @ v.T  # @zca @whiteningTransform @transpose
+  sample: |
+    x = torch.tensor([[1., 0.], [3., 0.], [0., 1.], [1., 4.]])
+    print(torch.cov(whiten(x).T))

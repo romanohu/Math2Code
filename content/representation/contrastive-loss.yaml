@@ -1,0 +1,71 @@
+page:
+  name: 対照損失
+  english: Contrastive Loss
+  order: 15
+  root: contrastive
+  legend: [similarCost, differentCost, pairLabel, pairMargin]
+  paper:
+    title: Dimensionality Reduction by Learning an Invariant Mapping
+    url: https://doi.org/10.1109/CVPR.2006.100
+
+formulas:
+  contrastive:
+    name: ペアの距離を調整する損失
+    symbol: '\ell'
+    formula: '@self=\tfrac12 @similarCost\allowbreak +\tfrac12 @differentCost'
+    text: 似たペアは近づけ，異なるペアは指定した距離まで離す．原論文に合わせて0を似たペア，1を異なるペアとする．例では距離が同じ0.25のペアでもラベルによって寄与が異なる．
+    keywords: コントラスティブ損失 Siamese network 距離学習 metric learning
+
+  similarCost:
+    name: 似たペアを引き寄せる項
+    symbol: '(1-@pairLabel)@pairDist^2'
+    text: 距離を二乗しているので，遠くにある類似ペアほど損失に大きく寄与する．
+    keywords: positive pair
+
+  differentCost:
+    name: 異なるペアを離す項
+    symbol: '@pairLabel @positivePart{[@pairMargin-@pairDist]_+}^2'
+    text: 距離がマージン以上なら0である．すでに十分離れているペアをさらに押し離す必要はない．
+    keywords: negative pair
+
+  pairLabel:
+    name: 非類似を表すラベル
+    symbol: 'y'
+    formula: '@self\in\{0,1\}\quad(1:\text{different})'
+    text: 0なら距離を縮める項，1ならマージンを使う項を有効にする．実装では浮動小数点数を使う．
+
+  pairDist:
+    name: 2つの埋め込みの距離
+    symbol: 'D'
+    formula: '@self=@euclidean{d(z_1,z_2)}'
+    text: 同じエンコーダで変換した2つの特徴ベクトルのユークリッド距離である．
+
+  pairMargin:
+    name: 必要な距離の下限
+    symbol: 'm'
+    formula: '@self\in(0,\infty)'
+    text: 負例を少なくともどの程度まで離すかを決める．例では1を使う．
+    keywords: margin
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def contrastive(a, b, y, margin):  # @pairLabel @pairMargin
+        d = torch.linalg.vector_norm(a - b, dim=-1)  # @pairDist @euclidean
+        close = (1 - y) * d.square()  # @similarCost
+        far = y * F.relu(margin - d).square()  # @differentCost @positivePart
+        return (close + far) / 2  # @contrastive
+  scratch: |
+    import torch
+
+    def contrastive(a, b, y, margin):  # @pairLabel @pairMargin
+        d2 = ((a - b)**2).sum(-1)  # @pairDist @euclidean
+        pull = (1 - y) * d2  # @similarCost
+        push = y * (margin - d2.sqrt()).clamp_min(0)**2  # @differentCost @positivePart
+        return 0.5 * (pull + push)  # @contrastive
+  sample: |
+    a = torch.zeros(3, 2)
+    b = torch.tensor([[0.25, 0.], [0., 0.25], [1., 1.]])
+    print(contrastive(a, b, torch.tensor([0., 1., 1.]), 1.))

@@ -1,0 +1,56 @@
+page:
+  name: Dice損失
+  english: Soft Dice Loss
+  order: 35
+  root: diceLoss
+  legend: [softOverlap, softSize, binaryProb]
+  paper:
+    title: "V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation"
+    url: https://arxiv.org/abs/1606.04797
+
+formulas:
+  diceLoss:
+    name: 確率マスクの重なりを学ぶ損失
+    symbol: '\mathcal L_{\rm Dice}'
+    formula: '@self=1-\frac{2@softOverlap}{@softSize}'
+    text: 予測を0と1に切り分けず，確率のまま重なりを測る．ここではV-Netの二乗和を使う規約で，1枚分の全要素をまとめて計算する．予測も正解も全要素0のときは損失を0とする．
+    keywords: soft dice loss DiceLoss segmentation セグメンテーション
+    related: [dice, bce]
+
+  softOverlap:
+    name: 予測と正解の内積
+    symbol: '\sum_i @binaryProb{p_i}@binaryLabel{y_i}'
+    formula: '@self=@dotProduct{p^{\mathsf T}y}'
+    text: 正解が前景の画素に予測がどれだけ確率を与えたかを足す．予測も二値なら共通部分の画素数になる．
+
+  softSize:
+    name: 2つのマスクの二乗和
+    symbol: '\sum_i p_i^2+\sum_i y_i^2'
+    formula: '@self=\allowbreak @lTwo{\lVert p\rVert_2}^2+@lTwo{\lVert y\rVert_2}^2'
+    text: 背景に誤って置いた確率も分母に入る．予測と正解がともに二値なら，2つの前景の画素数の合計と同じになる．
+
+example:
+  torch: |
+    import torch
+
+    def dice_loss(p, target):  # @binaryProb @binaryLabel
+        p, y = p.flatten(), target.to(p.dtype).flatten()
+        overlap = torch.dot(p, y)  # @softOverlap @dotProduct
+        size = torch.dot(p, p) + torch.dot(y, y)  # @softSize @lTwo
+        if size == 0:
+            return size
+        return 1 - 2 * overlap / size  # @diceLoss
+  scratch: |
+    import torch
+
+    def dice_loss(p, target):  # @binaryProb @binaryLabel
+        y = target.to(p.dtype)
+        overlap = (p * y).sum()  # @softOverlap @dotProduct
+        size = (p**2 + y**2).sum()  # @softSize @lTwo
+        if size == 0:
+            return size
+        return (size - 2 * overlap) / size  # @diceLoss
+  sample: |
+    p = torch.tensor([[0.9, 0.6], [0.4, 0.1]])
+    target = torch.tensor([[1, 0], [1, 0]])
+    print(dice_loss(p, target))

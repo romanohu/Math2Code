@@ -1,0 +1,58 @@
+page:
+  name: SimPO
+  english: Simple Preference Optimization
+  order: 25
+  root: simPo
+  legend: [avgResponse, prefMargin, prefScale, sigmoid]
+  paper:
+    title: "SimPO: Simple Preference Optimization with a Reference-Free Reward"
+    url: https://arxiv.org/abs/2405.14734
+
+formulas:
+  simPo:
+    name: 応答の長さをそろえて比べる損失
+    symbol: 'L_{\rm SimPO}'
+    formula: '@self=-\log @sigmoid\big(\allowbreak @prefScale(@avgResponse{\bar\ell_w}-@avgResponse{\bar\ell_l})-@prefMargin\big)'
+    text: 参照モデルを使わず，選ばれた回答wと比較対象lのトークンあたりの対数確率を比べる．例の1組目では対数確率の合計だけならwのほうが低いが，長さで割るとwが上回る．
+    keywords: Simple preference optimization length normalization reference free
+    related: [dpo, sft]
+
+  avgResponse:
+    name: 応答の平均対数確率
+    symbol: '\bar\ell_y'
+    formula: '@self=\frac{@responseLog}{@responseLength}'
+    text: 応答部分の対数確率を応答トークン数で割る．指数関数を適用すると，各トークンの条件付き確率の幾何平均が得られる．
+    keywords: length normalization
+    related: [perplexity]
+
+  prefMargin:
+    name: 回答間に求める差
+    symbol: '\gamma'
+    text: 正の値を置くと，重みを掛けた平均対数確率の差がここに達した時点で，シグモイドの値が0.5になる．
+    keywords: target reward margin
+
+  prefScale:
+    name: 平均対数確率の差に掛ける倍率
+    symbol: '\beta'
+    text: モデルの出力差をどれだけ強く損失に反映するかを決める正の係数である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def simpo(win, lose, n_win, n_lose, beta, margin):  # @responseLog @responseLength @prefScale @prefMargin
+        diff = win / n_win - lose / n_lose  # @avgResponse
+        return -F.logsigmoid(beta * diff - margin)  # @simPo @sigmoid
+  scratch: |
+    import torch
+
+    def simpo(win, lose, n_win, n_lose, beta, margin):  # @responseLog @responseLength @prefScale @prefMargin
+        score_w = beta * win / n_win  # @avgResponse
+        score_l = beta * lose / n_lose  # @avgResponse
+        gap = score_w - score_l - margin
+        return torch.logaddexp(torch.zeros_like(gap), -gap)  # @simPo @sigmoid
+  sample: |
+    win = torch.tensor([-4., -4.])
+    lose = torch.tensor([-3., -3.])
+    print(simpo(win, lose, torch.tensor([8, 4]), 3, 2., 0.5))

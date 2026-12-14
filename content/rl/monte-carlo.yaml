@@ -1,0 +1,50 @@
+page:
+  name: モンテカルロ法
+  english: Every-Visit Monte Carlo Prediction
+  order: 15
+  root: mcValue
+  legend: [stateVisits, discounted]
+  paper:
+    label: 原典
+    title: "Reinforcement Learning: An Introduction"
+    url: https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf
+
+formulas:
+  mcValue:
+    name: 訪問時の収益を平均する状態価値
+    symbol: 'V(s)'
+    formula: '@self=\frac{1}{\lvert @stateVisits\rvert}\sum_{t\in @stateVisits}@discounted'
+    text: エピソードの最後まで観測してから，状態sを訪れた各時刻の割引収益を平均する．同じエピソード内の再訪問も数える．例は状態0を2回訪れ，割引率0.5で収益が2.5と2になり，平均は2.25になる．
+    keywords: MC法 every visit モンテカルロ予測 Monte Carlo 強化学習
+    related: [tdZero, lambdaReturn]
+
+  stateVisits:
+    name: 状態sを訪れた時刻の集合
+    symbol: 'T_s'
+    formula: '@self=\{t:@state=s\}'
+    text: 対象の状態が現れた時刻を取り出す．例では1回以上訪れた状態を指定する．初回訪問法では各エピソードで最初の時刻だけを使う．
+    keywords: first visit every visit
+
+example:
+  uses: [discounted]
+  torch: |
+    import torch
+
+    def mc(states, rewards, s, gamma):  # @state @reward @gamma
+        g = returns(rewards, gamma)  # @discounted
+        mask = states == s  # @stateVisits
+        return g[mask].mean()  # @mcValue
+  scratch: |
+    import torch
+
+    def mc(states, rewards, s, gamma):  # @state @reward @gamma
+        g = returns(rewards, gamma)  # @discounted
+        selected = []
+        for t in range(len(states)):
+            if states[t] == s:  # @stateVisits
+                selected.append(g[t])
+        return sum(selected) / len(selected)  # @mcValue
+  sample: |
+    states = torch.tensor([0, 1, 0])
+    rewards = torch.tensor([1., 2., 2.])
+    print(mc(states, rewards, 0, 0.5))

@@ -1,0 +1,55 @@
+page:
+  name: 情報利得
+  english: Information Gain
+  order: 20
+  root: infoGain
+  legend: [entropy, conditionalEntropy, splitBranch]
+  paper:
+    title: Induction of Decision Trees
+    url: https://doi.org/10.1007/BF00116251
+
+formulas:
+  infoGain:
+    name: 分岐で減ったラベルの不確実性
+    symbol: '\mathrm{IG}'
+    formula: '@self=@entropy{H(Y)}-\allowbreak @conditionalEntropy{H(Y\mid @splitBranch)}'
+    text: 分割前のエントロピーから，どちらの枝に進むかを知った後のエントロピーを引く．自然対数で測ると，例では半々の2クラスを完全に分離してlog 2ナットの情報を得る．
+    keywords: ID3 情報ゲイン エントロピー利得 決定木
+    related: [mutualInfo, giniDrop, treeSplit]
+
+  splitBranch:
+    name: 各標本が進む枝
+    symbol: 'B'
+    formula: 'B_i=\mathbf1\{i\in @rightChild\}'
+    text: 左へ行く点を0，右へ行く点を1とした変数である．条件付きエントロピーでは枝の大きさを重みとする．例は両方の枝に点が入る場合を扱う．
+
+example:
+  uses: [treeSplit]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def information_gain(x, y, t, classes):  # @splitCut
+        left, right = split(x, t)  # @splitBranch @leftChild @rightChild
+        p = F.one_hot(y, classes).float()
+        def entropy(ids):
+            return torch.special.entr(ids.mean(0)).sum()  # @entropy
+        after = sum(len(i) * entropy(p[i]) for i in (left, right))
+        return entropy(p) - after / len(y)  # @infoGain @conditionalEntropy
+  scratch: |
+    import torch
+
+    def information_gain(x, y, t, classes):  # @splitCut
+        left, right = split(x, t)  # @splitBranch @leftChild @rightChild
+        def entropy(labels):
+            freq = torch.bincount(labels, minlength=classes)
+            p = freq[freq > 0] / len(labels)
+            return -(p * p.log()).sum()  # @entropy
+        after = 0.
+        for ids in (left, right):
+            after += len(ids) / len(y) * entropy(y[ids])  # @conditionalEntropy
+        return entropy(y) - after  # @infoGain
+  sample: |
+    x = torch.tensor([1., 2., 4., 5.])
+    y = torch.tensor([0, 0, 1, 1])
+    print(information_gain(x, y, 3., 2))

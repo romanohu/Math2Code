@@ -1,0 +1,73 @@
+page:
+  name: entmaxの微分
+  english: Entmax Jacobian
+  order: 39
+  root: entJac
+  legend: [entSlope, kronecker, entNormalizer]
+  paper: '@entmax'
+
+formulas:
+  entJac:
+    name: 確率をロジットで微分した行列
+    symbol: 'J_\alpha'
+    formula: '(@self)_{ij}=@entSlope\!\left(@kronecker-\frac{@entSlope{s_j}}{@entNormalizer}\right)'
+    text: 正の確率を持つ成分の間で勾配を分ける．αが1ならSoftmaxの微分，1.5なら平方根が重み，2なら正の成分が同じ重みになる．例は正の成分の集合が切り替わる境界を避けている．
+    keywords: sparsemax jacobian entmax derivative Sparsemaxの微分 ヤコビアン
+    related: [softJac, entmaxGrad, jacobian]
+
+  entSlope:
+    name: 各成分の微分の重み
+    symbol: 's_i'
+    formula: '@self=\begin{cases}@jacProb^{2-@entAlpha}&p_i>0\\0&p_i=0\end{cases}'
+    text: 確率が0の場所では，対応する行と列がどちらも0になる．αが2のときは0の0乗を避け，正の成分だけに1を割り当てる．
+    keywords: support derivative
+
+  jacProb:
+    name: 微分を比べる3つの確率変換
+    symbol: 'p_i'
+    formula: '@self=\begin{cases}@softmax(z)_i&\alpha=1\\@entmax15(z)_i&\alpha=1.5\\@sparsemax(z)_i&\alpha=2\end{cases}'
+    text: 同じ入力に3種類の変換を適用し，それぞれのヤコビ行列を比べる．1.5と2ではしきい値を直接計算し，自動微分でその変化も追う．
+    related: [entmax]
+
+  entNormalizer:
+    name: 微分の重みの総和
+    symbol: '\sum_k @entSlope{s_k}'
+    formula: 'Z_s=@self'
+    text: しきい値もロジットと一緒に変化する．その効果を重みの比率で引くことで，各列の合計が0になり，確率の和は変わらない．
+
+example:
+  uses: [entmax15, sparsemax]
+  torch: |
+    import torch
+
+    def ent_jacobian(z, alpha):  # @entAlpha
+        def probabilities(x):
+            if alpha == 1:
+                return torch.softmax(x, dim=-1)  # @jacProb @softmax
+            if alpha == 1.5:
+                return entmax15(x[None, :])[0]  # @jacProb @entmax15
+            if alpha == 2:
+                return sparsemax(x[None, :])[0]  # @jacProb @sparsemax
+            raise ValueError("alpha must be 1, 1.5 or 2")
+        return torch.func.jacrev(probabilities)(z)  # @entJac @entSlope @entNormalizer @kronecker
+  scratch: |
+    import torch
+
+    def ent_jacobian(z, alpha):  # @entAlpha
+        if alpha == 1:
+            w = (z - z.max()).exp()
+            p = w / w.sum()  # @jacProb @softmax
+        elif alpha == 1.5:
+            p = entmax15(z[None, :])[0]  # @jacProb @entmax15
+        elif alpha == 2:
+            p = sparsemax(z[None, :])[0]  # @jacProb @sparsemax
+        else:
+            raise ValueError("alpha must be 1, 1.5 or 2")
+        s = (p > 0).to(p.dtype) if alpha == 2 else p ** (2 - alpha)  # @entSlope
+        total = s.sum()  # @entNormalizer
+        eye = torch.eye(z.numel(), dtype=z.dtype, device=z.device)  # @kronecker
+        return s[:, None] * (eye - s[None, :] / total)  # @entJac
+  sample: |
+    z = torch.tensor([1., 0.5, -1.])
+    for alpha in (1., 1.5, 2.):
+        print(ent_jacobian(z, alpha))

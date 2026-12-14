@@ -1,0 +1,55 @@
+page:
+  name: ディリクレ分布
+  english: Dirichlet Distribution
+  order: 55
+  root: dirichlet
+  legend: [dirNorm, dirAlpha, dirPoint]
+
+formulas:
+  dirichlet:
+    name: 確率ベクトルに対する密度
+    symbol: 'f(p)'
+    formula: '@self=\frac{1}{@dirNorm}\prod_i @dirPoint{p_i}^{@dirAlpha-1}'
+    text: 各成分が正で和が1のベクトルに密度を与える．2成分なら最初の成分がベータ分布に従う．例では第1成分が大きいほど密度が高くなる．
+    keywords: Dirichlet distribution 確率単体 多変量ベータ分布
+    related: [betaPdf, categorical]
+
+  dirNorm:
+    name: 多変量ベータ関数
+    symbol: 'B(\alpha)'
+    formula: '@self=\frac{\prod_i @gammaFn(@dirAlpha)}{@gammaFn(\sum_i @dirAlpha)}'
+    text: 確率単体上で密度を積分した値が1になるようにする定数である．各成分のガンマ関数の積を，成分の和のガンマ関数で割る．
+    keywords: multivariate beta function
+
+  dirAlpha:
+    name: 成分ごとの集中度
+    symbol: '\alpha_i'
+    formula: '\mathbb E[p_i]=\frac{@self}{\sum_j @dirAlpha{\alpha_j}}'
+    text: 正の値を各成分に1つずつ指定する．全成分の比を保ったまま大きくすると，平均の周りに集中する．
+    keywords: concentration
+
+  dirPoint:
+    name: 確率単体上の点
+    symbol: 'p'
+    formula: '\sum_i p_i=1,\quad p_i>0'
+    text: 例の1行は3クラスへの確率の割り振りである．ここでは全成分が正の点で密度を評価する．
+    keywords: simplex
+    related: [sparsemax]
+
+example:
+  torch: |
+    import torch
+
+    def dirichlet_pdf(p, alpha):  # @dirPoint @dirAlpha
+        dist = torch.distributions.Dirichlet(alpha)  # @dirNorm @gammaFn
+        return dist.log_prob(p).exp()  # @dirichlet
+  scratch: |
+    import torch
+
+    def dirichlet_pdf(p, alpha):  # @dirPoint @dirAlpha
+        log_b = alpha.lgamma().sum(-1) - alpha.sum(-1).lgamma()  # @dirNorm @gammaFn
+        log_prod = ((alpha - 1) * p.log()).sum(-1)
+        return (log_prod - log_b).exp()  # @dirichlet
+  sample: |
+    p = torch.tensor([[0.2, 0.4, 0.4], [0.6, 0.2, 0.2]])
+    print(dirichlet_pdf(p, torch.tensor([3., 1., 1.])))

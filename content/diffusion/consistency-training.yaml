@@ -1,0 +1,65 @@
+page:
+  name: Consistency Training
+  english: Consistency Models
+  order: 76
+  root: consistencyTrain
+  legend: [consistentPred, consistentRef, mse]
+  paper:
+    title: Consistency Models
+    url: https://arxiv.org/abs/2303.01469
+
+formulas:
+  consistencyTrain:
+    name: ノイズ量が違う2つの予測の差
+    symbol: 'L_{\rm CT}'
+    formula: '@self=@mse{\operatorname{MSE}}\big(\allowbreak @consistentPred,\allowbreak \ @consistentRef\big)'
+    text: 同じデータと乱数から隣り合う2つのノイズ水準の入力を作り，復元結果を近づける．例は原論文のConsistency Trainingで，時刻の組を固定し，距離には平均二乗誤差，重みには1を使う．
+    keywords: consistency models 一貫性モデル 自己整合性 CT
+    related: [edm]
+
+  consistentPred:
+    name: 高いノイズ水準での予測
+    symbol: 'f_\theta(x_t,t)'
+    formula: 'x_t=@cleanSample+t@sameNoise'
+    text: ノイズ量の大きい側で学習中のモデルを使う．例は仕組みが見えるように，時刻に応じて入力を縮める関数でモデルを代用する．
+    keywords: online network
+
+  consistentRef:
+    name: 低いノイズ水準での学習目標
+    symbol: 'f_{\bar\theta}(x_s,s)'
+    formula: 'x_s=@cleanSample+s@sameNoise\quad(s<t)'
+    text: 小さい側の出力を固定した目標として扱う．原論文の目標モデルは学習中の重みの指数移動平均で更新する．例では更新後の値を引数で渡す．
+    keywords: stop gradient target model
+    related: [momentumEncoder]
+
+  sameNoise:
+    name: 2入力に共通の標準正規乱数
+    symbol: '\epsilon'
+    formula: '\epsilon_s=\epsilon_t=@diffusionNoise'
+    text: 同じ方向に異なる大きさだけずらすため，2つの入力で同じ乱数を使う．時刻ごとに別々の乱数を引くと，この損失の条件が変わる．
+    keywords: shared noise
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def consistency(x, eps, t, s, w, target):  # @cleanSample @sameNoise
+        pred = (x + t * eps) / (1 + w * t)  # @consistentPred
+        with torch.no_grad():
+            ref = (x + s * eps) / (1 + target * s)  # @consistentRef
+        return F.mse_loss(pred, ref)  # @consistencyTrain @mse
+  scratch: |
+    import torch
+
+    def consistency(x, eps, t, s, w, target):  # @cleanSample @sameNoise
+        noisy = x + t * eps  # @consistentPred
+        less_noisy = x + s * eps  # @consistentRef
+        pred = noisy / (1 + w * t)  # @consistentPred
+        ref = (less_noisy / (1 + target * s)).detach()  # @consistentRef
+        error = (pred - ref) ** 2  # @mse
+        return error.sum() / error.numel()  # @consistencyTrain
+  sample: |
+    x, eps = torch.tensor([1., -1.]), torch.tensor([0.5, 0.2])
+    w, target = torch.tensor(1., requires_grad=True), torch.tensor(0.9)
+    print(consistency(x, eps, 0.6, 0.5, w, target))

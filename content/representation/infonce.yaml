@@ -1,0 +1,60 @@
+page:
+  name: InfoNCE
+  english: Noise Contrastive Estimation for Representations
+  order: 30
+  root: infoNce
+  legend: [positiveExp, candidateSum, positiveIndex, temperature]
+  paper:
+    title: Representation Learning with Contrastive Predictive Coding
+    url: https://arxiv.org/abs/1807.03748
+
+formulas:
+  infoNce:
+    name: 候補から正例を当てる損失
+    symbol: '\ell_i'
+    formula: '@self=-\log\frac{@positiveExp}{@candidateSum}'
+    text: 候補の中に正例を1つ置き，その位置を当てる分類問題にする．例では温度でスコアを調整し，入力ごとの損失を返す．すべての候補が同点なら，損失は候補数の自然対数になる．
+    keywords: InfoNCE loss NCE コントラスティブ 対照予測符号化 CPC
+    related: [crossEntropy, tempered, mutualInfo]
+
+  positiveExp:
+    name: 正例の重み
+    symbol: '\exp(s_{i,@positiveIndex}/@temperature)'
+    formula: 'w_i^+=@self'
+    text: 正例のスコアを温度で割って指数関数に通す．安定に計算するため，実装では指数を取る前の値を交差エントロピーに渡す．
+
+  candidateSum:
+    name: 正例と負例を合わせた重みの和
+    symbol: '\sum_{j\in A_i}\exp(s_{ij}/@temperature)'
+    formula: '\log Z_i=\allowbreak @logSumExp _{j\in A_i}(s_{ij}/@temperature)'
+    text: 正例も含めた全候補を分母に入れる．候補集合の作り方は手法によって異なり，候補から除く位置にはロジットとして負の無限大を置ける．
+    keywords: in-batch negatives
+
+  positiveIndex:
+    name: 正例の列番号
+    symbol: 'j_i^+'
+    text: 候補を並べた行列で，入力iに対応する正例がある列を示す．実装の列番号は0から始まる．
+    keywords: positive index
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def info_nce(scores, positive, temperature):  # @positiveIndex @temperature
+        logits = scores / temperature
+        return F.cross_entropy(
+            logits, positive, reduction="none")  # @infoNce @positiveExp @candidateSum @logSumExp
+  scratch: |
+    import torch
+
+    def info_nce(scores, positive, temperature):  # @positiveIndex @temperature
+        logits = scores / temperature
+        chosen = logits.gather(1, positive[:, None]).squeeze(1)  # @positiveExp
+        peak = logits.amax(-1)
+        total = (logits - peak[:, None]).exp().sum(-1)  # @candidateSum
+        return peak - chosen + total.log()  # @infoNce @logSumExp
+  sample: |
+    scores = torch.tensor([[1., 0., -1.], [0., 0., 0.]])
+    positive = torch.tensor([0, 1])
+    print(info_nce(scores, positive, 0.5))

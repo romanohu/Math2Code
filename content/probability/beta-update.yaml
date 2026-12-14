@@ -1,0 +1,51 @@
+page:
+  name: ベータ分布のベイズ更新
+  english: Beta–Bernoulli Update
+  order: 60
+  root: betaUpdate
+  legend: [successShape, failureShape, successes, trials]
+  paper:
+    label: 基礎論文
+    title: A Tutorial on Thompson Sampling
+    url: https://arxiv.org/abs/1707.02038
+
+formulas:
+  betaUpdate:
+    name: 観測後の成功確率の分布
+    symbol: 'p\mid k,n'
+    formula: '@self\sim\allowbreak @betaPdf{\operatorname{Beta}}(@successShape,@failureShape)'
+    text: 事前分布をBeta(a,b)とし，同じ成功確率でn回試行してk回成功したとする．成功数と失敗数を足しても事後分布は同じベータ分布の族に残る．例の一様事前分布は3勝1敗でBeta(4,2)に変わる．
+    keywords: 共役事前分布 beta binomial 更新 ベイズ推定
+    related: [bayes, binomial]
+
+  successShape:
+    name: 成功回数を加えた形状
+    symbol: '@betaA+@successes'
+    formula: 'a''=@self'
+    text: ベルヌーイ尤度の成功確率の指数に，成功の回数だけ加わる．0と1の観測を足すと成功回数が得られる．
+
+  failureShape:
+    name: 失敗回数を加えた形状
+    symbol: '@betaB+@trials-@successes'
+    formula: 'b''=@self'
+    text: 観測の個数から成功回数を除いたものが失敗回数である．成功ばかりのときはbが変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def beta_update(data, a, b):  # @betaA @betaB
+        k = data.sum(-1)  # @successes
+        n = data.size(-1)  # @trials
+        return a + k, b + (n - k)  # @betaUpdate @successShape @failureShape
+  scratch: |
+    import torch
+
+    def beta_update(data, a, b):  # @betaA @betaB
+        for hit in data.unbind(-1):  # @trials
+            a = a + hit  # @successShape @successes
+            b = b + (1 - hit)  # @failureShape
+        return a, b  # @betaUpdate
+  sample: |
+    data = torch.tensor([1., 0., 1., 1.])
+    print(beta_update(data, 1., 1.))

@@ -1,0 +1,47 @@
+page:
+  name: 正規化割引累積利得
+  english: Normalized Discounted Cumulative Gain
+  order: 110
+  root: ndcg
+  legend: [dcg, idealDcg]
+  paper: '@dcg'
+
+formulas:
+  ndcg:
+    name: 理想の順位に対する達成度
+    symbol: '\mathrm{nDCG}_k'
+    formula: '@self=\frac{@dcg}{@idealDcg}'
+    text: 同じ候補を理想的に並べた場合のDCGで割る．例では2行目が理想順なので1になる．すべての候補の関連度が0で分母も0になるときは0とする．
+    keywords: NDCG normalized DCG 検索評価 検索ランキング
+
+  idealDcg:
+    name: 関連度順で計算したDCG
+    symbol: '\mathrm{IDCG}_k'
+    formula: '@self=\allowbreak @dcg(\operatorname{sort}_{\downarrow}(r))'
+    text: 全候補を関連度が高い順に並べ，その後で上位k件を取る．予測の上位k件だけを並べ直すと，上位に入れ損ねた文書を評価できない．
+    keywords: ideal DCG
+
+example:
+  uses: [dcg]
+  torch: |
+    import torch
+
+    def ndcg(relevance, k):  # @relevance
+        actual = dcg(relevance, k)  # @dcg
+        best = relevance.sort(descending=True).values
+        ideal = dcg(best, k)  # @idealDcg
+        safe = torch.where(ideal > 0, ideal, 1.)
+        return actual / safe  # @ndcg
+  scratch: |
+    import torch
+
+    def ndcg(relevance, k):  # @relevance
+        actual = dcg(relevance, k)  # @dcg
+        ideal = dcg(relevance.topk(k).values, k)  # @idealDcg
+        out = torch.zeros_like(actual)
+        ok = ideal > 0
+        out[ok] = actual[ok] / ideal[ok]  # @ndcg
+        return out
+  sample: |
+    rel = torch.tensor([[1, 3, 0, 2], [3, 2, 1, 0], [0, 0, 0, 0]])
+    print(ndcg(rel, 3))

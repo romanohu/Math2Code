@@ -1,0 +1,50 @@
+page:
+  name: ランダムフォレスト
+  english: Random Forest Classification
+  order: 35
+  root: randomForest
+  legend: [treeVote, treeClass, bagCount]
+  paper:
+    title: Random Forests
+    url: https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf
+
+formulas:
+  randomForest:
+    name: 複数の決定木による多数決
+    symbol: '\hat y'
+    formula: '@self=\arg\max_c\allowbreak \sum_{b=1}^{@bagCount}@treeVote'
+    text: 木ごとに学習データを復元抽出し，分岐ごとに候補の特徴量をランダムに絞る．例は学習済みの木の予測クラスを集計する原論文の多数決で，同票なら小さいクラス番号を選ぶ．
+    keywords: random forest RF ランダム森 予測 集約
+    related: [bagging, treeSplit, giniDrop]
+
+  treeVote:
+    name: 木がクラスcに入れる票
+    symbol: '\mathbf1\{@treeClass=c\}'
+    text: 1本の木につき1票を入れる．クラス確率の平均で決定する方式とは，結果が異なる場合がある．
+    keywords: hard voting ハード投票
+
+  treeClass:
+    name: b本目の木の予測
+    symbol: 'h_b(x)'
+    text: 1つの木の分岐をたどり，たどり着いた葉から予測したクラス番号である．例では行を木，列を入力データとする．
+    keywords: base learner
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def forest(predictions, classes):  # @treeClass @bagCount
+        votes = F.one_hot(predictions, classes).sum(dim=0)  # @treeVote
+        return votes.argmax(-1)  # @randomForest
+  scratch: |
+    import torch
+
+    def forest(predictions, classes):  # @treeClass @bagCount
+        counts = []
+        for c in range(classes):
+            counts.append((predictions == c).sum(0))  # @treeVote
+        return torch.stack(counts).argmax(0)  # @randomForest
+  sample: |
+    trees = torch.tensor([[0, 2], [1, 2], [0, 0]])
+    print(forest(trees, 3))

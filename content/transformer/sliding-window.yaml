@@ -1,0 +1,58 @@
+page:
+  name: Sliding Window Attention
+  english: Causal Sliding Window Attention
+  order: 28
+  root: windowAttn
+  legend: [windowMask, windowSize, scores, attnValue]
+  paper:
+    label: 基礎論文
+    title: Mistral 7B
+    url: https://arxiv.org/abs/2310.06825
+
+formulas:
+  windowAttn:
+    name: 直近の位置だけを見る注意
+    symbol: 'O'
+    formula: '@self=@softmax\big(@scores{S}+@windowMask\big)@attnValue'
+    text: 因果マスクに古い位置も隠す制約を加える．例はバリューを単位行列にしているので，出力から各位置の重みを直接読める．実装は仕組みを示すため，全位置のマスクを作る．
+    keywords: スライディングウィンドウ 局所注意 local attention SWA Mistral
+    related: [causal, kvCache]
+
+  windowMask:
+    name: 窓の外を隠すマスク
+    symbol: 'M_{@windowSize}'
+    formula: 'M_{ij}=\begin{cases}0&0\le i-j<@windowSize\\-\infty&\text{otherwise}\end{cases}'
+    text: クエリの位置iからキーの位置jを引く．差が負なら未来，窓幅以上なら遠すぎる過去なので，その場所の重みを0にする．
+    keywords: local mask causal mask
+    related: [causal]
+
+  windowSize:
+    name: 現在位置を含む窓幅
+    symbol: 'w'
+    formula: '1\le @self'
+    text: 例の窓幅2では各位置が自分と直前の1個だけを参照する．先頭に限っては自分しか参照できない．
+    keywords: window size
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def sliding(q, k, v, width):  # @query @key @attnValue @windowSize
+        i = torch.arange(len(q), device=q.device)
+        dist = i[:, None] - i[None, :]
+        allowed = (dist >= 0) & (dist < width)  # @windowMask
+        return F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)  # @windowAttn @scores @softmax
+  scratch: |
+    import torch
+
+    def sliding(q, k, v, width):  # @query @key @attnValue @windowSize
+        s = q @ k.T / k.size(-1)**0.5  # @scores
+        for i in range(len(q)):
+            for j in range(len(k)):
+                if not 0 <= i - j < width:  # @windowMask
+                    s[i, j] = -torch.inf
+        return s.softmax(-1) @ v  # @windowAttn @softmax
+  sample: |
+    q = torch.tensor([[1., 0.], [0., 1.], [1., 1.], [1., 0.]])
+    print(sliding(q, q, torch.eye(4), 2))

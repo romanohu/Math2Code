@@ -1,0 +1,58 @@
+page:
+  name: ノイズ除去オートエンコーダ
+  english: Denoising Autoencoder
+  order: 10
+  root: denoiseAE
+  legend: [corruptInput, cleanDecode, mse]
+  paper:
+    title: Extracting and Composing Robust Features with Denoising Autoencoders
+    url: https://doi.org/10.1145/1390156.1390294
+
+formulas:
+  denoiseAE:
+    name: 元の入力を復元する損失
+    symbol: 'L_{\rm DAE}'
+    formula: '@self=@mse{\operatorname{MSE}}\big(\allowbreak @cleanDecode,x\big)'
+    text: 入力の一部をランダムに隠し，壊す前の入力を目標にする．例では隠す位置を固定して，隠れた特徴をほかの特徴から推定する様子を示す．
+    keywords: DAE デノイジング 自己教師あり学習 masking noise
+    related: [autoencoder, noisePredLoss]
+
+  corruptInput:
+    name: 一部の特徴を消した入力
+    symbol: '\tilde x'
+    formula: '@self=x\odot m,\quad m_j\in\{0,1\}'
+    text: マスクが0の成分を隠す．例では3番目の成分だけを消す．元の値を目標に使うため，入力を上書きしない．
+    related: [hadamard]
+
+  cleanDecode:
+    name: 元の入力の推定値
+    short: '\hat x'
+    symbol: '@aeDecode{g_\theta}(@aeCode{f_\phi(@corruptInput)})'
+    formula: '\hat x=@self'
+    text: 破損した入力をエンコーダに渡し，その表現をデコーダで復元する．例では残った2つの値を足して3番目の値を予測する．
+
+example:
+  uses: [autoencoder]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def denoise(x, mask, we, wd):
+        noisy = x.masked_fill(~mask, 0.)  # @corruptInput
+        be, bd = x.new_zeros(we.size(0)), x.new_zeros(wd.size(0))
+        out = encode_decode(noisy, we, be, wd, bd)  # @cleanDecode @aeCode @aeDecode
+        return F.mse_loss(out, x)  # @denoiseAE @mse
+  scratch: |
+    import torch
+
+    def denoise(x, mask, we, wd):
+        noisy = x * mask  # @corruptInput
+        be, bd = x.new_zeros(we.size(0)), x.new_zeros(wd.size(0))
+        out = encode_decode(noisy, we, be, wd, bd)  # @cleanDecode @aeCode @aeDecode
+        return (out - x).square().mean()  # @denoiseAE @mse
+  sample: |
+    x = torch.tensor([[1., 2., 3.], [1., 1., 4.]])
+    mask = torch.tensor([True, True, False])
+    we = torch.tensor([[1., 0., 0.], [0., 1., 0.]])
+    wd = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(denoise(x, mask, we, wd))

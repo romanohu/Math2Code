@@ -1,0 +1,46 @@
+page:
+  name: グラフ自己符号化器
+  english: Graph Autoencoder
+  order: 42
+  root: graphDecoder
+  legend: [nodeSimilarity, sigmoid]
+  paper:
+    title: Variational Graph Auto-Encoders
+    url: https://arxiv.org/abs/1611.07308
+
+formulas:
+  graphDecoder:
+    name: 埋め込みから辺を復元する確率
+    symbol: '\widehat A'
+    formula: '@self=@sigmoid\!\left(@nodeSimilarity\right)'
+    text: GCNなどで得た頂点特徴から，各頂点対が辺で結ばれる確率を求める．内積は対称なので，出力も対称になる．例では対角成分も含めて全組を計算する．
+    keywords: graph autoencoder GAE VGAE グラフオートエンコーダ リンク予測
+    related: [adjacency, gcn, autoencoder, bce]
+
+  nodeSimilarity:
+    name: 全頂点対の内積
+    symbol: '@nodeFeatures{Z}\,@nodeFeatures{Z}^{\mathsf T}'
+    formula: '(@self)_{ij}=@dotProduct{z_i^{\mathsf T}z_j}'
+    text: 各行を1つの頂点の埋め込みとする．直交する2頂点の内積は0なので，辺を張る予測確率が0.5になる．
+    keywords: inner product decoder
+    related: [gramMatrix]
+
+example:
+  torch: |
+    import torch
+
+    def graph_decode(z):  # @nodeFeatures
+        scores = z @ z.T  # @nodeSimilarity @dotProduct
+        return torch.sigmoid(scores)  # @graphDecoder @sigmoid
+  scratch: |
+    import torch
+
+    def graph_decode(z):  # @nodeFeatures
+        rows = []
+        for zi in z:
+            scores = torch.stack([(zi * zj).sum() for zj in z])  # @nodeSimilarity @dotProduct
+            rows.append(1 / (1 + (-scores).exp()))  # @sigmoid
+        return torch.stack(rows)  # @graphDecoder
+  sample: |
+    z = torch.tensor([[1., 0.], [0., 1.], [-1., 0.]])
+    print(graph_decode(z))

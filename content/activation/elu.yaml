@@ -1,0 +1,47 @@
+page:
+  name: ELU
+  english: Exponential Linear Unit
+  order: 18
+  root: elu
+  legend: [eluNegative, eluAlpha, actX]
+  paper:
+    title: Fast and Accurate Deep Network Learning by Exponential Linear Units (ELUs)
+    url: https://arxiv.org/abs/1511.07289
+
+formulas:
+  elu:
+    name: 負の領域で飽和する活性化関数
+    symbol: '\operatorname{ELU}'
+    formula: '@self(@actX)=\begin{cases}@actX&x>0\\@eluNegative&x\leq0\end{cases}'
+    text: 正の入力をそのまま出し，負の入力には指数関数を使う．負の値も出力でき，入力をいくら小さくしても出力は−αを下回らない．
+    keywords: 指数線形ユニット
+    related: [leaky]
+
+  eluNegative:
+    name: 負の側の指数関数
+    symbol: '@eluAlpha(e^{@actX}-1)'
+    formula: '\frac{d}{dx}\,[\,@self\,]=@eluAlpha e^x\quad(x<0)'
+    text: 負の領域では入力が小さくなるほど傾きが0に近づく．スクラッチ版では0付近での差を正確に求めるためにexpm1を使う．
+    keywords: expm1
+
+  eluAlpha:
+    name: 負側の飽和値の大きさ
+    symbol: '\alpha'
+    text: 正の係数である．αが1なら，原点で左右の傾きがともに1になる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def elu(x, alpha=1.):  # @actX @eluAlpha
+        return F.elu(x, alpha)  # @elu @eluNegative
+  scratch: |
+    import torch
+
+    def elu(x, alpha=1.):  # @actX @eluAlpha
+        neg = alpha * torch.expm1(x.clamp_max(0))  # @eluNegative
+        return torch.where(x > 0, x, neg)  # @elu
+  sample: |
+    x = torch.tensor([-8., -1., 0., 1.])
+    print(elu(x))

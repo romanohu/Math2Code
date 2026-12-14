@@ -1,0 +1,61 @@
+page:
+  name: Typical Sampling
+  english: Locally Typical Sampling
+  order: 28
+  root: typical
+  legend: [typicalSet, truncated]
+  paper:
+    title: Locally Typical Sampling
+    url: https://arxiv.org/abs/2202.00666
+
+formulas:
+  typical:
+    name: 平均情報量に近い候補の分布
+    symbol: 'p_i^{\rm typ}'
+    formula: '@self=@truncated(@typicalSet)'
+    text: 自己情報量が平均に近い順に候補を残す．例で最初に残るのは，確率0.55の語よりも情報量が平均に近い確率0.25の語である．
+    keywords: 局所典型サンプリング typical_p typical decoding
+    related: [topP]
+
+  typicalSet:
+    name: 情報量の差が小さい順に集めた集合
+    symbol: 'S_{@cutoff}'
+    formula: '@self=\{i_1,\ldots,i_k\},\allowbreak \quad @typicalGap{d_{i_1}}\leq\cdots\leq @typicalGap{d_{i_k}},\allowbreak \quad k=\min\{m:\sum_{j=1}^m @probability{p_{i_j}}\ge@cutoff\}'
+    text: 小さい差から確率を足し，指定した累積確率に初めて達したところで止める．差が同じときは元のID順に取る．
+    keywords: typical set
+
+  typicalGap:
+    name: 平均情報量からの距離
+    symbol: 'd_i'
+    formula: '@self=\lvert @surprise-@entropy\rvert'
+    text: まれすぎる語だけでなく，予測しやすすぎる語も平均から遠くなりうる．確率が0の語の距離は無限大とする．
+    keywords: typicality deviation
+
+example:
+  torch: |
+    import torch
+
+    def typical(p, mass):  # @probability @cutoff
+        h = torch.special.entr(p).sum()  # @entropy
+        d = (-p.log() - h).abs()  # @typicalGap @surprise
+        ids = d.argsort(stable=True)  # @typicalSet
+        remove = p[ids].cumsum(0)[:-1] >= mass
+        weights = p.clone()
+        weights[ids[1:][remove]] = 0.  # @typicalSet
+        return weights / weights.sum()  # @typical @truncated
+  scratch: |
+    import torch
+
+    def typical(p, mass):  # @probability @cutoff
+        info = -p.log()  # @surprise
+        h = sum(x * s for x, s in zip(p, info) if x > 0)  # @entropy
+        order = sorted(range(len(p)), key=lambda i: abs(info[i] - h))  # @typicalGap
+        weights = torch.zeros_like(p)
+        for i in order:
+            weights[i] = p[i]  # @typicalSet
+            if weights.sum() >= mass:
+                break
+        return weights / weights.sum()  # @typical @truncated
+  sample: |
+    p = torch.tensor([0.55, 0.25, 0.15, 0.05])
+    print(typical(p, 0.2))

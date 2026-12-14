@@ -1,0 +1,60 @@
+page:
+  name: 知識蒸留
+  english: Knowledge Distillation
+  order: 65
+  root: distillation
+  legend: [teacherProb, studentProb, temperature, kl]
+  paper:
+    title: Distilling the Knowledge in a Neural Network
+    url: https://arxiv.org/abs/1503.02531
+
+formulas:
+  distillation:
+    name: 教師の分布を生徒に移す損失
+    symbol: 'L_{\rm KD}'
+    formula: '@self=@temperature^2\allowbreak @kl(@teacherProb\parallel @studentProb)'
+    text: 正解クラス以外への確率にも教師の判断が表れる．温度を上げて分布をなだらかにし，小さくなる勾配を温度の二乗で補う．例は正解ラベルの交差エントロピーと混ぜる前の蒸留項だけを扱う．
+    keywords: knowledge distillation KD teacher student soft target 蒸留損失
+    related: [crossEntropy, tempered]
+
+  teacherProb:
+    name: 教師の確率分布
+    symbol: 'p_T'
+    formula: '@self=@stopGradient[@softmax(z_T/@temperature)]'
+    text: 教師モデルのロジットを温度で割って確率にする．ここでは教師を固定するため，教師の予測へは勾配を流さない．
+    keywords: soft targets teacher
+
+  studentProb:
+    name: 生徒の確率分布
+    symbol: 'p_S'
+    formula: '@self=@softmax(z_S/@temperature)'
+    text: 教師と同じ温度で求める．PyTorchのkl_divには生徒の対数確率を第1引数，教師の確率を第2引数に渡す．
+    keywords: student logits
+    related: [logSoftmax]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def distill(student, teacher, t):  # @temperature
+        target = F.softmax(teacher.detach() / t, dim=-1)  # @teacherProb @softmax @stopGradient
+        log_p = F.log_softmax(student / t, dim=-1)  # @studentProb
+        kl = F.kl_div(log_p, target, reduction="batchmean")  # @kl
+        return t**2 * kl  # @distillation
+  scratch: |
+    import torch
+
+    def distill(student, teacher, t):  # @temperature
+        def log_probs(z):
+            scores = z / t
+            return scores - torch.logsumexp(scores, dim=-1, keepdim=True)  # @softmax
+        log_q = log_probs(teacher.detach())  # @teacherProb @stopGradient
+        log_p = log_probs(student)  # @studentProb
+        kl = (log_q.exp() * (log_q - log_p)).sum(-1)  # @kl
+        return t * t * kl.mean()  # @distillation
+  sample: |
+    teacher = torch.tensor([[4., 1., 0.], [0., 3., 2.]])
+    student = torch.tensor([[2., 0., 1.], [1., 2., 0.]])
+    print(distill(student, teacher, 2.))
+    print(distill(teacher, teacher, 2.))

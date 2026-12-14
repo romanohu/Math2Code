@@ -21,40 +21,7 @@ page:
 
 解説は常体で書き，句読点には「，」「．」を使う．
 
-[内積](linear/dot-product.yaml) が短い例である．ページ，式，コードを1つのYAMLにまとめる．例えば `content/activation/relu6.yaml` を作るときは，[ReLU](activation/relu.yaml) の `relu` と `actX` を再利用できる．
-
-```yaml
-page:
-  name: ReLU6
-  english: Capped Rectified Linear Unit
-  order: 11
-  root: relu6
-  legend: [relu, actX]
-
-formulas:
-  relu6:
-    name: 上限付きReLU
-    symbol: '\operatorname{ReLU6}'
-    formula: '@self(@actX)=\min(6,@relu(@actX))'
-    text: ReLUの出力が6を超えたら6に切り詰める．
-
-example:
-  torch: |
-    import torch
-    import torch.nn.functional as F
-
-    def relu6(x):  # @actX
-        return F.relu6(x)  # @relu6 @relu
-  scratch: |
-    import torch
-
-    def relu6(x):  # @actX
-        positive = torch.where(x > 0, x, 0.0)  # @relu
-        return torch.where(positive < 6, positive, 6.0)  # @relu6
-  sample: |
-    x = torch.tensor([-1., 2., 8.])
-    print(relu6(x))
-```
+[内積](linear/dot-product.yaml) が短い例である．ページ，式，コードを1つのYAMLにまとめる．例えば [ReLU6](activation/relu6.yaml) は [ReLU](activation/relu.yaml) の `@relu` と `@actX` を再利用している．
 
 - **ページ**　ファイル名は英小文字で始め，英小文字，数字，ハイフンを使う．`order` の小さい順に並ぶ．前提になる概念を先に置き，難易度が近い手法は発表年を目安にする．`legend` は主式に現れる1〜4項で，先頭の項と主式が同じ実装例を使う場合はその項を，別の実装例を使う場合は主式を最初に表示する．共有部品だけのファイルでは `page` を省略できる．[方策の例](rl/policy.yaml)
 - **数式ID**　全教材で一意の英数字を使い，英字で始める．`self` は予約語である．名前や記号が同じでも意味が異なる場合は区別する．例えばPPOのクリップ幅とLayerNormの安定化項は別の量である．
@@ -72,6 +39,7 @@ example:
 | `@delta{\delta_{t+\ell}}` | 添字など，その場所での表記だけを変更する．説明とコードは `delta` を共有する． |
 | `\allowbreak` | 狭い画面での改行位置を示す．[PPO](rl/ppo.yaml)の式が例である． |
 | `related: [softmax]` | 数式の一部として参照せずに，関連するページの主式IDにリンクする． |
+| `example.uses: [entmax, tsallis]` | [entmax損失](loss/entmax-loss.yaml) のように，指定した数式IDの関数を同じ実装方法で取り込む．インポートは先頭に集め，実行例はこのページのものだけを使う． |
 | `paper: '@attention'` | 同じ論文を使う場合，論文名とURLを定義したページの主式IDを参照する． |
 
 `symbol` の中にも参照を書ける．[GroupNorm](nn/group-norm.yaml) の `@grpScale` のように，分母や根号をまとめて選べる項として定義し，その中で分散や定数を参照する．

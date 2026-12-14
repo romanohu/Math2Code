@@ -1,0 +1,62 @@
+page:
+  name: C51
+  english: Categorical Distributional DQN
+  order: 35
+  root: c51
+  legend: [returnAtom, atomProb, atomStep]
+  paper:
+    title: A Distributional Perspective on Reinforcement Learning
+    url: https://arxiv.org/abs/1707.06887
+
+formulas:
+  c51:
+    name: 収益分布から求める行動価値
+    symbol: 'Q(s,a)'
+    formula: '@self=\sum_{i=0}^{N-1}@returnAtom @atomProb,\allowbreak\qquad @returnAtom=V_{\min}+i@atomStep'
+    text: 1つの行動価値だけを予測する代わりに，収益がどの値になるかを離散分布で予測する．行動選択用のQ値はその期待値である．C51では51点を使い，例では計算を追えるよう5点に絞る．
+    keywords: C51 distributional RL 分布型強化学習 分布的強化学習 categorical DQN
+    related: [expectation, dqn]
+
+  returnAtom:
+    name: 収益の代表値
+    symbol: 'z_i'
+    formula: 'V_{\min}\leq @self\leq V_{\max}'
+    text: 収益を表す固定の目盛りである．例では−2から2までを1刻みで区切り，全行動が同じ目盛りを使う．
+    keywords: atom support
+
+  atomProb:
+    name: 各代表値に割り当てる確率
+    symbol: 'p_i(s,a)'
+    formula: '@self=@softmax(l_{s,a})_i'
+    text: 1つの行動についてN個のロジットを出力し，最後の軸で確率の和を1にする．行動間での正規化とは異なる．
+    related: [categorical]
+
+  atomStep:
+    name: 収益の目盛り間隔
+    symbol: '\Delta z'
+    formula: '@self=\frac{V_{\max}-V_{\min}}{N-1}'
+    text: N個の代表値の間にはN−1個の区間がある．例は2点以上で，上限が下限より大きい場合を扱う．
+
+example:
+  torch: |
+    import torch
+
+    def c51(logits, low, high):
+        n = logits.size(-1)
+        z = torch.linspace(low, high, n, device=logits.device,
+                           dtype=logits.dtype)  # @returnAtom @atomStep
+        p = torch.softmax(logits, dim=-1)  # @atomProb @softmax
+        return p @ z  # @c51
+  scratch: |
+    import torch
+
+    def c51(logits, low, high):
+        n = logits.size(-1)
+        step = (high - low) / (n - 1)  # @atomStep
+        z = low + step * torch.arange(n, device=logits.device, dtype=logits.dtype)  # @returnAtom
+        w = (logits - logits.amax(-1, keepdim=True)).exp()
+        p = w / w.sum(-1, keepdim=True)  # @atomProb @softmax
+        return (p * z).sum(-1)  # @c51
+  sample: |
+    logits = torch.tensor([[0., 0., 0., 0., 0.], [0., 0., 0., 1., 2.]])
+    print(c51(logits, -2., 2.))

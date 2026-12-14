@@ -1,0 +1,36 @@
+page:
+  name: 深さ方向分離畳み込み
+  english: Depthwise Separable Convolution
+  order: 22
+  root: depthSeparable
+  legend: [depthwise, pointwise, mixKernel]
+  paper: '@depthwise'
+
+formulas:
+  depthSeparable:
+    name: チャネル混合と空間処理の分離
+    symbol: 'Y_{oij}'
+    formula: '@pointwise=\sum_c @mixKernel\,@depthwise'
+    text: Depthwise畳み込みで各チャネルの空間的な特徴を取り出し，1×1畳み込みで混ぜる．例は2入力，2出力，2×2のカーネルで，通常の畳み込みの重み16個に対して8個と4個を使う．
+    keywords: depthwise separable conv MobileNet 分離可能畳み込み
+    related: [conv]
+
+example:
+  uses: [depthwise, pointwise]
+  torch: |
+    import torch
+
+    def separable(x, kernel, w):  # @mixKernel
+        spatial = depthwise(x, kernel)  # @depthwise
+        return pointwise(spatial, w)  # @depthSeparable @pointwise
+  scratch: |
+    import torch
+
+    def separable(x, kernel, w):  # @mixKernel
+        spatial = depthwise(x, kernel)  # @depthwise
+        return pointwise(spatial, w)  # @depthSeparable @pointwise
+  sample: |
+    x = torch.arange(18.).reshape(2, 3, 3)
+    k = torch.tensor([[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]])
+    w = torch.tensor([[1., 1.], [1., -1.]])
+    print(separable(x, k, w))

@@ -1,0 +1,48 @@
+page:
+  name: Tsallisエントロピー
+  english: Tsallis Entropy
+  order: 15
+  root: tsallis
+  legend: [entAlpha, probPower, probability]
+  paper:
+    label: 基礎論文
+    title: Possible Generalization of Boltzmann-Gibbs Statistics
+    url: https://doi.org/10.1007/BF01016429
+
+formulas:
+  tsallis:
+    name: entmaxで使う一般化エントロピー
+    symbol: 'H_\alpha(p)'
+    formula: '@self=\frac{1-\sum_i @probPower}{@entAlpha(@entAlpha-1)}\allowbreak\quad(@entAlpha>1)'
+    text: entmaxの論文に合わせて，元の定義をαで割った規約を使う．αが1の極限はシャノンエントロピー，2ではジニ不純度の半分になる．1つのクラスに確率が集中すると0になる．
+    keywords: Tsallis entropy ツァリス 非加法的エントロピー
+    related: [entropy, entmax]
+
+  probPower:
+    name: 確率のべき乗
+    symbol: '@probability^{@entAlpha}'
+    formula: '\sum_i @self\leq1\quad(\alpha\ge1)'
+    text: 0と1の間の値を1より大きい指数でべき乗すると，元の値より小さくなる．確率が分散するほど，その合計と1との差が大きくなる．
+
+example:
+  torch: |
+    import torch
+
+    def tsallis(p, alpha):  # @probability @entAlpha
+        if alpha == 1:
+            return torch.special.entr(p).sum(-1)  # @tsallis
+        power = p.pow(alpha)  # @probPower
+        return (1 - power.sum(-1)) / (alpha * (alpha - 1))  # @tsallis
+  scratch: |
+    import torch
+
+    def tsallis(p, alpha):  # @probability @entAlpha
+        if alpha == 1:
+            safe = torch.where(p > 0, p, 1.)
+            return -(p * safe.log()).sum(-1)  # @tsallis
+        terms = p - p ** alpha  # @probPower
+        return terms.sum(-1) / (alpha * (alpha - 1))  # @tsallis
+  sample: |
+    p = torch.tensor([[1., 0.], [0.5, 0.5]])
+    for alpha in (1., 1.5, 2.):
+        print(tsallis(p, alpha))

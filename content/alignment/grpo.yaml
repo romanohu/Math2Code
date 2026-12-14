@@ -34,7 +34,7 @@ formulas:
     name: 報酬の標準偏差
     symbol: 's_r'
     formula: '@self=@sqrt{\sqrt{\frac1G\sum_{j=1}^G(@groupReward{r_j}-@groupMean)^2}}'
-    text: 例ではGで割る標準偏差を用う．全回答が同じ報酬なら分母を1に置き換え，優劣がないグループの結果をすべて0にする．
+    text: 例ではGで割る標準偏差を使う．全回答が同じ報酬なら分母を1に置き換え，優劣がないグループの結果をすべて0にする．
     keywords: correction population std
     related: [stdDev]
 

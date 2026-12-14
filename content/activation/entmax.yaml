@@ -1,0 +1,85 @@
+page:
+  name: α-entmax
+  english: Alpha Entmax
+  order: 46
+  root: entmax
+  legend: [entAlpha, entCut, entPower, positivePart]
+  paper:
+    title: Sparse Sequence-to-Sequence Models
+    url: https://arxiv.org/abs/1905.05702
+
+formulas:
+  entmax:
+    name: αで疎性を調整する確率変換
+    symbol: '\operatorname{entmax}_{@entAlpha}'
+    formula: '@self(z)_i=\allowbreak @positivePart{[(@entAlpha-1)@logit-@entCut]_+}^{@entPower}\allowbreak \quad(@entAlpha>1)'
+    text: しきい値以下の成分を0にし，正の部分をべき乗する．αが1なら極限のSoftmax，2ならSparsemaxになる．例の1行目で確率が正になる成分は，αが1，1.5，2の順に3個，2個，1個である．
+    keywords: entmax エントマックス αentmax alpha-entmax entmax_bisect 二分法
+    related: [softmax, sparsemax]
+
+  entAlpha:
+    name: エントロピーの次数
+    symbol: '\alpha'
+    formula: '1\leq @self\leq 2'
+    text: 例ではこの範囲で変える．αが1より大きいと，有限のロジットでも確率が厳密に0になりうる．αが1のときは式に直接代入せず，極限を使う．
+    keywords: alpha 疎性 sparsity
+    related: [tsallis, entAlphaGrad, entBackward]
+
+  entCut:
+    name: べき乗後の和を1にするしきい値
+    symbol: '\tau_\alpha'
+    formula: '\sum_j @positivePart{[(@entAlpha-1)@logit{z_j}-@self]_+}^{@entPower}=1'
+    text: しきい値を上げるほど総和は小さくなる．最大ロジットを引いた後は−1と0の間に解がある．総和が1を超えたら下限を上げ，それ以外は上限を下げる．例は順伝播用の二分法である．勾配を求める方法は「entmaxの逆伝播」で扱う．
+    keywords: bisection threshold 閾値
+    related: [entmax15, entJac, entBackward]
+
+  entPower:
+    name: 正の部分に掛ける指数
+    symbol: '\frac{1}{@entAlpha-1}'
+    formula: 'r=@self\quad(\alpha>1)'
+    text: αが1.5なら2乗し，2ならそのまま使う．αが1に近づくと指数が大きくなるため，例では倍精度の値を使う．
+    keywords: power
+
+example:
+  torch: |
+    import torch
+
+    def entmax(z, alpha):  # @logit @entAlpha
+        if alpha == 1:
+            return torch.softmax(z, dim=-1)  # @entmax
+        x = (alpha - 1) * (z - z.amax(-1, keepdim=True))
+        power = 1 / (alpha - 1)  # @entPower
+        hi = torch.zeros_like(x[..., :1])
+        lo = hi - 1
+        for _ in range(60):
+            tau = (lo + hi) / 2  # @entCut
+            p = torch.relu(x - tau).pow(power)  # @positivePart
+            large = p.sum(-1, keepdim=True) > 1  # @entCut
+            lo = torch.where(large, tau, lo)
+            hi = torch.where(large, hi, tau)
+        return torch.relu(x - hi).pow(power)  # @entmax
+  scratch: |
+    import torch
+
+    def entmax_row(row, alpha):  # @logit @entAlpha
+        x = row - row.max()
+        if alpha == 1:
+            return x.exp() / x.exp().sum()  # @entmax
+        x = x * (alpha - 1)
+        r = 1 / (alpha - 1)  # @entPower
+        lo, hi = -1., 0.
+        for _ in range(60):
+            tau = (lo + hi) / 2  # @entCut
+            mass = (x - tau).clamp_min(0).pow(r).sum()  # @positivePart
+            if mass > 1:  # @entCut
+                lo = tau
+            else:
+                hi = tau
+        return (x - hi).clamp_min(0).pow(r)  # @entmax
+
+    def entmax(z, alpha):
+        return torch.stack([entmax_row(row, alpha) for row in z])
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
+    for alpha in (1., 1.5, 2.):
+        print(entmax(z, alpha))

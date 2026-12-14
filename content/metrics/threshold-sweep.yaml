@@ -1,0 +1,55 @@
+page:
+  name: しきい値の走査
+  english: Threshold Sweep
+  order: 50
+  root: thresholdCounts
+  legend: [thresholdSet, tp, fp, binaryProb]
+  paper:
+    label: 基礎論文
+    title: An Introduction to ROC Analysis
+    url: https://doi.org/10.1016/j.patrec.2005.10.010
+
+formulas:
+  thresholdCounts:
+    name: しきい値ごとの真陽性と偽陽性
+    symbol: 'C(t)'
+    formula: '@self=(@tp{\mathrm{TP}(t)},@fp{\mathrm{FP}(t)}),\allowbreak \quad t\in @thresholdSet'
+    text: しきい値を高い値から下げ，予測が負例から正例に変わるたびに件数を更新する．同じスコアの点は同時に変わるので，そのグループの末尾だけを残す．計算例では0.7の点が2件ある．
+    keywords: 閾値 cumulative ROC PR curve
+    related: [confusion, binaryDecision]
+
+  thresholdSet:
+    name: 判定が変わるしきい値
+    symbol: '\{\infty\}\cup\{@binaryProb{p_i}\}_{i=1}^N'
+    formula: 'T=@self'
+    text: 最初に全点を負例とするため，正の無限大を先頭に置く．以降は予測確率から重複を除いて降順に並べる．例では∞，0.9，0.7，0.1の4通りになる．
+    keywords: thresholds
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def counts(y, p):  # @binaryLabel @binaryProb
+        scores, order = p.sort(descending=True)
+        labels = y[order].long()
+        values, sizes = torch.unique_consecutive(scores, return_counts=True)  # @thresholdSet
+        end = sizes.cumsum(0)  # @binaryDecision
+        tp = labels.cumsum(0)[end - 1]  # @tp
+        fp = end - tp  # @fp
+        cuts = torch.cat([p.new_tensor([torch.inf]), values])  # @thresholdSet
+        return cuts, F.pad(tp, (1, 0)), F.pad(fp, (1, 0))  # @thresholdCounts
+  scratch: |
+    import torch
+
+    def counts(y, p):  # @binaryLabel @binaryProb
+        levels = p.unique().sort(descending=True).values
+        cuts = torch.cat([p.new_tensor([torch.inf]), levels])  # @thresholdSet
+        selected = p[None, :] >= cuts[:, None]  # @binaryDecision
+        tp = (selected & (y == 1)).sum(1)  # @tp
+        fp = (selected & (y == 0)).sum(1)  # @fp
+        return cuts, tp, fp  # @thresholdCounts
+  sample: |
+    y = torch.tensor([1, 0, 1, 0])
+    p = torch.tensor([0.9, 0.7, 0.7, 0.1])
+    print(counts(y, p))

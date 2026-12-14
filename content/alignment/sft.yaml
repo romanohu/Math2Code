@@ -1,0 +1,43 @@
+page:
+  name: 教師ありファインチューニング
+  english: Supervised Fine-Tuning
+  order: 7
+  root: sft
+  legend: [responseLog, responseLength]
+  paper: '@rewardModel'
+
+formulas:
+  sft:
+    name: 応答に限定した負の対数尤度
+    symbol: 'L_{\rm SFT}'
+    formula: '@self=-\frac{@responseLog}{@responseLength}'
+    text: 正解の応答を教師として，その各トークンを予測するように学習する．ここでは1件の応答に含まれるトークン数で割る．プロンプトとパディングの位置では損失を計算しない．
+    keywords: SFT instruction tuning 指示チューニング
+    related: [causalLM, behaviorCloning]
+
+  responseLength:
+    name: 応答トークンの個数
+    symbol: 'n_y'
+    formula: '@self=\sum_{t=1}^T @responseMask'
+    text: マスクで応答だと指定した位置だけを数える．例では先頭のプロンプトを除いた2トークンである．応答が空のデータは学習対象から除く．
+    keywords: response length
+
+example:
+  uses: [responseLog]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def sft(logits, ids, mask):  # @responseMask
+        return F.cross_entropy(logits[mask], ids[mask])  # @sft @responseLog @responseLength
+  scratch: |
+    import torch
+
+    def sft(logits, ids, mask):  # @responseMask
+        total = response_logp(logits, ids, mask)  # @responseLog
+        return -total / mask.sum()  # @sft @responseLength
+  sample: |
+    z = torch.tensor([[0., 1.], [2., 0.], [1., 1.]])
+    ids = torch.tensor([1, 0, 1])
+    mask = torch.tensor([False, True, True])
+    print(sft(z, ids, mask))

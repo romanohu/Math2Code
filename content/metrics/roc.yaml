@@ -1,0 +1,48 @@
+page:
+  name: ROC曲線
+  english: Receiver Operating Characteristic
+  order: 55
+  root: roc
+  legend: [falseRate, recall, thresholdSet]
+  paper: '@thresholdCounts'
+
+formulas:
+  roc:
+    name: 偽陽性率と真陽性率の組
+    symbol: '\mathrm{ROC}'
+    formula: '@self=\{(@falseRate(t),@recall{\mathrm{TPR}}(t))\allowbreak :t\in @thresholdSet{T}\}'
+    text: しきい値を下げながら，横軸に偽陽性率，縦軸に真陽性率を取る．真陽性率は再現率と同じである．正例と負例がどちらもある場合を扱う．
+    keywords: 受信者動作特性曲線 ROC curve
+    related: [thresholdCounts]
+
+  falseRate:
+    name: 偽陽性率
+    symbol: '\mathrm{FPR}'
+    formula: '@self=\frac{@fp}{@fp+@tn}'
+    text: 実際の負例のうち，正例だと判定した割合である．例ではしきい値0.7で負例2件中1件を拾うので0.5になる．
+    keywords: false positive rate 誤検出率 1-特異度
+
+example:
+  uses: [thresholdCounts]
+  torch: |
+    import torch
+
+    def roc(y, p):  # @binaryLabel @binaryProb
+        _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
+        fpr = fp / fp[-1]  # @falseRate @tn
+        tpr = tp / tp[-1]  # @recall
+        return torch.stack([fpr, tpr], dim=1)  # @roc
+  scratch: |
+    import torch
+
+    def roc(y, p):  # @binaryLabel @binaryProb
+        _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
+        tn = (y == 0).sum() - fp  # @tn
+        fn = (y == 1).sum() - tp
+        fpr = fp / (fp + tn)  # @falseRate
+        tpr = tp / (tp + fn)  # @recall
+        return torch.stack([fpr, tpr], dim=1)  # @roc
+  sample: |
+    y = torch.tensor([1, 0, 1, 0])
+    p = torch.tensor([0.9, 0.7, 0.7, 0.1])
+    print(roc(y, p))

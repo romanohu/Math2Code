@@ -1,0 +1,55 @@
+page:
+  name: IoU
+  english: Intersection over Union
+  order: 90
+  root: iou
+  legend: [intersection, unionSize]
+  paper:
+    label: 基礎論文
+    title: Étude comparative de la distribution florale dans une portion des Alpes et du Jura
+    url: https://www.e-periodica.ch/view/bsv-002/1901/37/790
+
+formulas:
+  iou:
+    name: 領域の重なりの割合
+    symbol: '\mathrm{IoU}'
+    formula: '@self=\frac{@intersection}{@unionSize}'
+    text: 予測の前景Aと正解の前景Bを集合とみなす．例ではどちらかが前景の3画素のうち，両方で前景なのは1画素なので1/3になる．両方が空なら一致とみなして1を返す．
+    keywords: Jaccard index ジャッカード係数 重なり セグメンテーション
+    related: [confusion]
+
+  intersection:
+    name: 共通部分の画素数
+    symbol: '\lvert A\cap B\rvert'
+    formula: '@self=@tp'
+    text: 同じ位置が予測でも正解でも前景なら数える．二値分類で前景を正例としたときの真陽性数である．
+    keywords: 共通集合 intersection AND
+
+  unionSize:
+    name: 和集合の画素数
+    symbol: '\lvert A\cup B\rvert'
+    formula: '@self=@tp+@fp+@fn'
+    text: 予測か正解の少なくとも一方で前景になる位置を数える．背景どうしの一致は含めない．
+    keywords: 和集合 union OR
+
+example:
+  torch: |
+    import torch
+
+    def iou(pred, target):
+        common = torch.logical_and(pred, target).sum()  # @intersection @tp
+        union = torch.logical_or(pred, target).sum()  # @unionSize @fp @fn
+        return torch.where(union > 0, common / union.clamp_min(1), 1.)  # @iou
+  scratch: |
+    import torch
+
+    def iou(pred, target):
+        tp = (pred & target).sum()  # @intersection @tp
+        fp = (pred & ~target).sum()  # @fp
+        fn = (~pred & target).sum()  # @fn
+        union = tp + fp + fn  # @unionSize
+        return tp / union if union > 0 else tp.float() + 1  # @iou
+  sample: |
+    pred = torch.tensor([[True, True], [False, False]])
+    target = torch.tensor([[True, False], [True, False]])
+    print(iou(pred, target))

@@ -1,0 +1,58 @@
+page:
+  name: 分位点損失
+  english: Pinball Loss
+  order: 40
+  root: pinball
+  legend: [asymWeight, signedError, asymLevel]
+  paper:
+    title: Regression Quantiles
+    url: https://people.eecs.berkeley.edu/~jordan/sail/readings/koenker-bassett.pdf
+
+formulas:
+  pinball:
+    name: 分位点の非対称な絶対誤差
+    symbol: '\rho_\tau(u)'
+    formula: '@self=@asymWeight\,\lvert @signedError\rvert'
+    text: 予測が正解より低い場合と高い場合で，誤差に異なる重みを掛ける．τが0.5なら絶対誤差の半分となり，期待損失を最小にする予測は中央値になる．
+    keywords: quantile regression ピンボール損失 分位点回帰 check loss
+    related: [mae]
+
+  signedError:
+    name: 正解から予測を引いた残差
+    symbol: 'u'
+    formula: '@self=@truth-@pred'
+    text: 分位点回帰では正解から予測を引く向きで表す．予測が正解に届かなければ正の値になる．
+    keywords: residual
+
+  asymWeight:
+    name: 残差の向きで変わる重み
+    symbol: '\lvert @asymLevel-\mathbf1\{@signedError<0\}\rvert'
+    formula: '@self=\begin{cases}\tau&u\geq0\\1-\tau&u<0\end{cases}'
+    text: τが0.9なら，同じ幅だけ外したときに過小予測を過大予測の9倍重く扱う．
+    keywords: asymmetric weight
+
+  asymLevel:
+    name: 過小予測に掛ける重み
+    symbol: '\tau'
+    formula: '0<@self<1'
+    text: 大きな値ほど正の残差を強く罰し，予測を分布の上側へ動かす．分位点損失では目標とする分位点を表す．
+    keywords: quantile level
+
+example:
+  torch: |
+    import torch
+
+    def pinball(pred, target, tau):  # @truth @pred @asymLevel
+        u = target - pred  # @signedError
+        return torch.maximum(tau * u, (tau - 1) * u)  # @pinball @asymWeight
+  scratch: |
+    import torch
+
+    def pinball(pred, target, tau):  # @truth @pred @asymLevel
+        u = target - pred  # @signedError
+        weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
+        return weight * u.abs()  # @pinball
+  sample: |
+    pred = torch.tensor([0., 1., 2.])
+    target = torch.ones(3)
+    print(pinball(pred, target, 0.9))

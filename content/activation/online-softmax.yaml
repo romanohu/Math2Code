@@ -1,0 +1,74 @@
+page:
+  name: Online Softmax
+  english: Online Softmax Normalizer
+  order: 42
+  root: onlineSum
+  legend: [rescaleOld, chunkMass, runningMax]
+  paper:
+    title: Online normalizer calculation for softmax
+    url: https://arxiv.org/abs/1805.02867
+
+formulas:
+  onlineSum:
+    name: Softmaxの分母の逐次更新
+    symbol: '\ell_t'
+    formula: '@self=@rescaleOld\,\ell_{t-1}+@chunkMass'
+    text: 入力を区切り，それまでの最大値と指数和だけを持ち越す．新しい最大値に合わせて前の和を換算すれば，読み終えた区間を計算し直す必要がない．例は各区間の末尾での分母を順番に返す．
+    keywords: オンラインソフトマックス 逐次計算 ブロック 正規化定数
+    related: [softmax, logSumExp]
+
+  rescaleOld:
+    name: 前の区間までの和に掛ける係数
+    symbol: 'r_t'
+    formula: '@self=\exp(@runningMax{m_{t-1}}-@runningMax)'
+    text: 最大値が変わらなければ1である．最大値が1増えれば，前の各項はすべて元の値の1/e倍になる．初期値は最大値が負の無限大，和が0である．
+    keywords: rescale correction
+
+  chunkMass:
+    name: 今回の区間の指数和
+    short: '\ell(B_t)'
+    symbol: '\sum_{j\in B_t}e^{@logit{z_j}-@runningMax}'
+    formula: '\ell(B_t)=@self'
+    text: 今回読み込んだ添字の集合をBとする．引く値には，今回の区間とそれ以前の両方を含めた最大値を使う．
+    keywords: block sum
+
+  runningMax:
+    name: ここまでの最大値
+    symbol: 'm_t'
+    formula: '@self=\max\!\left(m_{t-1},\max_{j\in B_t}@logit{z_j}\right)'
+    text: 前の最大値と，今回の区間の最大値を比較する．例では2個ずつ読むと最大値が1000から1001に変わる．
+    keywords: running max cummax
+
+example:
+  torch: |
+    import torch
+
+    def normalizers(z, size):  # @logit
+        blocks = z.split(size)
+        maxima = torch.stack([b.max() for b in blocks]).cummax(0).values  # @runningMax
+        mass = [(b - m).exp().sum() for b, m in zip(blocks, maxima)]  # @chunkMass
+        total = mass[0]
+        out = [total]
+        for t in range(1, len(blocks)):
+            r = torch.exp(maxima[t-1] - maxima[t])  # @rescaleOld
+            total = r * total + mass[t]  # @onlineSum
+            out.append(total)
+        return torch.stack(out)
+  scratch: |
+    import torch
+
+    def normalizers(z, size):  # @logit
+        m = z.new_tensor(-torch.inf)
+        total = 0.
+        out = []
+        for b in z.split(size):
+            new_m = max(m, b.max())  # @runningMax
+            r = (m - new_m).exp()  # @rescaleOld
+            mass = sum((x - new_m).exp() for x in b)  # @chunkMass
+            total = r * total + mass  # @onlineSum
+            m = new_m
+            out.append(total)
+        return torch.stack(out)
+  sample: |
+    z = torch.tensor([1000., 999., 1001., 999., 998.])
+    print(normalizers(z, 2))

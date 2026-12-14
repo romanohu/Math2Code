@@ -1,0 +1,41 @@
+page:
+  name: 分位点Huber損失
+  english: Quantile Huber Loss
+  order: 42
+  root: quantileHuber
+  legend: [asymWeight, huber, signedError]
+  paper:
+    title: Distributional Reinforcement Learning with Quantile Regression
+    url: https://arxiv.org/abs/1710.10044
+
+formulas:
+  quantileHuber:
+    name: 非対称に重み付けしたHuber損失
+    symbol: '\rho_\tau^\kappa(u)'
+    formula: '@self=\allowbreak @asymWeight\,@huber{\ell_{@huberDelta{\kappa}}}(@signedError)'
+    text: QR-DQNの定義に合わせ，残差の向きで重みを変え，0の近くを二乗損失にする．例では境界κを1に設定する．原論文の式ではHuber損失をκで割らない．
+    keywords: quantile Huber loss QRDQN 分位点回帰
+    related: [pinball]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def quantile_huber(u, tau, kappa=1.):  # @signedError @asymLevel @huberDelta
+        loss = F.huber_loss(u, torch.zeros_like(u),
+                            reduction="none", delta=kappa)  # @huber
+        weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
+        return weight * loss  # @quantileHuber
+  scratch: |
+    import torch
+
+    def quantile_huber(u, tau, kappa=1.):  # @signedError @asymLevel @huberDelta
+        size = u.abs()
+        loss = torch.where(size <= kappa, 0.5 * size**2,
+                           kappa * (size - 0.5 * kappa))  # @huber
+        weight = torch.where(u >= 0, tau, 1 - tau)  # @asymWeight
+        return weight * loss  # @quantileHuber
+  sample: |
+    u = torch.tensor([-2., -0.5, 0., 0.5, 2.])
+    print(quantile_huber(u, 0.75))

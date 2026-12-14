@@ -1,0 +1,59 @@
+page:
+  name: Min-p
+  english: Min-p Sampling
+  order: 26
+  root: minP
+  legend: [minSet, minRatio, truncated]
+  paper:
+    title: "Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs"
+    url: https://arxiv.org/abs/2407.01082
+
+formulas:
+  minP:
+    name: 最大確率を基準に絞った分布
+    symbol: 'p_i^{\rm min}'
+    formula: '@minSet=\{i:@probability\ge @minRatio\,@peakProb\},\allowbreak \quad @self=@truncated(@minSet)'
+    text: 最大の確率に一定の割合を掛け，それ以上の候補を残す．例では最大値が0.5，割合が0.4なので，0.2以上の2個だけが残る．
+    keywords: min p min_p minp サンプリング
+    related: [topP, tempered]
+
+  minSet:
+    name: 相対的なしきい値を満たす候補
+    symbol: 'S'
+    text: 最大確率の候補は必ず残る．同点の候補は同じように扱うので，しきい値の位置で片方だけが落ちることはない．
+
+  minRatio:
+    name: 最大確率に対する下限の割合
+    symbol: '\eta'
+    formula: '0\leq @self\leq1'
+    text: 0なら全候補を残す．1なら最高確率の候補だけが残る．
+    keywords: p_min
+
+  peakProb:
+    name: 現在の分布で最大の確率
+    symbol: 'p_{\max}'
+    formula: '@self=\max_j @probability{p_j}'
+    text: 分布が平らで最大確率が小さければ，同じ割合を指定してもしきい値は低くなる．
+    keywords: maximum probability
+
+example:
+  torch: |
+    import torch
+
+    def min_p(p, ratio):  # @probability @minRatio
+        cutoff = ratio * p.max()  # @peakProb
+        weights = p.masked_fill(p < cutoff, 0.)  # @minSet
+        return weights / weights.sum()  # @minP @truncated
+  scratch: |
+    import torch
+
+    def min_p(p, ratio):  # @probability @minRatio
+        cutoff = ratio * max(p)  # @peakProb
+        weights = torch.zeros_like(p)
+        for i, value in enumerate(p):
+            if value >= cutoff:  # @minSet
+                weights[i] = value
+        return weights / sum(weights)  # @minP @truncated
+  sample: |
+    p = torch.tensor([0.1, 0.25, 0.5, 0.15])
+    print(min_p(p, 0.4))

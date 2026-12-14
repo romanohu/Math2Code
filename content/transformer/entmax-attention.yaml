@@ -1,0 +1,52 @@
+page:
+  name: entmax Attention
+  english: Adaptively Sparse Attention
+  order: 36
+  root: entAttention
+  legend: [entWeights, scores, entAlpha, attnValue]
+  paper:
+    title: Adaptively Sparse Transformers
+    url: https://arxiv.org/abs/1909.00015
+
+formulas:
+  entAttention:
+    name: 疎な注意の出力
+    symbol: 'O'
+    formula: '@self=@entWeights\,@attnValue'
+    text: 注意スコアの各行にentmaxを適用し，確率が正の位置のバリューだけを混ぜる．例では同じクエリとキーに対してαを変える．元の論文ではヘッドごとにαも学習する．
+    keywords: sparse attention sparsemax attention スパースアテンション 疎な注意機構
+    related: [attention, multiHead]
+
+  entWeights:
+    name: 参照先を絞る重み
+    symbol: '@entmax\!\left(@scores\right)'
+    formula: 'A_{ij}=@entmax(S_{i,:})_j'
+    text: どの位置を残すかは，各行でスコアの差によって決まる．αが2の行はSparsemaxに一致する．ここでは密な行列積を使うので，重みが0になっても計算量は減らない．
+    keywords: sparse attention weights
+    related: [entmax15, sparsemax, entBackward]
+
+example:
+  uses: [entmax]
+  torch: |
+    import torch
+
+    def sparse_attention(q, k, v, alpha):  # @query @key @attnValue @entAlpha
+        scale = k.size(-1) ** 0.5  # @scale @dimension
+        scores = q @ k.T / scale  # @dot @scores
+        weights = entmax(scores, alpha)  # @entWeights @entmax
+        return weights @ v  # @entAttention
+  scratch: |
+    import torch
+
+    def sparse_attention(q, k, v, alpha):  # @query @key @attnValue @entAlpha
+        scale = k.shape[-1] ** 0.5  # @scale @dimension
+        dot = (q[:, None, :] * k[None, :, :]).sum(-1)  # @dot
+        scores = dot / scale  # @scores
+        weights = entmax(scores, alpha)  # @entWeights @entmax
+        return (weights[:, :, None] * v).sum(1)  # @entAttention
+  sample: |
+    q = torch.tensor([[1.], [0.]], dtype=torch.float64)
+    k = torch.tensor([[1.], [0.], [-1.]], dtype=q.dtype)
+    v = torch.eye(3, dtype=q.dtype)
+    for alpha in (1., 1.5, 2.):
+        print(sparse_attention(q, k, v, alpha))

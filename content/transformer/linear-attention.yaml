@@ -1,0 +1,66 @@
+page:
+  name: Linear Attention
+  english: Kernelized Linear Attention
+  order: 72
+  root: linearAttn
+  legend: [featurePhi, keyValueSum, keyFeatureSum, query]
+  paper:
+    title: "Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention"
+    url: https://arxiv.org/abs/2006.16236
+
+formulas:
+  linearAttn:
+    name: 内積を計算する順序を変えた注意
+    symbol: 'o_i'
+    formula: '@self=\frac{@featurePhi(@query{q_i})^{\mathsf T}@keyValueSum}{@featurePhi(@query{q_i})^{\mathsf T}@keyFeatureSum}'
+    text: 正の特徴同士の内積で注意の重みを作る．先に全キーとバリューを集約すれば，系列長の2乗の要素を持つ行列が不要になる．スクラッチ版で同じ重みを明示的に作り，出力を比べる．
+    keywords: カーネル 線形注意 linear transformer
+    related: [attention, flashAttention]
+
+  featurePhi:
+    name: 非負の特徴への写像
+    symbol: '\phi'
+    formula: '@self(x)=@elu(x)+1'
+    text: ELUの係数を1にすると，負の領域では指数関数，正の領域では入力に1を足した値になる．この写像で定めた類似度は通常のSoftmax注意とは異なる．
+    keywords: feature map
+
+  keyValueSum:
+    name: 特徴とバリューの外積の和
+    symbol: 'S'
+    formula: '@self=\sum_j @featurePhi(@key{k_j})\,@attnValue{v_j}^{\mathsf T}'
+    text: 各位置のキーの特徴とバリューを外積にし，全位置で足す．クエリごとの計算を始める前に，この行列を1回だけ作る．
+    keywords: KV aggregation
+    related: [outerProduct]
+
+  keyFeatureSum:
+    name: キーの特徴の合計
+    symbol: 'z'
+    formula: '@self=\sum_j @featurePhi(@key{k_j})'
+    text: 各クエリの特徴と内積を取ると，そのクエリから全キーへの類似度の総和になる．これで分子を割ると重みの和が1にそろう．
+    keywords: normalizer
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def linear_attention(q, k, v):  # @query @key @attnValue
+        qf, kf = F.elu(q) + 1, F.elu(k) + 1  # @featurePhi @elu
+        s = kf.T @ v  # @keyValueSum
+        z = kf.sum(0)  # @keyFeatureSum
+        return (qf @ s) / (qf @ z[:, None])  # @linearAttn
+  scratch: |
+    import torch
+
+    def linear_attention(q, k, v):  # @query @key @attnValue
+        def phi(x):
+            return torch.where(x > 0, x + 1, x.clamp_max(0).exp())  # @featurePhi @elu
+        sim = phi(q) @ phi(k).T
+        numerator = sim @ v  # @keyValueSum
+        denominator = sim.sum(-1, keepdim=True)  # @keyFeatureSum
+        return numerator / denominator  # @linearAttn
+  sample: |
+    q = torch.tensor([[1., 0.], [0., 1.]])
+    k = torch.tensor([[1., 1.], [0., 2.], [3., 0.]])
+    v = torch.tensor([[1., 0.], [3., 2.], [0., 1.]])
+    print(linear_attention(q, k, v))

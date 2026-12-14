@@ -1,0 +1,41 @@
+page:
+  name: モメンタムエンコーダ
+  english: Momentum Encoder
+  order: 37
+  root: momentumEncoder
+  legend: [encoderKeep, targetParams, onlineParams]
+  paper: '@moCo'
+
+formulas:
+  momentumEncoder:
+    name: キー側の重みの指数移動平均
+    symbol: '\theta_k^+'
+    formula: '@self=@encoderKeep @targetParams{\theta_k}\allowbreak +(1-@encoderKeep)@onlineParams{\theta_q}'
+    text: クエリ側の重みを少しずつキー側に取り込む．キュー内の古い表現と新しい表現の間で，特徴の座標が急に変わりにくくなる．例では古い値を90％残す．
+    keywords: MoCo BYOL EMA momentum encoder
+    related: [moCo, softUpdate]
+
+  encoderKeep:
+    name: 古い重みを残す比率
+    symbol: 'm'
+    formula: '@self=1-@polyak'
+    text: ターゲットの緩更新で新しい値を取り込む比率がτなら，古い値を残す比率は1−τになる．この実装ではmからτへ変換する．
+    keywords: momentum coefficient
+
+example:
+  uses: [softUpdate]
+  torch: |
+    import torch
+
+    def update_key(key, query, m):  # @targetParams @onlineParams @encoderKeep
+        return soft_update(key, query, 1 - m)  # @momentumEncoder @polyak
+  scratch: |
+    import torch
+
+    def update_key(key, query, m):  # @targetParams @onlineParams @encoderKeep
+        rate = 1 - m  # @polyak
+        return soft_update(key, query, rate)  # @momentumEncoder
+  sample: |
+    old = torch.tensor([1., 0.])
+    new = torch.tensor([3., 2.])
+    print(update_key(old, new, 0.9))

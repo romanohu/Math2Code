@@ -1,0 +1,55 @@
+page:
+  name: 線形SVM
+  english: Soft-Margin Support Vector Machine
+  order: 45
+  root: svm
+  legend: [svmPenalty, hinge, svmCost]
+  paper:
+    title: Support-Vector Networks
+    url: https://link.springer.com/article/10.1007/BF00994018
+
+formulas:
+  svm:
+    name: ソフトマージンの目的関数
+    symbol: 'J(w,b)'
+    formula: '@self=@svmPenalty\allowbreak +@svmCost\sum_i @hinge'
+    text: 重みを小さく保ちつつ，各点でマージンが1に足りない分を抑える．例では最初の2点はマージンを満たし，境界に近い3点目だけがヒンジ損失に寄与する．
+    keywords: 支持ベクトルマシン SVC linear SVM サポートベクターマシン
+    related: [ridge]
+
+  svmPenalty:
+    name: 分離帯の幅を広げる項
+    symbol: '\tfrac12 @lTwo{\lVert @regressionWeight\rVert_2}^2'
+    formula: '\mathrm{width}=\frac{2}{@lTwo{\lVert @regressionWeight\rVert_2}}'
+    text: スコアが−1と1になる2つの平行な超平面の間隔は，重みの長さに反比例する．切片は罰則に含めない．
+    keywords: マージン最大化
+
+  svmCost:
+    name: マージン違反のコスト
+    symbol: 'C'
+    formula: '@self>0'
+    text: Cが大きいほどマージンの違反を重く見る．ここでは損失を合計するので，標本数が変わると正則化との釣り合いも変わる．
+    keywords: cost
+
+example:
+  uses: [hinge]
+  torch: |
+    import torch
+
+    def svm_objective(x, y, w, b, c):  # @featureVector @signedLabel @regressionWeight @intercept @svmCost
+        scores = torch.mv(x, w) + b  # @linearScore
+        norm = torch.linalg.vector_norm(w)  # @lTwo
+        penalty = 0.5 * norm.square()  # @svmPenalty
+        return penalty + c * hinge(scores, y).sum()  # @svm @hinge
+  scratch: |
+    import torch
+
+    def svm_objective(x, y, w, b, c):  # @featureVector @signedLabel @regressionWeight @intercept @svmCost
+        scores = (x * w).sum(-1) + b  # @linearScore
+        penalty = (w * w).sum() / 2  # @svmPenalty @lTwo
+        costs = hinge(scores, y)  # @hinge
+        return penalty + c * costs.sum()  # @svm
+  sample: |
+    x = torch.tensor([[-2., 1.], [1., 2.], [0.2, 1.]])
+    y = torch.tensor([-1., 1., 1.])
+    print(svm_objective(x, y, torch.tensor([1., 0.]), 0., 2.))

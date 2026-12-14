@@ -1,0 +1,49 @@
+page:
+  name: IQLの方策抽出
+  english: IQL Advantage-Weighted Regression
+  order: 97
+  root: iqlPolicy
+  legend: [iqlWeight, chosenLogProb, average]
+  paper: '@iql'
+
+formulas:
+  iqlPolicy:
+    name: 優位性で重み付けした行動模倣
+    symbol: 'L_\pi'
+    formula: '@self=-@average\allowbreak @iqlWeight @chosenLogProb{\log\pi_\theta(a_i\mid s_i)}'
+    text: データ内の行動のうち，状態価値より高く評価した行動を強くまねる．例は離散行動で，重みを計算するQとVには勾配を流さない．
+    keywords: IQL AWR policy extraction アドバンテージ重み付き回帰
+    related: [iql, behaviorCloning]
+
+  iqlWeight:
+    name: 記録された行動に付ける重み
+    symbol: 'w_i'
+    formula: '@self=\exp(\beta @iqlDiff{u_i})'
+    text: βが0ならどの行動も重み1の行動クローニングになる．正のβを大きくすると，高い評価を得た行動に重みが集中する．例は指数が大きくなりすぎない範囲を使う．
+    related: [advantage]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def iql_policy(logits, actions, q, v, beta):  # @iqlQ @value
+        weight = (beta * (q - v).detach()).exp()  # @iqlDiff @iqlWeight
+        loss = F.cross_entropy(logits, actions, reduction="none")  # @chosenLogProb
+        return (weight * loss).mean()  # @iqlPolicy @average
+  scratch: |
+    import torch
+
+    def iql_policy(logits, actions, q, v, beta):  # @iqlQ @value
+        with torch.no_grad():
+            w = torch.exp(beta * (q - v))  # @iqlDiff @iqlWeight
+        chosen = logits.gather(1, actions[:, None]).squeeze(1)
+        logp = chosen - torch.logsumexp(logits, dim=-1)  # @chosenLogProb
+        return -(w * logp).sum() / len(actions)  # @iqlPolicy @average
+  sample: |
+    logits = torch.tensor([[2., 0.], [0., 1.]])
+    actions = torch.tensor([0, 1])
+    q = torch.tensor([1., 3.])
+    v = torch.tensor([2., 2.])
+    print(iql_policy(logits, actions, q, v, 0.))
+    print(iql_policy(logits, actions, q, v, 0.5))

@@ -1,0 +1,54 @@
+page:
+  name: CBOW
+  english: Continuous Bag of Words
+  order: 4
+  root: cbow
+  legend: [contextMean, outputTable, softmax]
+  paper:
+    title: Efficient Estimation of Word Representations in Vector Space
+    url: https://arxiv.org/abs/1301.3781
+
+formulas:
+  cbow:
+    name: 周囲から中心語を当てる分布
+    symbol: 'p(w\mid C)'
+    formula: '@self=@softmax(@outputTable @contextMean)_w'
+    text: 中心語の前後に現れる語をまとめて1つのベクトルにし，中心に来る語を予測する．例は語彙全体で確率を計算する．周囲の語を並べ替えても結果は変わらない．
+    keywords: Word2Vec continuous bag-of-words 単語埋め込み
+    related: [embedding]
+
+  contextMean:
+    name: 周囲の語の埋め込みの平均
+    symbol: 'h_C'
+    formula: '@self=\frac1{\lvert C\rvert}\sum_{j\in C}@embedding{e_j}'
+    text: Cは中心語を除いた文脈の位置の集合である．同じ語が2回出現したら2回分のベクトルを足す．例ではIDが0と2の行を平均する．
+    keywords: context vector
+
+  outputTable:
+    name: 予測先の語のベクトルを並べた行列
+    symbol: 'U'
+    formula: '@self\in\mathbb R^{@vocabSize\times d}'
+    text: 1行が語彙中の1語に対応し，入力の埋め込みとは別に学習する．各行と文脈ベクトルとの内積が予測スコアになる．
+    keywords: output embedding
+    related: [affine]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def cbow(ids, table, out):  # @embedTable @outputTable
+        h = F.embedding(ids, table).mean(0)  # @contextMean @embedding
+        return F.linear(h, out).softmax(0)  # @cbow @softmax
+  scratch: |
+    import torch
+
+    def cbow(ids, table, out):  # @embedTable @outputTable
+        h = sum(table[i] for i in ids) / len(ids)  # @contextMean @embedding
+        z = out @ h
+        weights = (z - z.max()).exp()  # @softmax
+        return weights / weights.sum()  # @cbow
+  sample: |
+    table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    out = torch.tensor([[0., 1.], [1., 1.], [-1., 0.]])
+    print(cbow(torch.tensor([0, 2]), table, out))

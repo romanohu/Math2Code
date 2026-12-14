@@ -1,0 +1,68 @@
+page:
+  name: LinUCB
+  english: Linear Upper Confidence Bound
+  order: 25
+  root: linUcb
+  legend: [linearPayoff, linearBonus, contextVec]
+  paper:
+    title: A Contextual-Bandit Approach to Personalized News Article Recommendation
+    url: https://arxiv.org/abs/1003.0146
+
+formulas:
+  linUcb:
+    name: 文脈に対する予測と不確実性の和
+    symbol: 'a_t'
+    formula: '@self=\arg\max_a\allowbreak \big(@linearPayoff+@linearBonus\big)'
+    text: 各腕に別々の線形回帰モデルを持ち，予測報酬とその文脈での不確実性から腕を選ぶ．例では腕ごとに正定値の行列Aとベクトルbを与える．
+    keywords: LinUCB contextual bandits 文脈付きバンディット disjoint
+    related: [ucb]
+
+  linearPayoff:
+    name: 線形回帰による推定報酬
+    symbol: '@contextVec^{\mathsf T}\hat\theta_a'
+    formula: '\hat\theta_a=@inverse{A_a^{-1}}b_a'
+    text: 腕ごとに特徴量の外積の和に単位行列を加えたものをA，特徴量に報酬を掛けた和をbとする．λを1にしたリッジ回帰の解である．
+    related: [ridge, solve]
+
+  linearBonus:
+    name: 文脈に応じた探索ボーナス
+    symbol: '\alpha\sqrt{x_a^{\mathsf T}A_a^{-1}x_a}'
+    formula: 'b_{\rm bonus}=\alpha @sqrt{\sqrt{@contextVec^{\mathsf T}@inverse{A_a^{-1}}@contextVec}}'
+    text: 過去に観測した特徴が少ない方向ほど大きなボーナスが付く．正の係数αで探索の強さを調整する．
+    keywords: confidence radius
+    related: [solve]
+
+  contextVec:
+    name: 腕ごとの特徴ベクトル
+    symbol: 'x_a'
+    text: この時刻の利用者や候補に関する情報をベクトルにしたものである．例では2つの腕に同じ入力を与え，過去の観測量だけを変える．
+    keywords: context
+
+example:
+  torch: |
+    import torch
+
+    def linucb(x, a, b, alpha):  # @contextVec @inverse
+        theta = torch.linalg.solve(a, b[..., None]).squeeze(-1)
+        mean = (x * theta).sum(-1)  # @linearPayoff
+        u = torch.linalg.solve(a, x[..., None]).squeeze(-1)
+        bonus = alpha * torch.sqrt((u * x).sum(-1))  # @linearBonus @sqrt
+        return (mean + bonus).argmax()  # @linUcb
+  scratch: |
+    import torch
+
+    def linucb(x, a, b, alpha):  # @contextVec
+        scores = []
+        for xi, ai, bi in zip(x, a, b):
+            lower = torch.linalg.cholesky(ai)  # @inverse
+            z = torch.linalg.solve_triangular(lower, xi[:, None], upper=False)
+            y = torch.linalg.solve_triangular(lower, bi[:, None], upper=False)
+            mean = (z * y).sum()  # @linearPayoff
+            bonus = alpha * z.square().sum().sqrt()  # @linearBonus @sqrt
+            scores.append(mean + bonus)
+        return torch.stack(scores).argmax()  # @linUcb
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 0.]])
+    a = torch.stack([4 * torch.eye(2), torch.eye(2)])
+    b = torch.tensor([[2., 0.], [0., 0.]])
+    print(linucb(x, a, b, 1.5))

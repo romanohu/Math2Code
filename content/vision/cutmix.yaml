@@ -1,0 +1,62 @@
+page:
+  name: CutMix
+  english: CutMix Data Augmentation
+  order: 56
+  root: cutMix
+  legend: [cutInput, patchFraction, mixLabel]
+  paper:
+    title: "CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features"
+    url: https://arxiv.org/abs/1905.04899
+
+formulas:
+  cutMix:
+    name: 画像の切り貼りと正解の配分
+    symbol: '(\tilde x,\tilde y)'
+    formula: '@self=\big(@cutInput,\allowbreak \ @mixLabel\big),\allowbreak \quad @mixFraction=@patchFraction'
+    text: 1つ目の画像の一部を2つ目の画像で置き換える．例は2×2のうち右下だけを置き換えるので，正解の比はMixupの例と同じ3対1になる．
+    keywords: CutMix カットミックス 画像拡張
+    related: [mixup]
+
+  cutInput:
+    name: マスクで切り替えた画像
+    symbol: 'x_M'
+    formula: '@self=@patchMask\odot x_a\allowbreak +(1-@patchMask)\odot x_b'
+    text: 2値のマスクを使って，画素ごとにどちらの画像を残すか選ぶ．複数チャネルを持つ場合は全チャネルで同じ領域を使う．
+    keywords: masked input
+    related: [hadamard]
+
+  patchMask:
+    name: 元の画像を残す位置
+    symbol: 'M'
+    formula: 'M_{ij}\in\{0,1\}'
+    text: 1なら最初の画像を使い，0なら2つ目の画像からコピーする．例のコードでは真が1に対応する．
+    keywords: binary mask
+
+  patchFraction:
+    name: 実際に残った面積比
+    short: '\bar M'
+    symbol: '\frac{\sum_{i,j} @patchMask{M_{ij}}}{@spatialSize}'
+    text: 切り取る領域が画像の端を超えることがあるため，貼り付けた後の実際の面積で重みを決める．
+    keywords: area ratio
+
+example:
+  torch: |
+    import torch
+
+    def cutmix(xa, xb, ya, yb, mask):  # @patchMask
+        x = torch.where(mask, xa, xb)  # @cutInput
+        ratio = mask.to(ya.dtype).mean()  # @patchFraction @mixFraction @spatialSize
+        return x, torch.lerp(yb, ya, ratio)  # @cutMix @mixLabel
+  scratch: |
+    import torch
+
+    def cutmix(xa, xb, ya, yb, mask):  # @patchMask
+        x = mask * xa + (~mask) * xb  # @cutInput
+        ratio = mask.sum() / mask.numel()  # @patchFraction @mixFraction @spatialSize
+        y = ratio * ya + (1 - ratio) * yb  # @mixLabel
+        return x, y  # @cutMix
+  sample: |
+    a, b = torch.ones(2, 2), torch.zeros(2, 2)
+    ya, yb = torch.eye(2)
+    mask = torch.tensor([[True, True], [True, False]])
+    print(cutmix(a, b, ya, yb, mask))

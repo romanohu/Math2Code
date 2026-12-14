@@ -1,0 +1,66 @@
+page:
+  name: UCB1
+  english: Upper Confidence Bound
+  order: 10
+  root: ucb
+  legend: [optimism, armMean, armVisits]
+  paper:
+    title: Finite-time Analysis of the Multiarmed Bandit Problem
+    url: https://abbeel.berkeley.edu/cs287-fa09/readings/Auer%2Bal-UCB.pdf
+
+formulas:
+  ucb:
+    name: 探索ボーナスを使った腕の選択
+    symbol: 'a_t'
+    formula: '@self=\arg\max_a\allowbreak \big(@armMean+@optimism\big)'
+    text: 報酬が0から1の範囲にある場合を考える．観測が少ない腕ほど大きな加点を与え，推定値の高い腕と競わせる．未選択の腕は最初に1回ずつ試す．
+    keywords: UCB UCB1 バンディット 信頼上限 探索と活用
+    related: [epsilonGreedy]
+
+  armMean:
+    name: 腕aの平均報酬
+    symbol: '\bar r_a'
+    formula: '@self=\frac{1}{@armVisits}\sum_{i:a_i=a} @reward{R_i}'
+    text: これまでに腕aを選んだときの報酬だけで平均を取る．例では平均0.8の腕よりも観測が少ない平均0.6の腕が選ばれる．
+    related: [banditMean]
+
+  optimism:
+    name: 回数に応じた探索ボーナス
+    symbol: '\sqrt{\frac{2\log t}{@armVisits}}'
+    formula: 'b_t(a)=@sqrt{\sqrt{\frac{2\log t}{@armVisits}}}'
+    text: tは今回が何回目の選択かを表す．同じ時点で試行回数が4倍の腕では，ボーナスが半分になる．
+    keywords: exploration bonus
+
+  armVisits:
+    name: 腕aを選んだ回数
+    symbol: 'N_a'
+    formula: '@self=\sum_{i<t}\mathbf1\{a_i=a\}'
+    text: 今回の選択より前にその腕を試した回数である．すべての腕で足すとt−1になる．
+
+example:
+  torch: |
+    import torch
+
+    def ucb(mean, count):  # @armMean @armVisits
+        t = count.sum().to(mean.dtype) + 1
+        bonus = torch.sqrt(2 * t.log() / count.clamp_min(1))  # @optimism @sqrt
+        scores = (mean + bonus).masked_fill(count == 0, torch.inf)
+        return scores.argmax()  # @ucb
+  scratch: |
+    import torch
+    import math
+
+    def ucb(mean, count):  # @armMean @armVisits
+        t = count.sum().item() + 1
+        scores = mean.clone()
+        for i, n in enumerate(count):
+            if n == 0:
+                scores[i] = torch.inf
+            else:
+                bonus = math.sqrt(2 * math.log(t) / n.item())  # @optimism @sqrt
+                scores[i] += bonus
+        return scores.argmax()  # @ucb
+  sample: |
+    mean = torch.tensor([0.8, 0.6])
+    print(ucb(mean, torch.tensor([40, 5])))
+    print(ucb(mean, torch.tensor([40, 0])))

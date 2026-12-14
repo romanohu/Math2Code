@@ -1,0 +1,57 @@
+page:
+  name: Sparsemax損失
+  english: Sparsemax Loss
+  order: 14
+  root: sparsemaxLoss
+  legend: [activeSet, sparseCut, correctScore]
+  paper: '@sparsemax'
+
+formulas:
+  sparsemaxLoss:
+    name: 正の確率を使った分類損失
+    symbol: 'L_2'
+    formula: '@self=\tfrac12-@correctScore\allowbreak +\tfrac12\sum_{j\in @activeSet}(@logit{z_j}^2-@sparseCut^2)'
+    text: 正解のロジットが他のすべてのロジットより1以上大きいと，正解の確率は1になり，損失は0になる．例の2行は入力を固定し，正解だけを変えている．
+    keywords: sparsemax loss スパースマックス損失
+    related: [entmaxLoss, hinge]
+
+  activeSet:
+    name: 正の確率を持つクラスの集合
+    symbol: 'S'
+    formula: '@self=\{j:@sparsemax(z)_j>0\}'
+    text: Sparsemaxが0にしたクラスを和から外す．全ロジットが同じなら全クラス，最大値が2番目より1以上大きければ最大のクラスだけが残る．
+    keywords: 台 サポート support
+
+  correctScore:
+    name: 正解のロジット
+    symbol: 'z_y'
+    formula: '@self=\sum_i @indicator @logit'
+    text: 正解クラスに対応する成分だけを取り出す．正解が集合Sの外にあってもこの項は損失に残る．
+
+example:
+  uses: [sparsemax]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def sparsemax_loss(z, y):  # @logit
+        x = z - z.amax(-1, keepdim=True)
+        p = sparsemax(x).detach()  # @sparsemax @activeSet @sparseCut
+        target = F.one_hot(y, z.size(-1))  # @correctScore @indicator
+        score = ((p - target) * x).sum(-1)
+        return score + (1 - p.square().sum(-1)) / 2  # @sparsemaxLoss
+  scratch: |
+    import torch
+
+    def sparsemax_loss(z, y):  # @logit
+        x = z - z.amax(-1, keepdim=True)
+        p = sparsemax(x)  # @sparsemax
+        mask = p > 0  # @activeSet
+        tau = ((x * mask).sum(-1) - 1) / mask.sum(-1)  # @sparseCut
+        terms = (x.square() - tau[:, None].square()) * mask
+        correct = x.gather(-1, y[:, None]).squeeze(-1)  # @correctScore @indicator
+        return 0.5 - correct + terms.sum(-1) / 2  # @sparsemaxLoss
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0., -1.]])
+    y = torch.tensor([0, 2])
+    print(sparsemax_loss(z, y))

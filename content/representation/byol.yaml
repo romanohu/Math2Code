@@ -1,0 +1,62 @@
+page:
+  name: BYOL
+  english: Bootstrap Your Own Latent
+  order: 43
+  root: byol
+  legend: [byolForward, byolReverse]
+  paper:
+    title: "Bootstrap your own latent: A new approach to self-supervised Learning"
+    url: https://arxiv.org/abs/2006.07733
+
+formulas:
+  byol:
+    name: 2方向の予測を使う損失
+    symbol: '\mathcal L_{\rm BYOL}'
+    formula: '@self=@byolForward+@byolReverse'
+    text: 同じ入力を別々に変換し，片方の予測をもう片方のターゲット表現へ近づける．各方向でバッチ平均を取り，両方向の損失を足す．ターゲット側はオンライン側の重みの移動平均で更新する．
+    keywords: BYOL 自己教師あり学習 負例なし
+    related: [momentumEncoder, simClr]
+
+  byolForward:
+    name: 1つ目の予測から2つ目の表現への距離
+    symbol: 'D(p_1,z_2)'
+    formula: 'D(p,z)=\allowbreak @lTwo{\lVert @unitVector{\hat p}-@stopGradient[@unitVector{\hat z}]\rVert_2}^2'
+    text: 入力ごとに2つのベクトルを単位長にそろえてから二乗距離を測る．どちらもゼロでなければ，2からコサイン類似度の2倍を引いた値になる．
+    related: [cosine]
+
+  byolReverse:
+    name: 2つ目の予測から1つ目の表現への距離
+    symbol: 'D(p_2,z_1)'
+    text: 入力の役割を入れ替え，同じ距離をもう一度計算する．この向きでもターゲット側には勾配を流さない．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def byol(p1, p2, z1, z2):
+        def distance(p, z):
+            a = F.normalize(p, dim=-1, eps=1e-8)  # @unitVector
+            b = F.normalize(z.detach(), dim=-1, eps=1e-8)  # @stopGradient
+            return (a - b).square().sum(-1).mean()  # @lTwo
+        first = distance(p1, z2)  # @byolForward
+        second = distance(p2, z1)  # @byolReverse
+        return first + second  # @byol
+  scratch: |
+    import torch
+
+    def byol(p1, p2, z1, z2):
+        def unit(v):
+            n = v.square().sum(-1, keepdim=True).sqrt()  # @lTwo
+            return v / n.clamp_min(1e-8)  # @unitVector
+        def distance(p, z):
+            diff = unit(p) - unit(z.detach())  # @stopGradient
+            return (diff * diff).sum() / len(p)
+        first = distance(p1, z2)  # @byolForward
+        second = distance(p2, z1)  # @byolReverse
+        return first + second  # @byol
+  sample: |
+    p1 = torch.tensor([[1., 0.]])
+    p2 = torch.tensor([[0., 1.]])
+    print(byol(p1, p2, p2, p1))
+    print(byol(p1, p2, p1, p2))

@@ -1,0 +1,52 @@
+page:
+  name: IQL
+  english: Implicit Q-Learning
+  order: 95
+  root: iql
+  legend: [iqlDiff, expectile]
+  paper:
+    title: Offline Reinforcement Learning with Implicit Q-Learning
+    url: https://arxiv.org/abs/2110.06169
+
+formulas:
+  iql:
+    name: 状態価値を学ぶ非対称な損失
+    symbol: 'L_V'
+    formula: '@self=\mathbb E_{(s,a)\sim\mathcal D}\allowbreak [@expectile{L_\tau}(@iqlDiff)]'
+    text: データにある行動のQ値だけで状態価値を学習する．τを0.5より大きくすると高いQ値に近づく向きの誤差を重視する．例はIQLのうち価値関数を更新する部分である．
+    keywords: 暗黙的Q学習 IQL expectile オフライン強化学習
+    related: [cql]
+
+  iqlDiff:
+    name: 記録された行動と状態価値の差
+    symbol: 'u'
+    formula: '@self=@iqlQ-@value{V_\psi(s)}'
+    text: 同じ状態で複数の行動が記録されていれば，それぞれのQ値と共通の状態価値を比較する．この差は後で方策を学ぶときの重みにも使う．
+    related: [advantage]
+
+  iqlQ:
+    name: 固定したターゲット行動価値
+    symbol: 'Q_{\bar\theta}(s,a)'
+    text: 収集済みの行動をターゲットQ関数に入力する．状態価値を更新するときにこの経路には勾配を流さない．
+    related: [softUpdate]
+
+example:
+  uses: [expectile]
+  torch: |
+    import torch
+
+    def iql_value(q, value, tau):  # @iqlQ @value @asymLevel
+        diff = q.detach() - value  # @iqlDiff
+        return expectile(diff, tau).mean()  # @expectile @iql
+  scratch: |
+    import torch
+
+    def iql_value(q, value, tau):  # @iqlQ @value @asymLevel
+        diff = q.detach() - value  # @iqlDiff
+        loss = expectile(diff, tau)  # @expectile
+        return loss.sum() / loss.numel()  # @iql
+  sample: |
+    q = torch.tensor([1., 3.])
+    value = torch.tensor([2., 2.])
+    print(iql_value(q, value, 0.8))
+    print(iql_value(q, torch.tensor([2.6, 2.6]), 0.8))

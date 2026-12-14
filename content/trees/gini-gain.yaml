@@ -1,0 +1,56 @@
+page:
+  name: ジニ不純度の減少量
+  english: Gini Decrease
+  order: 15
+  root: giniDrop
+  legend: [gini, childCost, childFraction]
+  paper: '@gini'
+
+formulas:
+  giniDrop:
+    name: 分割によって減った不純度
+    symbol: '\Delta G'
+    formula: '@self=@gini-\allowbreak \sum_{A\in\{@leftChild,@rightChild\}}@childCost'
+    text: 親の不純度から，分割後の不純度の重み付き平均を引く．両方の子が空でない分割を比べ，減少量が大きいものを選ぶ．例のしきい値3では左右がそれぞれ1クラスだけになり，減少量は0.5になる．
+    keywords: Gini gain CART impurity decrease 分割利得
+    related: [treeSplit]
+
+  childCost:
+    name: 子ノードが残す不純度
+    symbol: '@childFraction\,@gini{G(A)}'
+    formula: 'C_A=@self'
+    text: ノード内の不純度を，親の標本のうちその子へ進む割合で重み付けする．標本が少ない枝だけをきれいに分けても，全体への寄与は小さい．
+
+  childFraction:
+    name: 子ノードへ進む割合
+    symbol: '\frac{\lvert A\rvert}{\lvert S\rvert}'
+    formula: 'w_A=@self'
+    text: 子ノードAの件数を親の件数で割る．2つの枝の重みを足すと1になる．
+
+example:
+  uses: [treeSplit, gini]
+  torch: |
+    import torch
+
+    def gini_gain(x, y, t, classes):  # @target @splitCut @count
+        left, right = split(x, t)  # @leftChild @rightChild
+        parent = gini(y, classes)  # @gini
+        def cost(ids):
+            fraction = ids.numel() / y.numel()  # @childFraction
+            return fraction * gini(y[ids], classes)  # @childCost
+        return parent - cost(left) - cost(right)  # @giniDrop
+  scratch: |
+    import torch
+
+    def gini_gain(x, y, t, classes):  # @target @splitCut @count
+        left, right = split(x, t)  # @leftChild @rightChild
+        gain = gini(y, classes)  # @gini
+        for ids in (left, right):
+            weight = len(ids) / len(y)  # @childFraction
+            gain = gain - weight * gini(y[ids], classes)  # @childCost
+        return gain  # @giniDrop
+  sample: |
+    x = torch.tensor([1., 2., 4., 5.])
+    y = torch.tensor([0, 0, 1, 1])
+    for t in (1.5, 3., 4.5):
+        print(gini_gain(x, y, t, 2))

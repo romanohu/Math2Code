@@ -1,0 +1,49 @@
+page:
+  name: ビーム探索の長さ補正
+  english: Beam Search Length Penalty
+  order: 17
+  root: lengthScore
+  legend: [responseLog, lengthPenalty, responseLength]
+  paper:
+    title: "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation"
+    url: https://arxiv.org/abs/1609.08144
+
+formulas:
+  lengthScore:
+    name: 長さで補正した候補の得点
+    symbol: 's(y)'
+    formula: '@self=\frac{@responseLog}{@lengthPenalty}'
+    text: 語を追加するたびに対数確率は減るか変わらないため，短い列が選ばれやすい．GNMTの長さ補正だけを適用する．例では長い列が補正前の2位から1位に変わる．
+    keywords: length normalization GNMT ビームサーチ
+    related: [beamSearch]
+
+  lengthPenalty:
+    name: 長さに応じた除数
+    symbol: '\operatorname{lp}(@responseLength)'
+    formula: '@self=\left(\frac{5+@responseLength}{6}\right)^{@lengthPower}'
+    text: 長さ1なら除数は1である．長さが増えて除数が1を超えると，負の得点は0に近づく．
+    keywords: length penalty
+
+  lengthPower:
+    name: 長さ補正の強さ
+    symbol: '\alpha'
+    text: 0なら補正を行わない．例の1では，7語の候補の対数確率を2で割る．
+
+example:
+  torch: |
+    import torch
+
+    def length_score(log_p, lengths, alpha=1.):  # @responseLog @responseLength @lengthPower
+        lp = torch.pow((5 + lengths) / 6, alpha)  # @lengthPenalty
+        return log_p / lp  # @lengthScore
+  scratch: |
+    import torch
+
+    def length_score(log_p, lengths, alpha=1.):  # @responseLog @responseLength @lengthPower
+        scores = []
+        for s, n in zip(log_p, lengths):
+            penalty = ((5 + n) / 6) ** alpha  # @lengthPenalty
+            scores.append(s / penalty)  # @lengthScore
+        return torch.stack(scores)
+  sample: |
+    print(length_score(torch.tensor([-2., -3.]), torch.tensor([1, 7])))

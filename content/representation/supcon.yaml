@@ -1,0 +1,54 @@
+page:
+  name: 教師あり対照学習
+  english: Supervised Contrastive Learning
+  order: 40
+  root: supCon
+  legend: [positiveSet, infoNce, viewScore, temperature]
+  paper:
+    title: Supervised Contrastive Learning
+    url: https://arxiv.org/abs/2004.11362
+
+formulas:
+  supCon:
+    name: 同じラベルの全ペアを使う損失
+    symbol: '\ell_i^{\rm sup}'
+    formula: '@self=\frac{1}{\lvert @positiveSet\rvert}\allowbreak \sum_{j\in @positiveSet}@infoNce{\ell_i}(@viewScore,j,@temperature)'
+    text: 同じクラスの他の標本をそれぞれ正例とし，正例ごとの負の対数確率を平均する．分母には自分以外の全員が入る．例では各クラスが2件以上あるバッチで，入力ごとの損失を返す．
+    keywords: SupCon supervised contrastive loss 複数の正例
+    related: [simClr]
+
+  positiveSet:
+    name: 同じクラスの正例集合
+    symbol: 'P(i)'
+    formula: '@self=\{j:j\ne i,\ @target{y_j}=@target\}'
+    text: 自分自身を除き，ラベルが一致した位置をすべて選ぶ．同じクラスが3件のとき，そのうちの1件から見た正例は2件になる．
+
+example:
+  uses: [simMatrix]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def supcon(z, y, temperature):  # @target @temperature
+        scores = similarities(z, z) / temperature  # @simMatrix
+        diag = torch.eye(len(z), dtype=torch.bool, device=z.device)
+        logits = scores.masked_fill(diag, -torch.inf)  # @viewScore
+        same = (y[:, None] == y[None, :]) & ~diag  # @positiveSet
+        nll = -F.log_softmax(logits, dim=-1)  # @infoNce
+        return nll.masked_fill(~same, 0.).sum(1) / same.sum(1)  # @supCon
+  scratch: |
+    import torch
+
+    def supcon(z, y, temperature):  # @target @temperature
+        scores = similarities(z, z) / temperature  # @simMatrix
+        losses = []
+        for i, row in enumerate(scores):
+            other = torch.arange(len(y), device=y.device) != i  # @viewScore
+            positive = other & (y == y[i])  # @positiveSet
+            log_z = torch.logsumexp(row[other], dim=0)  # @infoNce
+            losses.append(log_z - row[positive].mean())  # @supCon
+        return torch.stack(losses)
+  sample: |
+    z = torch.tensor([[1., 0.], [1., 1.], [1., -1.], [0., 1.], [0., 2.]])
+    y = torch.tensor([0, 0, 0, 1, 1])
+    print(supcon(z, y, 0.5))

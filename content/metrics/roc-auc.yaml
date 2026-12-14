@@ -1,0 +1,52 @@
+page:
+  name: ROC-AUC
+  english: Area Under the ROC Curve
+  order: 60
+  root: rocAuc
+  legend: [rocStep, rocHeight, trapezoid]
+  paper:
+    label: 基礎論文
+    title: The Meaning and Use of the Area under a Receiver Operating Characteristic (ROC) Curve
+    url: https://doi.org/10.1148/radiology.143.1.7063747
+
+formulas:
+  rocAuc:
+    name: ROC曲線の下の面積
+    symbol: '\mathrm{AUC}'
+    formula: '@self=@trapezoid{\int_0^1 @recall{\mathrm{TPR}}\,d@falseRate}\allowbreak =\sum_i @rocStep\,@rocHeight'
+    text: 正例と負例を1点ずつ選び，正例のスコアが高ければ1，同点なら0.5として平均した値に等しい．例では4組中3勝1引き分けなので0.875になる．
+    keywords: AUROC ROC AUC c-statistic 順位 統計量
+    related: [roc]
+
+  rocStep:
+    name: 隣り合う偽陽性率の差
+    symbol: '\Delta x_i'
+    formula: '@self=@falseRate _i-@falseRate _{i-1}'
+    text: しきい値を下げたときに新たに誤検出した負例の割合である．正例だけを追加した区間では幅が0になる．
+
+  rocHeight:
+    name: 区間両端の真陽性率の平均
+    symbol: '\bar y_i'
+    formula: '@self=\frac{@recall{\mathrm{TPR}_i}+@recall{\mathrm{TPR}_{i-1}}}{2}'
+    text: 同点の正例と負例が同時に加わると，区間の両端は斜めの線でつながる．台形の高さを平均することで同点の寄与が半分になる．
+
+example:
+  uses: [roc]
+  torch: |
+    import torch
+
+    def auc(y, p):  # @binaryLabel @binaryProb
+        xy = roc(y, p)  # @recall @falseRate
+        return torch.trapezoid(xy[:, 1], xy[:, 0])  # @rocAuc @trapezoid @rocStep @rocHeight
+  scratch: |
+    import torch
+
+    def auc(y, p):  # @binaryLabel @binaryProb
+        xy = roc(y, p)  # @recall @falseRate
+        width = xy[1:, 0] - xy[:-1, 0]  # @rocStep
+        height = (xy[1:, 1] + xy[:-1, 1]) / 2  # @rocHeight
+        return (width * height).sum()  # @rocAuc @trapezoid
+  sample: |
+    y = torch.tensor([1, 0, 1, 0])
+    p = torch.tensor([0.9, 0.7, 0.7, 0.1])
+    print(auc(y, p))

@@ -1,0 +1,61 @@
+page:
+  name: Double Q学習
+  english: Double Q-Learning
+  order: 47
+  root: doubleQL
+  legend: [doubleQTarget, current, rate]
+  paper:
+    title: Double Q-learning
+    url: https://proceedings.neurips.cc/paper/2010/file/091d584fced301b442654dd8c23b3fc9-Paper.pdf
+
+formulas:
+  doubleQL:
+    name: 2つの行動価値表を使う更新
+    symbol: 'Q_A(s,a)'
+    formula: '@self\gets @current{Q_A(s,a)}\allowbreak +@rate\big(@doubleQTarget-@current{Q_A(s,a)}\big)'
+    text: 価値表Aで選んだ行動を表Bで評価する．通常は更新する表をランダムに決める．例はAを更新する場合で，Bを更新するときは役割を入れ替える．
+    keywords: Double Q learning ダブルQ学習 過大評価
+    related: [qLearning, doubleDqn]
+
+  doubleQTarget:
+    name: 別の表で評価した目標値
+    symbol: 'y_t^A'
+    formula: '@self=@reward+@gamma @notTerminal\allowbreak @secondEval'
+    text: 次の行動の選択と評価に同じ誤差が入り続けることを避ける．終端なら今の報酬だけを使う．
+
+  firstChoice:
+    name: 表Aで選んだ行動
+    symbol: 'a_A^*'
+    formula: '@self=\arg\max_{a''}Q_A(s'',a'')'
+    text: 次状態の行から最大の値を持つ行動番号だけを取り出す．例では先頭の行動が選ばれる．
+
+  secondEval:
+    name: 選んだ行動の表Bでの評価
+    symbol: 'Q_B(s'',@firstChoice)'
+    text: 表Aが選んだ列を，表Bの同じ次状態の行から読む．例では表Bの最大値4ではなく，表Aが選んだ列の値1を使う．
+
+example:
+  torch: |
+    import torch
+
+    def double_q(q, next_a, next_b, reward, done,
+                 lr=0.1, gamma=0.9):  # @current @reward @rate @gamma @notTerminal
+        index = torch.argmax(next_a)  # @firstChoice
+        score = torch.gather(next_b, 0, index)  # @secondEval
+        target = q.new_tensor(reward) if done else reward + gamma * score  # @doubleQTarget
+        return torch.lerp(q, target, lr)  # @doubleQL
+  scratch: |
+    import torch
+
+    def double_q(q, next_a, next_b, reward, done,
+                 lr=0.1, gamma=0.9):  # @current @reward @rate @gamma @notTerminal
+        index = max(range(len(next_a)), key=lambda i: next_a[i])  # @firstChoice
+        score = next_b[index]  # @secondEval
+        target = reward if done else reward + gamma * score  # @doubleQTarget
+        return q + lr * (target - q)  # @doubleQL
+  sample: |
+    q = torch.tensor(0.5)
+    a = torch.tensor([3., 2.])
+    b = torch.tensor([1., 4.])
+    print(double_q(q, a, b, 1., False))
+    print(double_q(q, a, b, 1., True))

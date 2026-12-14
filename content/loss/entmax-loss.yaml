@@ -1,0 +1,49 @@
+page:
+  name: entmax損失
+  english: Entmax Loss
+  order: 15
+  root: entmaxLoss
+  legend: [entPrediction, tsallis, indicator, logit]
+  paper: '@entmax'
+
+formulas:
+  entmaxLoss:
+    name: Fenchel–Young損失
+    symbol: 'L_\alpha'
+    formula: '@self=\sum_i(@entPrediction-@indicator)@logit\allowbreak +@tsallis'
+    text: 正解が1クラスのときの損失である．αが1なら交差エントロピー，2ならSparsemax損失に一致する．正解に確率0を割り当てても対数を取らないので有限の値になる．
+    keywords: entmax loss Fenchel-Young 損失 エントマックス
+    related: [crossEntropy]
+
+  entPrediction:
+    name: entmaxの予測確率
+    symbol: 'p_i'
+    formula: '@self=@entmax(z)_i'
+    text: ロジットとの内積とTsallisエントロピーの和を最大にする確率である．この最大値をロジットで微分すると予測確率になるため，損失の実装では予測をdetachして一次勾配を求められる．
+    keywords: 一般化エントロピー 疎な分布
+    related: [entmax15, sparsemax]
+
+example:
+  uses: [entmax, tsallis]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def entmax_loss(z, y, alpha):  # @logit @entAlpha
+        p = entmax(z, alpha).detach()  # @entPrediction @entmax
+        target = F.one_hot(y, z.size(-1))  # @indicator
+        score = ((p - target) * z).sum(-1)
+        return score + tsallis(p, alpha)  # @entmaxLoss @tsallis
+  scratch: |
+    import torch
+
+    def entmax_loss(z, y, alpha):  # @logit @entAlpha
+        p = entmax(z, alpha).detach()  # @entPrediction @entmax
+        average = (p * z).sum(-1)
+        correct = z.gather(-1, y[:, None]).squeeze(-1)  # @indicator
+        return average - correct + tsallis(p, alpha)  # @entmaxLoss @tsallis
+  sample: |
+    z = torch.tensor([[1., 0., -1.], [1., 0., -1.]], dtype=torch.float64)
+    y = torch.tensor([0, 2])
+    for alpha in (1., 1.5, 2.):
+        print(entmax_loss(z, y, alpha))

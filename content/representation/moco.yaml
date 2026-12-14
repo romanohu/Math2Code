@@ -1,0 +1,70 @@
+page:
+  name: MoCo
+  english: Momentum Contrast
+  order: 36
+  root: moCo
+  legend: [mocoPositive, mocoNeg, infoNce, temperature]
+  paper:
+    title: Momentum Contrast for Unsupervised Visual Representation Learning
+    url: https://arxiv.org/abs/1911.05722
+
+formulas:
+  moCo:
+    name: 過去のキーを負例にする対照損失
+    symbol: 'L_{\rm MoCo}'
+    formula: '@self=@average\allowbreak @infoNce{\ell_i}([@mocoPositive,@mocoNeg],0,@temperature)'
+    text: 各入力の正例を先頭に置き，残りを過去のバッチから保存した負例で埋める．例ではすべてのベクトルを正規化してから内積を取る．実装の正解列は全行で0になる．
+    keywords: MoCo v1 Momentum Contrast キュー 辞書学習
+    related: [simClr]
+
+  mocoPositive:
+    name: 対応するキーとの内積
+    symbol: 's_i^+'
+    formula: '@self=@dotProduct{q_i^{\mathsf T}@stopGradient[k_i^+]}'
+    text: 同じ画像から作った別の入力をキー側のエンコーダに通す．キー側への勾配を止め，クエリ側だけを損失から更新する．
+    related: [unitVector]
+
+  mocoNeg:
+    name: キューとの類似度の列
+    symbol: 's_i^-'
+    formula: '@self=@stopGradient[K^-]q_i'
+    text: 以前のミニバッチから得た単位ベクトルを行に並べた行列を使う．学習時には新しいキーを末尾に加え，古いキーを先頭から取り出す．
+    keywords: queue negative keys
+    related: [simMatrix]
+
+example:
+  uses: [infoNce]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def moco(q, key, queue, temperature):  # @temperature
+        q = F.normalize(q, dim=-1, eps=1e-8)
+        k = F.normalize(key.detach(), dim=-1, eps=1e-8)  # @stopGradient
+        bank = F.normalize(queue.detach(), dim=-1, eps=1e-8)  # @stopGradient
+        pos = (q * k).sum(-1, keepdim=True)  # @mocoPositive @dotProduct
+        neg = q @ bank.T  # @mocoNeg
+        scores = torch.cat([pos, neg], dim=1)
+        labels = torch.zeros(len(q), dtype=torch.long, device=q.device)
+        return info_nce(scores, labels, temperature).mean()  # @infoNce @moCo @average
+  scratch: |
+    import torch
+
+    def moco(q, key, queue, temperature):  # @temperature
+        def unit(x):
+            return x / x.square().sum(-1, keepdim=True).sqrt().clamp_min(1e-8)
+        q = unit(q)
+        k, bank = unit(key.detach()), unit(queue.detach())  # @stopGradient
+        rows = []
+        for x, y in zip(q, k):
+            pos = (x * y).sum().reshape(1)  # @mocoPositive @dotProduct
+            neg = (bank * x).sum(-1)  # @mocoNeg
+            rows.append(torch.cat([pos, neg]))
+        labels = torch.zeros(len(rows), device=q.device, dtype=torch.long)
+        loss = info_nce(torch.stack(rows), labels, temperature)  # @infoNce
+        return loss.sum() / len(q)  # @moCo @average
+  sample: |
+    q = torch.eye(2)
+    key = torch.tensor([[1., 0.], [0.6, 0.8]])
+    queue = torch.tensor([[-1., 0.], [0., -1.], [1., 1.]])
+    print(moco(q, key, queue, 0.5))

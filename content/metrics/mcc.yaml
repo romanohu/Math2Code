@@ -1,0 +1,72 @@
+page:
+  name: マシューズ相関係数
+  english: Matthews Correlation Coefficient
+  order: 48
+  root: mcc
+  legend: [mccNumerator, mccDenom, tp, tn]
+  paper:
+    title: Comparison of the Predicted and Observed Secondary Structure of T4 Phage Lysozyme
+    url: https://doi.org/10.1016/0005-2795(75)90109-9
+
+formulas:
+  mcc:
+    name: 正解ラベルと予測ラベルの相関
+    symbol: '\mathrm{MCC}'
+    formula: '@self=\frac{@mccNumerator}{@mccDenom}'
+    text: 正解と予測が完全に一致すれば1，すべて逆なら−1になる．どちらかが1種類の値しか取らない場合は相関が定まらないため，この実装では0を返す．
+    keywords: MCC Matthew φ係数 二値分類
+    related: [pearson, confusion]
+
+  mccNumerator:
+    name: 混同行列の行列式
+    symbol: '@tp\cdot @tn-@fp\cdot @fn'
+    formula: '\det @confusion=@self'
+    text: 正しく分類できた2種類の件数の積から，2種類の誤りの件数の積を引く．正負のラベルを正解側と予測側で同時に入れ替えても値は変わらない．
+    related: [determinant]
+
+  mccDenom:
+    name: 周辺度数による正規化
+    symbol: '\sqrt{@predCounts\,@actualCounts}'
+    formula: 'D=@sqrt{\sqrt{@predCounts\,@actualCounts}}'
+    text: 正解と予測それぞれについて，正例数と負例数を掛け，2つの積の平方根を取る．すべての点を同じクラスと予測すると分母は0になる．
+
+  predCounts:
+    name: 予測の正例数と負例数の積
+    symbol: 'N_{\hat +}N_{\hat -}'
+    formula: '@self=(@tp+@fp)\allowbreak (@tn+@fn)'
+    text: 混同行列の列ごとの合計を掛ける．
+
+  actualCounts:
+    name: 正解の正例数と負例数の積
+    symbol: 'N_+N_-'
+    formula: '@self=(@tp+@fn)\allowbreak (@tn+@fp)'
+    text: 混同行列の行ごとの合計を掛ける．
+
+example:
+  uses: [confusion]
+  torch: |
+    import torch
+
+    def mcc(y, pred):
+        c = confusion(y, pred).double()  # @confusion @tp @fp @tn @fn
+        num = torch.linalg.det(c)  # @mccNumerator
+        left = c.sum(0).prod()  # @predCounts
+        right = c.sum(1).prod()  # @actualCounts
+        denom = (left * right).sqrt()  # @mccDenom @sqrt
+        return num / denom if denom > 0 else c.new_zeros(())  # @mcc
+  scratch: |
+    import torch
+
+    def mcc(y, pred):
+        (tn, fp), (fn, tp) = confusion(y, pred).double()  # @confusion @tp @fp @tn @fn
+        num = tp * tn - fp * fn  # @mccNumerator
+        left = (tp + fp) * (tn + fn)  # @predCounts
+        right = (tp + fn) * (tn + fp)  # @actualCounts
+        denom = (left * right) ** 0.5  # @mccDenom @sqrt
+        return num / denom if denom > 0 else num.new_zeros(())  # @mcc
+  sample: |
+    y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
+    pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])
+    print(mcc(y, pred))
+    print(mcc(y, y))
+    print(mcc(y, 1 - y))

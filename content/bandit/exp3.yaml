@@ -1,0 +1,60 @@
+page:
+  name: EXP3
+  english: Exponential-weight Algorithm for Exploration and Exploitation
+  order: 20
+  root: expThree
+  legend: [expPolicy, rewardEstimate, exploreMix, actionsCount]
+  paper:
+    title: The Nonstochastic Multiarmed Bandit Problem
+    url: https://doi.org/10.1137/S0097539701398375
+
+formulas:
+  expThree:
+    name: 選んだ腕の重みの指数更新
+    symbol: 'w_i^+'
+    formula: '@self=w_i\exp\!\left(\frac{@exploreMix\,@rewardEstimate}{@actionsCount}\right),\allowbreak\quad a_t\sim @expPolicy'
+    text: 選んだ腕の報酬しか観測できない状況で，選択確率を使って報酬を補正する．例は0以上1以下の報酬を1回観測した直後の更新で，出力の確率は更新前のものである．
+    keywords: Exp3 敵対的バンディット importance weighting
+
+  expPolicy:
+    name: 一様探索を混ぜた選択分布
+    symbol: 'p'
+    formula: 'p_i=(1-@exploreMix)\frac{w_i}{\sum_j w_j}\allowbreak +\frac{@exploreMix}{@actionsCount}'
+    text: 各腕に正の確率を確保するため，正規化した重みに一様分布を混ぜる．すべての重みが等しければ一様な選択になる．
+    related: [epsilonGreedy]
+
+  rewardEstimate:
+    name: 選択確率で補正した報酬
+    symbol: '\hat r_i'
+    formula: '@self=\frac{@reward\mathbf1\{a_t=i\}}{@expPolicy{p_i}}'
+    text: 選ばれなかった腕の推定値を0とし，選んだ腕だけ実際の報酬を選択確率で割る．確率が小さいほど観測した1回の影響が大きい．
+
+  exploreMix:
+    name: 一様分布を混ぜる割合
+    symbol: '\gamma'
+    formula: '0<@self\leq1'
+    text: 確率の下限と更新幅の両方に影響する．この係数は将来の報酬の割引率とは異なる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def exp3(w, arm, reward, gamma):  # @exploreMix @reward
+        k = w.numel()  # @actionsCount
+        p = (1 - gamma) * F.normalize(w, p=1, dim=0) + gamma / k  # @expPolicy
+        estimate = torch.zeros_like(w)
+        estimate[arm] = reward / p[arm]  # @rewardEstimate
+        return p, w * torch.exp(gamma * estimate / k)  # @expThree
+  scratch: |
+    import torch
+
+    def exp3(w, arm, reward, gamma):  # @exploreMix @reward
+        k = len(w)  # @actionsCount
+        p = (1 - gamma) * w / w.sum() + gamma / k  # @expPolicy
+        estimate = reward / p[arm]  # @rewardEstimate
+        updated = w.clone()
+        updated[arm] *= (gamma * estimate / k).exp()  # @expThree
+        return p, updated
+  sample: |
+    print(exp3(torch.ones(3), 1, 0.8, 0.2))

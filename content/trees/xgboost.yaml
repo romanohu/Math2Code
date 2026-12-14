@@ -1,0 +1,67 @@
+page:
+  name: XGBoost
+  english: Extreme Gradient Boosting
+  order: 50
+  root: xgbLeaf
+  legend: [leafGrad, leafHess, leafL2]
+  paper:
+    title: "XGBoost: A Scalable Tree Boosting System"
+    url: https://arxiv.org/abs/1603.02754
+
+formulas:
+  xgbLeaf:
+    name: 葉に加える最適な値
+    symbol: 'w_j^*'
+    formula: '@self=-\frac{@leafGrad}{@leafHess+@leafL2}'
+    text: 葉jの損失を二次近似し，L2罰則を加えて最小にする値を求める．例の損失は二乗誤差の半分である．λが0なら出力は擬似残差の平均になり，正ならその絶対値が小さくなる．
+    keywords: XGBoost second order 葉の重み Newton boost
+    related: [gradientBoost, taylor]
+
+  leafGrad:
+    name: 葉の一次微分の合計
+    symbol: 'G_j'
+    formula: '@self=\sum_{i\in I_j}\frac{\partial\ell_i}{\partial @pred}'
+    text: 葉の標本集合をIⱼとする．損失を現在の予測値で微分して足す．ここで使う損失なら，予測から正解を引いた値の合計である．
+    keywords: gradient sum
+    related: [gradVector, mse]
+
+  leafHess:
+    name: 葉の二次微分の合計
+    symbol: 'H_j'
+    formula: '@self=\sum_{i\in I_j}\frac{\partial^2\ell_i}{\partial @pred^2}'
+    text: 出力を少し動かしたときの勾配の変化を表す．二乗誤差の半分では標本ごとに1なので，合計は葉の件数になる．
+    keywords: Hessian sum curvature
+    related: [hessian]
+
+  leafL2:
+    name: 葉の出力に対する正則化係数
+    symbol: '\lambda'
+    formula: '\Omega_j=\tfrac12 @self w_j^2'
+    text: 予測に加える値が大きい葉ほど強く罰する．λを大きくすると，特に標本数が少ない葉で更新が小さくなる．
+    keywords: reg_lambda
+    related: [ridge]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def leaf_value(pred, target, lam):  # @pred @leafL2
+        p = pred.detach().requires_grad_()
+        loss = F.mse_loss(p, target, reduction="sum") / 2
+        g = torch.autograd.grad(loss, p, create_graph=True)[0]
+        grad = g.sum()  # @leafGrad
+        hess = torch.autograd.grad(grad, p)[0].sum()  # @leafHess
+        return -grad.detach() / (hess + lam)  # @xgbLeaf
+  scratch: |
+    import torch
+
+    def leaf_value(pred, target, lam):  # @pred @leafL2
+        grad = (pred - target).sum()  # @leafGrad
+        hess = pred.numel()  # @leafHess
+        return -grad / (hess + lam)  # @xgbLeaf
+  sample: |
+    pred = torch.tensor([2., 2.])
+    target = torch.tensor([3., 5.])
+    print(leaf_value(pred, target, 0.))
+    print(leaf_value(pred, target, 2.))

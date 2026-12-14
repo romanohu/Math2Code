@@ -1,0 +1,53 @@
+page:
+  name: 最小二乗法
+  english: Ordinary Least Squares
+  order: 10
+  root: leastSquares
+  legend: [residualEnergy, layerInput, regressionWeight, responseVector]
+  paper:
+    label: 原典
+    title: Nouvelles méthodes pour la détermination des orbites des comètes
+    url: https://www.york.ac.uk/depts/maths/histstat/legendre2.pdf
+
+formulas:
+  leastSquares:
+    name: 二乗誤差を最小にする係数
+    symbol: '\hat w'
+    formula: '@self=\arg\min_{@regressionWeight}\,@residualEnergy'
+    text: 誤差を二乗して足し，その和を最小にする係数を求める．例では先頭の列を1にして切片も推定する．スクラッチ版は列が一次独立な行列を仮定する．
+    keywords: OLS least squares 最小自乗法 torch.linalg.lstsq
+    related: [linearRegression, mse, pseudo, qr]
+
+  residualEnergy:
+    name: 残差平方和
+    symbol: '\lVert @layerInput @regressionWeight-@responseVector\rVert_2^2'
+    formula: '@self=\sum_{i=1}^{N}@square'
+    text: モデルの予測を行列積でまとめ，正解との差の二乗和を取る．標本数で割ると平均二乗誤差になる．
+    keywords: RSS SSE 二乗和
+    related: [lTwo, mse]
+
+  responseVector:
+    name: 目的変数の列
+    symbol: 'y'
+    formula: '@self=(@truth{y_1},\ldots,@truth{y_N})^{\mathsf T}'
+    text: N件の正解値を入力行列と同じ順で並べる．例では長さ3のベクトルで表す．
+    keywords: 応答変数 従属変数
+
+example:
+  torch: |
+    import torch
+
+    def least_squares(x, y):  # @layerInput @responseVector
+        fit = torch.linalg.lstsq(x, y)  # @leastSquares @residualEnergy
+        return fit.solution  # @regressionWeight
+  scratch: |
+    import torch
+
+    def least_squares(x, y):  # @layerInput @responseVector
+        gram = x.T @ x  # @residualEnergy
+        rhs = x.T @ y  # @residualEnergy
+        return torch.linalg.solve(gram, rhs)  # @leastSquares @regressionWeight
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
+    y = torch.tensor([1., 2., 4.])
+    print(least_squares(x, y))

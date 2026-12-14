@@ -2,9 +2,19 @@ import { defineConfig } from 'vite'
 import { loadCatalog } from './scripts/catalog.mjs'
 
 const catalogId = 'virtual:catalog'
-const sections = ['groups', 'parts', 'examples']
+const sections = ['groups', 'parts', 'descriptions', 'examples']
 const modules = new Map(sections.map(key => [`${catalogId}/${key}`, key]))
 let catalog
+
+function loadSections() {
+  const { groups, parts, examples } = loadCatalog()
+  const descriptions = {}
+  for (const [id, { name, text, keywords, ...formula }] of Object.entries(parts)) {
+    descriptions[id] = { name, text, keywords }
+    parts[id] = formula
+  }
+  return { groups, parts, descriptions, examples }
+}
 
 export default defineConfig({
   base: './',
@@ -13,6 +23,7 @@ export default defineConfig({
       output: { manualChunks: {
         katex: ['katex'],
         formulas: [`${catalogId}/parts`],
+        descriptions: [`${catalogId}/descriptions`],
         examples: [`${catalogId}/examples`],
       } },
     },
@@ -25,11 +36,14 @@ export default defineConfig({
     load(id) {
       if (id === '\0' + catalogId) {
         const imports = sections.map(key => `import ${key} from '${catalogId}/${key}'`)
-        return [...imports, `export default { ${sections.join(', ')} }`].join('\n')
+        return [...imports,
+          'for (const id in parts) Object.assign(parts[id], descriptions[id])',
+          'export default { groups, parts, examples }',
+        ].join('\n')
       }
       const key = modules.get(id.slice(1))
       if (key) {
-        catalog ??= loadCatalog()
+        catalog ??= loadSections()
         return `export default ${JSON.stringify(catalog[key])}`
       }
     },

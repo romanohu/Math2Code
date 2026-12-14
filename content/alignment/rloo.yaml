@@ -1,0 +1,55 @@
+page:
+  name: RLOO
+  english: REINFORCE Leave-One-Out
+  order: 27
+  root: rloo
+  legend: [looMean, groupReward]
+  paper:
+    title: "Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs"
+    url: https://arxiv.org/abs/2402.14740
+
+formulas:
+  rloo:
+    name: 他の回答を基準にした優位性
+    symbol: 'A_i^{\rm LOO}'
+    formula: '@self=@groupReward-@looMean'
+    text: 同じプロンプトから独立に生成したG個の回答を比べる．自分の報酬を平均から外すので，回答自身の良し悪しが基準値に入らない．報酬が1，2，3なら優位性は−1.5，0，1.5になる．
+    keywords: REINFORCE leave one out baseline RLHF
+    related: [baseReinforce, grpo]
+
+  looMean:
+    name: 残りの回答の平均報酬
+    symbol: 'b_{-i}'
+    formula: '@self=\frac{1}{@groupSize-1}\sum_{j\ne i}@groupReward{r_j}'
+    text: 報酬を全回答で合計し，自分の報酬を引いて残りの個数で割る．全員の報酬が等しければ，優位性は全員0になる．
+    keywords: leave-one-out
+
+  groupSize:
+    name: プロンプトあたりの回答数
+    symbol: 'G'
+    formula: '@self\geq2'
+    text: 少なくとも1つの比較相手が必要なので，2つ以上の回答を用意する．
+
+example:
+  torch: |
+    import torch
+
+    def rloo(rewards):  # @groupReward
+        n = rewards.size(-1)  # @groupSize
+        total = rewards.sum(-1, keepdim=True)
+        baseline = (total - rewards) / (n - 1)  # @looMean
+        return rewards - baseline  # @rloo
+  scratch: |
+    import torch
+
+    def rloo(rewards):  # @groupReward
+        n = rewards.size(-1)  # @groupSize
+        out = []
+        for i in range(n):
+            others = torch.cat([rewards[:, :i], rewards[:, i+1:]], dim=1)
+            baseline = others.mean(-1)  # @looMean
+            out.append(rewards[:, i] - baseline)  # @rloo
+        return torch.stack(out, dim=1)
+  sample: |
+    rewards = torch.tensor([[1., 2., 3.], [2., 2., 2.]])
+    print(rloo(rewards))

@@ -1,0 +1,63 @@
+page:
+  name: 割引累積利得
+  english: Discounted Cumulative Gain
+  order: 105
+  root: dcg
+  legend: [rankGain, rankDiscount, relevance]
+  paper:
+    label: 基礎論文
+    title: Cumulated Gain-Based Evaluation of IR Techniques
+    url: https://doi.org/10.1145/582415.582418
+
+formulas:
+  dcg:
+    name: 順位で割り引いた関連度の合計
+    symbol: '\mathrm{DCG}_k'
+    formula: '@self=\sum_{j=1}^k\frac{@rankGain}{@rankDiscount}'
+    text: 上位k件の評価を，順位が下の結果ほど寄与が小さくなるように足す．ここでは非負の関連度を指数で利得に変え，関連度の高い文書を上位に出すことを重視する．
+    keywords: DCG ranking 検索 ランキング
+    related: [mrr]
+
+  rankGain:
+    name: 文書が持つ利得
+    symbol: '2^{@relevance}-1'
+    formula: 'g_j=@self'
+    text: 関連度が0，1，2，3なら利得は0，1，3，7になる．関連度そのものを使う規約もあるため，比較するときは規約をそろえる．
+
+  relevance:
+    name: j位の文書の関連度
+    symbol: 'r_j'
+    formula: '@self\geq0'
+    text: 検索結果に対して付けた評価である．モデルの予測スコアで並べ替えた後に，その順で正解の関連度を読む．
+    keywords: relevance score
+
+  rankDiscount:
+    name: 順位による割引の分母
+    symbol: '\log_2(j+1)'
+    formula: 'd_j=@self'
+    text: 1位では1なので利得がそのまま加わる．3位なら2で割り，7位なら3で割る．
+    keywords: logarithmic discount
+
+example:
+  torch: |
+    import torch
+
+    def dcg(relevance, k):  # @relevance
+        rel = relevance[..., :k].float()
+        ranks = torch.arange(1, rel.size(-1) + 1, device=rel.device)
+        gain = torch.exp2(rel) - 1  # @rankGain
+        discount = torch.log2(ranks + 1)  # @rankDiscount
+        return (gain / discount).sum(-1)  # @dcg
+  scratch: |
+    import torch
+    import math
+
+    def dcg(relevance, k):  # @relevance
+        out = relevance.new_zeros(relevance.shape[:-1], dtype=torch.float32)
+        for j in range(1, min(k, relevance.size(-1)) + 1):
+            gain = 2. ** relevance[..., j-1] - 1  # @rankGain
+            out = out + gain / math.log2(j + 1)  # @rankDiscount @dcg
+        return out
+  sample: |
+    rel = torch.tensor([[1, 3, 0, 2], [3, 2, 1, 0]])
+    print(dcg(rel, 3))

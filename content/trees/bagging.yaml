@@ -1,0 +1,52 @@
+page:
+  name: バギング
+  english: Bootstrap Aggregating
+  order: 30
+  root: bagging
+  legend: [bootstrapModel, bagCount]
+  paper:
+    title: Bagging Predictors
+    url: https://doi.org/10.1023/A:1018054314350
+
+formulas:
+  bagging:
+    name: 復元抽出したモデルの平均
+    symbol: '\hat f(x)'
+    formula: '@self=\frac{1}{@bagCount}\sum_{b=1}^{@bagCount}@bootstrapModel'
+    text: 元の学習データと同じ件数を復元抽出し，別々に学習したモデルの予測を平均する．例では木の代わりに標本平均を返すモデルを使い，抽出の違いだけを比べる．
+    keywords: bootstrap aggregating ブートストラップ 復元抽出 アンサンブル
+    related: [sampleMean]
+
+  bootstrapModel:
+    name: 再標本化したデータで学ぶモデル
+    symbol: 'f_b(x)'
+    formula: 'D_b=\{(x_{i_s},y_{i_s})\}_{s=1}^N'
+    text: 同じ標本が複数回選ばれてもよい．例の1組目では0番目の標本が2回出て，1番目は選ばれない．
+    keywords: 再標本化 bootstrap
+
+  bagCount:
+    name: 平均するモデル数
+    symbol: 'B'
+    formula: 'b=1,\ldots,@self'
+    text: 復元抽出を繰り返す回数である．モデルどうしの予測誤差の相関が小さいほど，平均による分散の低下が大きくなる．
+    keywords: n_estimators
+
+example:
+  torch: |
+    import torch
+
+    def bagging(y, indices):  # @bagCount
+        predictions = y[indices].mean(dim=1)  # @bootstrapModel
+        return predictions.mean()  # @bagging
+  scratch: |
+    import torch
+
+    def bagging(y, indices):  # @bagCount
+        total = 0.
+        for ids in indices:
+            total += y[ids].sum() / len(ids)  # @bootstrapModel
+        return total / len(indices)  # @bagging
+  sample: |
+    y = torch.tensor([1., 4., 7.])
+    ids = torch.tensor([[0, 0, 2], [1, 2, 2], [0, 1, 1]])
+    print(bagging(y, ids))

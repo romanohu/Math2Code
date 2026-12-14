@@ -1,0 +1,49 @@
+page:
+  name: Lasso回帰
+  english: Lasso Regression
+  order: 20
+  root: lasso
+  legend: [residualEnergy, lassoPenalty, penaltyStrength]
+  paper:
+    title: Regression Shrinkage and Selection via the Lasso
+    url: https://doi.org/10.1111/j.2517-6161.1996.tb02080.x
+
+formulas:
+  lasso:
+    name: L1正則化付き回帰の目的関数
+    symbol: 'J(w)'
+    formula: '@self=\tfrac12 @residualEnergy\allowbreak +@lassoPenalty'
+    text: 係数の絶対値の和を罰則とする．二乗和を罰則にした場合と違い，最小点で一部の係数がちょうど0になりうる．例では候補の係数を与え，目的関数の値を計算する．
+    keywords: Lasso ラッソ スパース回帰 特徴選択 L1正則化
+    related: [leastSquares, ridge]
+
+  lassoPenalty:
+    name: 係数の絶対値への罰則
+    symbol: '@penaltyStrength @lOne{\lVert @regressionWeight\rVert_1}'
+    formula: '@self=@penaltyStrength\sum_j\lvert w_j\rvert'
+    text: 小さな係数にも大きな係数にも，絶対値が1増えるごとに同じ罰則が加わる．各列の単位が異なる場合は事前に尺度をそろえる．
+    keywords: L1 penalty
+    related: [zScore]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def lasso(x, y, w, lam):  # @layerInput @responseVector @regressionWeight @penaltyStrength
+        loss = F.mse_loss(x @ w, y, reduction="sum")  # @residualEnergy
+        penalty = lam * torch.linalg.vector_norm(w, 1)  # @lassoPenalty @lOne
+        return 0.5 * loss + penalty  # @lasso
+  scratch: |
+    import torch
+
+    def lasso(x, y, w, lam):  # @layerInput @responseVector @regressionWeight @penaltyStrength
+        error = (x * w).sum(-1) - y
+        loss = (error * error).sum()  # @residualEnergy
+        penalty = lam * w.abs().sum()  # @lassoPenalty @lOne
+        return 0.5 * loss + penalty  # @lasso
+  sample: |
+    x = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
+    y = torch.tensor([1., 2., 3.])
+    print(lasso(x, y, torch.tensor([1., 0.]), 0.5))
+    print(lasso(x, y, torch.tensor([0., 0.5]), 0.5))
