@@ -1,0 +1,57 @@
+page:
+  name: 内積
+  english: Dot Product
+  order: 10
+  root: dotProduct
+  legend: [pair, leftVector, rightVector, length]
+
+formulas:
+  dotProduct:
+    name: ベクトルの内積
+    symbol: '\mathbf{x}^{\mathsf T}\mathbf{y}'
+    formula: '@self = \sum_{i=1}^{@length} @pair'
+    text: 同じ長さの実ベクトルどうしで，対応する成分の積を足します．結果はスカラーです．直交する2つのベクトルの内積は0になります．
+    keywords: dot product torch.dot スカラー積
+
+  pair:
+    name: 成分ごとの積
+    symbol: '@leftVector\,@rightVector'
+    text: 同じ位置にある2つの成分を掛けます．符号が同じなら正，異なれば負になり，どちらかが0なら寄与も0になります．
+
+  leftVector:
+    name: 第1ベクトル
+    symbol: 'x_i'
+    formula: '\mathbf{x}=(x_1,\ldots,x_d)^{\mathsf T}'
+    text: 第1ベクトルのi番目の成分です．torch.dotでは1次元のテンソルを使います．
+
+  rightVector:
+    name: 第2ベクトル
+    symbol: 'y_i'
+    formula: '\mathbf{y}=(y_1,\ldots,y_d)^{\mathsf T}'
+    text: 第2ベクトルのi番目の成分です．第1ベクトルと同じ長さである必要があります．
+
+  length:
+    name: 次元数
+    symbol: 'd'
+    formula: 'd = \operatorname{dim}(\mathbf{x}) = \operatorname{dim}(\mathbf{y})'
+    text: 各ベクトルの成分の個数で，積を足し合わせる回数でもあります．
+
+example:
+  torch: |
+    import torch
+
+    def dot(x, y):  # @leftVector @rightVector
+        return torch.dot(x, y)  # @dotProduct @pair @length
+  scratch: |
+    import torch
+
+    def dot(x, y):  # @leftVector @rightVector
+        total = x.new_zeros(())
+        for i in range(len(x)):  # @length
+            total = total + x[i] * y[i]  # @pair
+        return total  # @dotProduct
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    y = torch.tensor([3., 1., -1.])
+    print(dot(x, y))
+

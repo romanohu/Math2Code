@@ -1,0 +1,42 @@
+page:
+  name: 分散
+  english: Variance
+  order: 20
+  root: variance
+  legend: [deviation, expectation, probability]
+
+formulas:
+  variance:
+    name: 離散分布の分散
+    symbol: '\mathrm{Var}(X)'
+    formula: '@self=\sum_{i=1}^K @probability\,(@deviation)^2'
+    text: 平均からのずれの二乗を確率で重み付けした値です．値が平均の近くに集まるほど，分散は小さくなります．
+
+  deviation:
+    name: 偏差
+    symbol: '@outcome-@expectation{\mu}'
+    formula: 'd_i=@self'
+    text: 各実現値から分布の期待値を引いた量です．実現値が期待値を下回ると負になります．
+
+example:
+  torch: |
+    import torch
+
+    def variance(x, p):  # @outcome @probability
+        mean = torch.dot(p, x)  # @expectation
+        diff = x - mean  # @deviation
+        return torch.dot(p, diff.square())  # @variance
+  scratch: |
+    import torch
+
+    def variance(x, p):  # @outcome @probability
+        mean = (p * x).sum()  # @expectation
+        total = 0.0
+        for i in range(len(x)):
+            diff = x[i] - mean  # @deviation
+            total += p[i] * diff * diff  # @variance
+        return total
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    p = torch.tensor([0.2, 0.3, 0.5])
+    print(variance(x, p))

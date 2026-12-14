@@ -1,0 +1,108 @@
+page:
+  name: PPO
+  english: Proximal Policy Optimization
+  order: 10
+  root: ppo
+  legend: [ratio, adv, clip, eps]
+  paper:
+    title: Proximal Policy Optimization Algorithms
+    url: https://arxiv.org/abs/1707.06347
+
+formulas:
+  ppo:
+    name: クリップ付き目的関数
+    symbol: 'L^{\mathrm{CLIP}}(\theta)'
+    formula: '@self = @mean\big[\,@min\!\big(@raw,\;\allowbreak @bound\big)\,\big]'
+    text: 方策を更新する利得を，確率比が変わりすぎたときに抑えます．この式を最大化するため，最小化用のコードでは符号を反転します．
+    keywords: PPO-Clip clipped surrogate objective 方策損失
+
+  ratio:
+    name: 確率比
+    symbol: 'r_t(\theta)'
+    formula: '@self = \frac{@policy}{@old}=\exp(@logDiff)'
+    text: 同じ状態で同じ行動を選ぶ確率が，方策の更新前から何倍になったかを表します．実装では，対数確率の差を指数関数に通して同じ比を求めます．
+    keywords: probability ratio 尤度比 重要度サンプリング
+
+  logDiff:
+    name: 対数確率の差
+    symbol: '\Delta\ell_t'
+    formula: '@self=\log @policy-\log @old'
+    text: 確率の比の対数は，それぞれの確率の対数の差です．確率が非常に小さいときも，対数のまま引き算すれば，0に丸められた値どうしの割り算を避けられます．
+    keywords: log probability log ratio
+
+  clip:
+    name: クリッピング
+    symbol: '\operatorname{clip}'
+    formula: '@self(r,1-@eps,1+@eps)=\allowbreak \min(\max(@ratio{r},1-@eps),1+@eps)'
+    text: 確率比を指定した区間内に収めます．例えば幅が0.2なら，1.4は1.2に，0.7は0.8になります．
+    keywords: clamp
+
+  eps:
+    name: クリップ幅
+    symbol: '\epsilon'
+    formula: '@self=0.2\ \Rightarrow\ [0.8,1.2]'
+    text: 確率比の基準値1から上下に許す幅です．実装例では0.2を使います．方策そのものの変化量を直接制限する値ではありません．
+    keywords: epsilon
+
+  mean:
+    name: 経験平均
+    symbol: '\hat{\mathbb E}_t'
+    formula: '@self[f_t]=\frac{1}{N}\sum_{t=1}^{N}@min{f_t}'
+    text: ミニバッチ内で各時刻の利得を足し，サンプル数で割ります．
+    keywords: 期待値 expectation mean
+    related: [expectation]
+
+  min:
+    name: 最小値
+    symbol: '\min'
+    formula: 'f_t = @self\big(@raw,\;\allowbreak @bound\big)'
+    text: 各時刻で2つの利得の小さい方を使います．アドバンテージが正のときは上側，負のときは下側の過大な改善を抑えます．
+    keywords: minimum
+
+  raw:
+    name: クリップ前の利得
+    symbol: '@ratio\,@adv'
+    text: 確率比を重みとしてアドバンテージに掛けます．更新前の方策で収集した行動を，現在の方策に合わせて重み付けします．
+
+  bound:
+    name: クリップ後の利得
+    short: '\operatorname{clip}(r_t,\ldots)\hat A_t'
+    symbol: '@clip(@ratio,1-@eps,1+@eps)\,@adv'
+    text: 確率比をクリップしてからアドバンテージに掛けます．
+
+example:
+  torch: |
+    import torch
+
+    def ppo_loss(log_p, log_p_old, adv, eps=0.2):
+        log_ratio = log_p - log_p_old.detach()  # @logDiff
+        ratio = torch.exp(log_ratio)  # @ratio
+        adv = adv.detach()  # @adv
+
+        surr1 = ratio * adv  # @raw
+        clipped = torch.clamp(ratio, 1 - eps, 1 + eps)  # @clip @eps
+        surr2 = clipped * adv  # @bound
+
+        objective = torch.minimum(surr1, surr2)  # @min
+        return -objective.mean()  # @ppo @mean
+  scratch: |
+    import torch
+
+    def ppo_loss(log_p, log_p_old, adv, eps=0.2):
+        log_ratio = log_p - log_p_old.detach()  # @logDiff
+        ratio = log_ratio.exp()  # @ratio
+        adv = adv.detach()  # @adv
+
+        surr1 = ratio * adv  # @raw
+        lo, hi = 1 - eps, 1 + eps  # @eps
+        clipped = torch.where(ratio < lo, lo, ratio)  # @clip
+        clipped = torch.where(clipped > hi, hi, clipped)  # @clip
+        surr2 = clipped * adv  # @bound
+
+        obj = torch.where(surr1 < surr2, surr1, surr2)  # @min
+        return -obj.sum() / obj.numel()  # @ppo @mean
+  sample: |
+    log_p = torch.tensor([0.7, 0.3]).log()
+    log_p_old = torch.tensor([0.5, 0.5]).log()
+    adv = torch.tensor([1.0, -0.5])
+    print(ppo_loss(log_p, log_p_old, adv))

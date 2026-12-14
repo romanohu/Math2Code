@@ -1,0 +1,52 @@
+page:
+  name: 期待値
+  english: Expected Value
+  order: 10
+  root: expectation
+  legend: [weighted, probability, outcome]
+
+formulas:
+  expectation:
+    name: 離散分布の期待値
+    symbol: '\mathbb E[X]'
+    formula: '@self=\sum_{i=1}^K @weighted'
+    text: 確率変数が取り得る値を，それぞれの出現確率で重み付けして足します．すべて等確率なら算術平均と一致します．
+    keywords: expectation 平均
+
+  weighted:
+    name: 重み付きの値
+    symbol: '@probability\,@outcome'
+    text: 一つの実現値が期待値に寄与する量です．例えば3が確率0.5で出るとき，期待値に1.5を加えます．
+
+  probability:
+    name: 確率
+    symbol: 'p_i'
+    formula: '@self=P(X=@outcome),\quad\sum_i p_i=1'
+    text: 実現値が出る確率です．すべて非負で，合計が1になるようにします．
+    keywords: probability
+
+  outcome:
+    name: 実現値
+    symbol: 'x_i'
+    formula: 'X\in\{x_1,\ldots,x_K\}'
+    text: 確率変数Xが取り得るi番目の値です．例では1，2，3のいずれかを取ります．
+    keywords: outcome
+
+example:
+  torch: |
+    import torch
+
+    def expectation(x, p):  # @outcome @probability
+        return torch.dot(p, x)  # @expectation @weighted
+  scratch: |
+    import torch
+
+    def expectation(x, p):  # @outcome @probability
+        total = 0.0
+        for i in range(len(x)):
+            total += p[i] * x[i]  # @weighted
+        return total  # @expectation
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    p = torch.tensor([0.2, 0.3, 0.5])
+    print(expectation(x, p))

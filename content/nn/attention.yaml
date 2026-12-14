@@ -1,0 +1,94 @@
+page:
+  name: Attention
+  english: Scaled Dot-Product Attention
+  order: 20
+  root: attention
+  legend: [scores, weights, scale, attnValue]
+  paper:
+    title: Attention Is All You Need
+    url: https://arxiv.org/abs/1706.03762
+
+formulas:
+  attention:
+    name: スケールド内積注意
+    symbol: '\mathrm{Attention}'
+    formula: '@self(@query,@key,@attnValue)=\allowbreak @weights\,@attnValue'
+    text: 各クエリとキーの類似度から，どのバリューをどれだけ参照するか決めます．例ではマスクとドロップアウトを使わず，1ヘッドの計算を示します．
+    keywords: アテンション Transformer 注意機構
+
+  scores:
+    name: 注意スコア
+    symbol: '\frac{@dot}{@scale}'
+    formula: 'S_{ij}=\frac{@dot{q_i^\mathsf T k_j}}{@scale}'
+    text: クエリとキーの全組み合わせの内積を，キーの次元数の平方根で割ります．行がクエリ，列がキーです．
+
+  dot:
+    name: 内積
+    symbol: '@query @key^{\mathsf T}'
+    formula: '(@self)_{ij}=@dotProduct{q_i^{\mathsf T}k_j}'
+    text: キーの末尾2軸を入れ替えて行列積を取ります．各要素は対応するクエリとキーの成分積の和です．
+    related: [dotProduct, matrixProduct]
+
+  weights:
+    name: 注意の重み
+    short: 'W'
+    symbol: '@softmax\!\left(@scores\right)'
+    formula: 'w_{ij}=@softmax(@scores{S_{i,:}})_j'
+    text: スコア行列のi行目にSoftmaxを適用し，j列目の値を取り出します．各行の重みの合計は1になります．
+    keywords: attention weights
+    related: [softmax]
+
+  scale:
+    name: スケール
+    symbol: '\sqrt{@dimension}'
+    text: 各成分が独立で平均0，分散1の場合，内積の分散は次元数に比例します．標準偏差で割ることでSoftmaxの飽和を抑えます．
+
+  dimension:
+    name: キーの次元数
+    symbol: 'd_k'
+    text: クエリとキーで共通の特徴量数です．テンソルの最後の軸から取得します．
+
+  query:
+    name: クエリ
+    symbol: 'Q'
+    formula: 'Q\in\mathbb R^{N\times @dimension}'
+    text: 参照したい情報の特徴を表すベクトルをN行にまとめます．
+    keywords: query
+
+  key:
+    name: キー
+    symbol: 'K'
+    formula: 'K\in\mathbb R^{M\times @dimension}'
+    text: 参照先の特徴を表すベクトルをM行にまとめます．同じ行のバリューと組になります．
+    keywords: key
+
+  attnValue:
+    name: バリュー
+    symbol: 'V'
+    formula: 'o_i=\sum_{j=1}^{M}@weights{w_{ij}}v_j'
+    text: 各参照先が持つ内容です．クエリごとに，注意の重みを使って行ベクトルを足し合わせます．
+    keywords: value
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def attention(q, k, v):  # @query @key @attnValue
+        return F.scaled_dot_product_attention(q, k, v)  # @attention @dot @scores @weights @scale @dimension
+  scratch: |
+    import torch
+
+    def attention(q, k, v):  # @query @key @attnValue
+        scale = k.size(-1) ** 0.5  # @dimension @scale
+        dot = q @ k.transpose(-2, -1)  # @dot
+        scores = dot / scale  # @scores
+        scores = scores - scores.amax(-1, keepdim=True)  # @weights
+        w = scores.exp()  # @weights
+        w = w / w.sum(-1, keepdim=True)  # @weights
+        return w @ v  # @attention @attnValue
+  sample: |
+    q = torch.tensor([[[1., 0.], [0., 1.]]])
+    k = torch.tensor([[[1., 1.], [1., 0.]]])
+    v = torch.tensor([[[2., 0.], [0., 3.]]])
+    print(attention(q, k, v))

@@ -1,0 +1,69 @@
+page:
+  name: 確率的勾配降下法
+  english: Stochastic Gradient Descent
+  order: 10
+  root: sgd
+  legend: [gradient, learningRate, parameter, step]
+  paper:
+    label: 基礎論文
+    title: A Stochastic Approximation Method
+    url: https://www.columbia.edu/~ww2040/8100F16/RM51.pdf
+
+formulas:
+  sgd:
+    name: パラメータの更新
+    symbol: '\theta_{t+1}'
+    formula: '@self = @parameter - @step'
+    text: ミニバッチの損失が小さくなる方向にパラメータを動かします．例ではモメンタムや重み減衰を使わず，1回分の更新を行います．
+    keywords: SGD 勾配降下法 最急降下法
+
+  gradient:
+    name: 勾配
+    symbol: 'g_t'
+    formula: '@self=\nabla_{\theta}\mathcal L_{\mathcal B_t}(@parameter)'
+    text: ミニバッチの損失を各パラメータで偏微分し，並べたものです．実行例では逆伝播で求めた勾配を更新関数に渡します．
+    keywords: gradient backward 微分
+    related: [mse]
+
+  learningRate:
+    name: 学習率
+    symbol: '\eta'
+    formula: '@self>0'
+    text: 1回の更新で動く量を調整する係数です．勾配が同じなら，学習率を2倍にすると更新量も2倍になります．
+    keywords: learning rate lr
+
+  parameter:
+    name: パラメータ
+    symbol: '\theta_t'
+    text: 更新前の学習対象です．勾配と同じ形状のテンソルとして表します．
+    keywords: parameter weights
+
+  step:
+    name: 更新量
+    symbol: '@learningRate\,@gradient'
+    formula: '\Delta\theta_t=-@self'
+    text: 勾配に学習率を掛け，符号を反転させたものが，現在のパラメータに加える差分です．
+
+example:
+  torch: |
+    import torch
+
+    def sgd(w, grad, lr=0.1):
+        param = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.SGD([param], lr=lr)  # @learningRate
+        param.grad = grad  # @gradient
+        opt.step()  # @sgd @step
+        return param.detach()
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def sgd(w, grad, lr=0.1):  # @parameter @gradient @learningRate
+        step = lr * grad  # @step
+        return w - step  # @sgd
+  sample: |
+    w = torch.tensor([1., 2.], requires_grad=True)
+    loss = ((w - 3) ** 2).mean()
+    loss.backward()
+    print(sgd(w, w.grad))
+

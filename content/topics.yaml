@@ -1,0 +1,6 @@
+- { id: rl, name: 強化学習, icon: brain }
+- { id: nn, name: ニューラルネット, icon: layers }
+- { id: loss, name: 損失関数, icon: loss }
+- { id: optimization, name: 最適化, icon: optimize }
+- { id: probability, name: 確率・統計, icon: probability }
+- { id: linear, name: 線形代数, icon: matrix }

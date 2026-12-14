@@ -1,0 +1,87 @@
+page:
+  name: GAE
+  english: Generalized Advantage Estimation
+  order: 20
+  root: adv
+  legend: [delta, gamma, lambda, horizon]
+  paper:
+    title: High-Dimensional Continuous Control Using Generalized Advantage Estimation
+    url: https://arxiv.org/abs/1506.02438
+
+formulas:
+  adv:
+    name: アドバンテージ
+    symbol: '\hat A_t'
+    formula: '@self=\sum_{\ell=0}^{@horizon -t-1}(@gamma @lambda)^\ell @delta{\delta_{t+\ell}}'
+    text: 選んだ行動が，その状態での平均的な行動よりどれだけ良かったかを推定します．ここでは将来のTD誤差を重み付きで足すGAEを使います．
+    keywords: GAE advantage generalized advantage estimation
+
+  delta:
+    name: TD誤差
+    symbol: '\delta_t'
+    formula: '@self=@reward+@gamma @value{V(s_{t+1})}-@value'
+    text: 報酬と次の状態価値から作った予測が，現在の状態価値をどれだけ上回ったかを表します．
+    keywords: temporal difference
+
+  gamma:
+    name: 割引率
+    symbol: '\gamma'
+    formula: '0\leq @self\leq 1'
+    text: 将来の報酬をどれだけ重視するかを決めます．0なら直後の報酬だけを使います．
+    keywords: discount factor
+
+  lambda:
+    name: GAEの減衰率
+    symbol: '\lambda'
+    formula: '0\leq @self\leq 1'
+    text: 0なら現在のTD誤差だけを使い，1に近づけるほど先の誤差も反映します．
+    keywords: lambda
+
+  horizon:
+    name: 区間の長さ
+    symbol: 'T'
+    text: 一つの軌跡から切り出したステップ数です．報酬はT個，状態価値は末尾も含めてT+1個使います．
+
+  value:
+    name: 状態価値
+    symbol: 'V(s_t)'
+    formula: 'V^\pi(s_t)=\mathbb E_\pi\!\left[\sum_{k=0}^\infty @gamma^k @reward{R_{t+k}}\mid s_t\right]'
+    text: 状態から先に得られる割引報酬和の予測値です．エピソードが終了した状態では0，途中で区切った場合は末尾の予測値を使います．
+    keywords: value function
+    related: [bellman]
+
+  reward:
+    name: 報酬
+    symbol: 'R_t'
+    text: 時刻tで行動した直後に環境から受け取るスカラー値です．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def gae(rewards, values, gamma=0.99, lam=0.95):  # @gamma @lambda
+        T = len(rewards)  # @horizon
+        td = rewards + gamma * values[1:] - values[:-1]  # @delta @reward @value
+        adv = torch.empty_like(td)
+        acc = 0.0
+        for t in reversed(range(T)):
+            acc = td[t] + gamma * lam * acc  # @adv @gamma @lambda
+            adv[t] = acc  # @adv
+        return adv
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def gae(rewards, values, gamma=0.99, lam=0.95):  # @gamma @lambda
+        T = len(rewards)  # @horizon
+        td = rewards + gamma * values[1:] - values[:-1]  # @delta @reward @value
+        adv = torch.zeros_like(td)
+        for t in range(T):
+            for k in range(T - t):
+                adv[t] += (gamma * lam)**k * td[t + k]  # @adv @gamma @lambda
+        return adv
+  sample: |
+    rewards = torch.tensor([1., 0., 2.])
+    values = torch.tensor([1.2, 0.8, 1.5, 0.])
+    print(gae(rewards, values))

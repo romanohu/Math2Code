@@ -1,0 +1,68 @@
+page:
+  name: Softmax
+  english: Softmax Function
+  order: 10
+  root: softmax
+  legend: [weight, normalizer, logit]
+  paper:
+    label: 基礎論文
+    title: Probabilistic Interpretation of Feedforward Classification Network Outputs, with Relationships to Statistical Pattern Recognition
+    url: https://link.springer.com/chapter/10.1007/978-3-642-76153-9_28
+
+formulas:
+  softmax:
+    name: クラス確率
+    symbol: '\operatorname{softmax}'
+    formula: '@self(z)_i=\frac{@weight}{@normalizer}'
+    text: 各クラスのスコアを，合計が1の確率に変換します．全スコアから同じ値を引いても比は変わらないので，最大値を引いて指数のオーバーフローを防ぎます．
+    keywords: ソフトマックス
+
+  weight:
+    name: 指数変換
+    symbol: 'e^{@logit}'
+    formula: 'w_i=\exp(@logit -@maximum)'
+    text: スコアを正の重みに変換します．実装では最大値を引き，最大の重みが1になるようにします．
+    keywords: exp
+
+  normalizer:
+    name: 正規化定数
+    short: 'Z'
+    symbol: '\displaystyle\sum_{j=1}^{@count}@weight{e^{@logit{z_j}}}'
+    formula: 'Z=@self,\quad Z''=Z\,e^{-@maximum}'
+    text: 全クラスの重みを合計した値です．実装では最大値を引いた後の合計Z′を使います．分子と分母に同じ係数が掛かるので，確率は変わりません．
+
+  logit:
+    name: ロジット
+    symbol: 'z_i'
+    formula: 'z\in\mathbb R^{@count}'
+    text: クラスiに対する正規化前のスコアです．実装ではテンソルの最後の軸がクラスに対応します．
+    keywords: logits
+
+  maximum:
+    name: 最大ロジット
+    symbol: 'm'
+    formula: '@self=\max_j @logit{z_j}'
+    text: 各行で最も大きなロジットです．全クラスの指数を同じ倍率で小さくしても，正規化した結果は変わりません．
+
+  count:
+    name: クラス数
+    symbol: 'K'
+    text: 確率を割り当てる候補の個数です．例では3クラスを扱います．
+
+example:
+  torch: |
+    import torch
+
+    def softmax(z):  # @logit
+        return torch.softmax(z, dim=-1)  # @softmax @weight @normalizer @maximum @count
+  scratch: |
+    import torch
+
+    def softmax(z):  # @logit
+        m = z.amax(dim=-1, keepdim=True)  # @maximum
+        weights = torch.exp(z - m)  # @weight
+        total = weights.sum(dim=-1, keepdim=True)  # @normalizer @count
+        return weights / total  # @softmax
+  sample: |
+    z = torch.tensor([[1., 2., 3.], [9., 1., 0.]])
+    print(softmax(z))

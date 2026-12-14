@@ -1,0 +1,63 @@
+page:
+  name: KLダイバージェンス
+  english: Kullback–Leibler Divergence
+  order: 30
+  root: kl
+  legend: [logRatio, p, q, sum]
+  paper:
+    title: On Information and Sufficiency
+    url: https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-22/issue-1/On-Information-and-Sufficiency/10.1214/aoms/1177729694.full
+
+formulas:
+  kl:
+    name: 相対エントロピー
+    symbol: 'D_{\mathrm{KL}}'
+    formula: '@self(P\parallel Q)=@sum @p\,@logRatio'
+    text: 分布Pに従うデータを分布Qで表したときの情報の損失です．値は非負で，同じ分布なら0です．PとQを入れ替えると一般に値が変わります．
+    keywords: KL divergence カルバック ライブラー
+
+  logRatio:
+    name: 対数確率比
+    symbol: '\log\frac{@p}{@q}'
+    formula: '@self=\log @p-\log @q'
+    text: 同じ事象に対する確率を対数の差で比較します．Pの確率が0の項の寄与は0とします．Pが正でQだけが0なら発散します．
+
+  p:
+    name: 基準分布
+    symbol: 'p_i'
+    formula: 'p_i\geq0,\quad\sum_i p_i=1'
+    text: 期待値の重みになる確率です．PyTorchのkl_divでは第2引数に確率として渡します．
+
+  q:
+    name: 比較分布
+    symbol: 'q_i'
+    formula: 'q_i\geq0,\quad\sum_i q_i=1'
+    text: 比較したい分布の確率です．PyTorchのkl_divでは第1引数に対数確率を渡します．
+
+  sum:
+    name: 事象ごとの和
+    symbol: '\sum_i'
+    formula: '\mathbb E_{i\sim P}\!\left[@logRatio \right]'
+    text: 各事象の寄与を足し合わせます．例では1つの離散分布について計算し，単位は自然対数に基づくナットです．
+    related: [expectation]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def kl(p, q):  # @p
+        log_q = q.log()  # @q
+        terms = F.kl_div(log_q, p, reduction='none')  # @logRatio
+        return terms.sum()  # @kl @sum
+  scratch: |
+    import torch
+
+    def kl(p, q):  # @p @q
+        mask = p > 0
+        log_ratio = p[mask].log() - q[mask].log()  # @logRatio
+        return (p[mask] * log_ratio).sum()  # @kl @sum
+  sample: |
+    p = torch.tensor([0.7, 0.3])
+    q = torch.tensor([0.5, 0.5])
+    print(kl(p, q))

@@ -1,0 +1,82 @@
+page:
+  name: Q学習
+  english: Q-Learning
+  order: 40
+  root: qLearning
+  legend: [tdQ, rate, best, gamma]
+  paper:
+    title: Learning from Delayed Rewards
+    url: https://www.cs.rhul.ac.uk/home/chrisw/thesis.html
+
+formulas:
+  qLearning:
+    name: 行動価値の更新
+    symbol: '@current'
+    formula: '@self\gets @current + @rate\,\allowbreak \underbrace{@tdQ}_{@tdQ{\delta_t}}'
+    text: 観測した遷移を使い，選んだ行動の価値を更新します．例では1回の遷移について，更新後の値を返します．
+
+  tdQ:
+    name: TD誤差
+    short: '\delta_t'
+    symbol: '@tdTarget-@current'
+    formula: '\delta_t=@self'
+    text: 新しい目標値と現在の推定値の差です．誤差が正なら行動価値を上げ，負なら下げます．
+    keywords: temporal difference error
+
+  tdTarget:
+    name: TDターゲット
+    symbol: '@reward+@gamma\,@best'
+    short: 'y_t'
+    formula: 'y_t=@self'
+    text: 受け取った報酬に，次の状態で得られる最大の行動価値を割り引いて加えます．
+
+  current:
+    name: 現在の行動価値
+    symbol: 'Q(s,a)'
+    text: 状態sで行動aを選ぶ価値の推定値です．例では表から取り出したスカラーを使います．
+
+  best:
+    name: 最大行動価値
+    symbol: '\max_{a''}Q(s'',a'')'
+    formula: '@self=\max @values'
+    text: 次の状態で選べる行動のうち，最も高い推定値を使います．終端では将来の価値を0とします．
+
+  values:
+    name: 次状態の行動価値
+    symbol: 'Q(s'',\cdot)'
+    formula: 'Q(s'',\cdot)\in\mathbb R^K'
+    text: 次の状態で選べる全行動に対する推定値です．要素数は行動数Kです．
+
+  rate:
+    name: 学習率
+    symbol: '\alpha'
+    formula: '0<\alpha\leq1'
+    text: TD誤差のどれだけを反映するかを決めます．1なら目標値で置き換えます．
+    keywords: learning rate
+
+example:
+  torch: |
+    import torch
+
+    def update(q, next_q, reward, done,  # @current @values
+               lr=0.1, gamma=0.99):  # @rate @gamma
+        best = 0.0 if done else torch.max(next_q)  # @best
+        target = reward + gamma * best  # @tdTarget @reward
+        delta = target - q  # @tdQ
+        return torch.add(q, delta, alpha=lr)  # @qLearning
+  scratch: |
+    import torch
+
+    def update(q, next_q, reward, done,  # @current @values
+               lr=0.1, gamma=0.99):  # @rate @gamma
+        best = 0.0 if done else next_q[0]  # @best
+        if not done:
+            for value in next_q[1:]:
+                best = value if value > best else best  # @best
+        target = reward + gamma * best  # @tdTarget @reward
+        delta = target - q  # @tdQ
+        return q + lr * delta  # @qLearning
+  sample: |
+    q = torch.tensor(0.5)
+    next_q = torch.tensor([0.3, 0.8, 0.4])
+    print(update(q, next_q, 1.0, False))

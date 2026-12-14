@@ -1,0 +1,81 @@
+formulas:
+  policy:
+    name: 現在の方策
+    short: '\pi_\theta'
+    symbol: '\pi_\theta(@action\mid @state)'
+    formula: '@self = @softmax(@state @theta)_{@action}'
+    text: 状態から各行動の確率を出力します．ここでは線形モデルとSoftmaxで離散行動の分布を作り，実際に選んだ行動の対数確率を求めます．
+    keywords: policy Categorical softmax
+
+  old:
+    name: 更新前の方策
+    short: '\pi_{\theta_{\mathrm{old}}}'
+    symbol: '\pi_{\theta_{\mathrm{old}}}(@action\mid @state)'
+    formula: '@self = @softmax(@state @oldTheta)_{@action}'
+    text: データ収集時の方策です．更新の間は固定し，この確率には勾配を流しません．
+    keywords: old policy
+
+  action:
+    name: 行動
+    symbol: 'a_t'
+    formula: 'a_t\in\{0,\ldots,K-1\}'
+    text: 時刻tで実際に選んだ行動です．離散行動の例では，バッチ内の各サンプルに整数の行動番号が1つあります．
+    keywords: action
+
+  state:
+    name: 状態
+    symbol: 's_t'
+    formula: 's_t\in\mathbb R^d'
+    text: 時刻tに方策へ入力する特徴量のベクトルです．例では1行に1つの状態を並べます．
+    keywords: state
+
+  theta:
+    name: 方策パラメータ
+    symbol: '\theta'
+    formula: '\theta\in\mathbb R^{d\times K}'
+    text: 学習で更新する重みです．例の線形モデルでは入力次元d，行動数Kの行列です．
+    keywords: parameter weight
+
+  oldTheta:
+    name: 更新前のパラメータ
+    symbol: '\theta_{\mathrm{old}}'
+    formula: '\theta_{\mathrm{old}}\in\mathbb R^{d\times K}'
+    text: データを集めた時点で保存した重みです．現在の重みとは別に保持します．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical
+
+    def log_probs(state, action, weight, old_weight):
+        logits = state @ weight  # @state @theta
+        policy = Categorical(logits=logits)  # @policy
+        log_p = policy.log_prob(action)  # @policy @action
+
+        with torch.no_grad():
+            old_logits = state @ old_weight  # @old @oldTheta
+            old = Categorical(logits=old_logits)  # @old
+            log_p_old = old.log_prob(action)  # @old @action
+        return log_p, log_p_old
+  scratch: |
+    import torch
+
+    def log_probs(state, action, weight, old_weight):
+        logits = state @ weight  # @state @theta
+        old_logits = (state @ old_weight).detach()  # @old @oldTheta
+
+        def select(x):
+            x = x - x.amax(-1, keepdim=True)
+            log_z = x.exp().sum(-1, keepdim=True).log()
+            idx = action.unsqueeze(-1)  # @action
+            return (x - log_z).gather(-1, idx).squeeze(-1)
+
+        log_p = select(logits)  # @policy
+        log_p_old = select(old_logits)  # @old
+        return log_p, log_p_old
+  sample: |
+    state = torch.tensor([[1., 0.5], [0., 1.]])
+    action = torch.tensor([0, 1])
+    weight = torch.tensor([[1., 0.], [0., 1.]])
+    old_weight = weight * 0.8
+    print(log_probs(state, action, weight, old_weight))

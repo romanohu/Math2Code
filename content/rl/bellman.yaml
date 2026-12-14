@@ -1,0 +1,87 @@
+page:
+  name: ベルマン方程式
+  english: Bellman Equation
+  order: 30
+  root: bellman
+  legend: [actionValue, actionProb, meanReward, future]
+  paper:
+    label: 基礎論文
+    title: On the Theory of Dynamic Programming
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC1063639/
+
+formulas:
+  bellman:
+    name: 状態価値の再帰式
+    symbol: 'V^\pi(s)'
+    formula: '@self=\sum_a @actionProb\,\allowbreak \left[@actionValue\right]'
+    text: 方策に従って選ぶ行動の価値を平均すると，その状態の価値になります．実装例では有限個の状態と行動について，右辺を1回計算します．
+    keywords: Bellman expectation equation
+
+  actionProb:
+    name: 方策
+    symbol: '\pi(a\mid s)'
+    formula: '\sum_a \pi(a\mid s)=1'
+    text: 状態ごとに行動を選ぶ確率を並べた行列です．各行の和は1です．
+    keywords: policy
+
+  meanReward:
+    name: 期待報酬
+    symbol: 'R(s,a)'
+    formula: '@self=\mathbb E[R_t\mid s_t=s,a_t=a]'
+    text: 状態sで行動aを選んだ直後の報酬の期待値です．実装では状態数×行動数の行列で与えます．
+
+  actionValue:
+    name: 行動価値
+    short: 'Q^\pi(s,a)'
+    symbol: '@meanReward+@gamma\,@future'
+    formula: 'Q^\pi(s,a)=\allowbreak @self'
+    text: 即時報酬の期待値と，次の状態価値を割り引いた期待値を足します．最初の行動だけを固定した価値です．
+    keywords: action value
+
+  future:
+    name: 次状態の期待値
+    short: '\mathbb E[V^\pi(s'')]'
+    symbol: '\sum_{s''} @transition @nextValue'
+    text: それぞれの遷移先の価値に，そこへ移る確率を掛けて足します．
+
+  transition:
+    name: 遷移確率
+    symbol: 'P(s''\mid s,a)'
+    formula: '\sum_{s''}P(s''\mid s,a)=1'
+    text: 状態sで行動aを選んだとき，次の状態がs′になる確率です．最後の軸の和は1です．
+
+  nextValue:
+    name: 次状態の価値
+    symbol: 'V^\pi(s'')'
+    formula: "@self=\\sum_{a'} @actionProb{\\pi(a'\\mid s')}\\,@actionValue{Q^\\pi(s',a')}"
+    text: 遷移後の状態を起点とした割引報酬和の期待値です．反復計算では前のステップの推定値を使います．
+
+example:
+  torch: |
+    import torch
+
+    def bellman(policy, prob, reward, value, gamma=0.9):  # @gamma
+        future = torch.matmul(prob, value)  # @future @transition @nextValue
+        q = reward + gamma * future  # @actionValue @meanReward
+        return (policy * q).sum(dim=-1)  # @bellman @actionProb
+  scratch: |
+    import torch
+
+    def bellman(policy, prob, reward, value, gamma=0.9):  # @gamma
+        states, actions = policy.shape
+        result = torch.zeros_like(value)
+        for s in range(states):
+            for a in range(actions):
+                future = 0.0
+                for k in range(states):
+                    future += prob[s, a, k] * value[k]  # @future @transition @nextValue
+                q = reward[s, a] + gamma * future  # @actionValue @meanReward
+                result[s] += policy[s, a] * q  # @bellman @actionProb
+        return result
+  sample: |
+    policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])
+    prob = torch.tensor([[[1., 0.], [0., 1.]],
+                         [[0., 1.], [1., 0.]]])
+    reward = torch.tensor([[0., 1.], [0., 2.]])
+    value = torch.tensor([1., 2.])
+    print(bellman(policy, prob, reward, value))

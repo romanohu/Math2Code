@@ -1,0 +1,56 @@
+page:
+  name: 行列積
+  english: Matrix Multiplication
+  order: 20
+  root: matrixProduct
+  legend: [dotProduct, row, column, innerSize]
+
+formulas:
+  matrixProduct:
+    name: 行列積の成分
+    symbol: '(AB)_{ij}'
+    formula: '@self = @dotProduct{\sum_{k=1}^{@innerSize}@row\,@column}'
+    text: 左の行列のi行目と右の行列のj列目の内積が，結果のi行j列の成分になります．
+    keywords: matmul 行列の積
+
+  row:
+    name: 左行列の行
+    symbol: 'A_{ik}'
+    formula: 'A\in\mathbb R^{m\times @innerSize}'
+    text: 行列Aのi行目を固定し，列番号kを動かして成分を取り出します．
+
+  column:
+    name: 右行列の列
+    symbol: 'B_{kj}'
+    formula: 'B\in\mathbb R^{@innerSize\times n}'
+    text: 行列Bのj列目を固定し，行番号kを動かして成分を取り出します．
+
+  innerSize:
+    name: 共通の次元
+    symbol: 'd'
+    formula: '(m\times d)\,(d\times n)\to(m\times n)'
+    text: 左の列数と右の行数の共通の値です．この軸で和を取るため，結果には残りません．
+
+example:
+  torch: |
+    import torch
+
+    def matmul(a, b):  # @row @column
+        return torch.matmul(a, b)  # @matrixProduct @dotProduct @innerSize
+  scratch: |
+    import torch
+
+    def matmul(a, b):
+        m, d = a.shape  # @row @innerSize
+        n = b.size(1)  # @column
+        out = a.new_zeros(m, n)
+        for i in range(m):
+            for j in range(n):
+                for k in range(d):
+                    out[i, j] += a[i, k] * b[k, j]  # @dotProduct
+        return out  # @matrixProduct
+  sample: |
+    a = torch.tensor([[1., 2.], [3., 4.]])
+    b = torch.tensor([[1., 0.], [1., 1.]])
+    print(matmul(a, b))
+

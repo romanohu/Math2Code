@@ -1,0 +1,59 @@
+page:
+  name: 平均二乗誤差
+  english: Mean Squared Error
+  order: 20
+  root: mse
+  legend: [square, pred, truth, average]
+
+formulas:
+  mse:
+    name: 回帰の損失
+    symbol: '\mathcal L_{\mathrm{MSE}}'
+    formula: '@self=@average\,@square'
+    text: 予測値と正解値の差を二乗し，全要素で平均します．大きく外れた予測ほど損失への寄与が大きくなります．
+    keywords: MSE 二乗損失 L2
+
+  square:
+    name: 二乗誤差
+    symbol: '(@error)^2'
+    formula: 'e_i^2=@self'
+    text: 正負の誤差が相殺されないように二乗します．誤差が2倍になると，この項は4倍になります．
+
+  error:
+    name: 予測誤差
+    symbol: '@pred-@truth'
+    formula: 'e_i=@self'
+    text: 予測値から正解値を引いた差です．正なら過大評価，負なら過小評価です．
+    keywords: residual 残差
+
+  pred:
+    name: 予測値
+    symbol: '\hat y_i'
+    formula: '@self=f_\theta(x_i)'
+    text: モデルが出力したi番目の実数値です．損失を逆伝播すると，この値を通じてモデルの勾配が求まります．
+    keywords: prediction
+
+  truth:
+    name: 正解値
+    symbol: 'y_i'
+    text: 予測の目標となる実数値です．実装では予測値と同じ形状のテンソルを渡します．
+    keywords: target
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def mse(pred, target):  # @pred @truth
+        return F.mse_loss(pred, target)  # @mse @square @error @average
+  scratch: |
+    import torch
+
+    def mse(pred, target):  # @pred @truth
+        error = pred - target  # @error
+        squared = error * error  # @square
+        return squared.sum() / squared.numel()  # @mse @average
+  sample: |
+    pred = torch.tensor([0.5, 2., 3.])
+    target = torch.tensor([1., 2., 4.])
+    print(mse(pred, target))
