@@ -1,0 +1,44 @@
+page:
+  name: 台形積分
+  english: Trapezoidal Rule
+  order: 80
+  root: trapezoid
+  legend: [interval, meanHeight]
+
+formulas:
+  trapezoid:
+    name: 隣り合う点での数値積分
+    symbol: '\int_a^b f(x)\,dx'
+    formula: '@self\approx\allowbreak\sum_{i=0}^{n-1}@interval\,@meanHeight'
+    text: 隣り合う点を直線で結び，区間ごとに幅と平均の高さを掛けて足す．例では0から1でxの二乗を積分する．4分割の結果0.34375は真の値1/3より少し大きくなる．
+    keywords: 積分 台形公式 quadrature numerical integration
+
+  interval:
+    name: 区間の幅
+    symbol: '\Delta x_i'
+    formula: '@self=x_{i+1}-x_i'
+    text: 左端aから右端bまで昇順に並べた座標の差である．区間ごとに幅が異なっていても使える．
+
+  meanHeight:
+    name: 台形の平均の高さ
+    short: '\bar f_i'
+    symbol: '\frac{f(x_i)+f(x_{i+1})}{2}'
+    text: 左右の端点での値を平均して，その区間を代表する高さを作る．
+
+example:
+  torch: |
+    import torch
+
+    def area(x):
+        y = x**2
+        return torch.trapezoid(y, x)  # @trapezoid @interval @meanHeight
+  scratch: |
+    import torch
+
+    def area(x):
+        y = x**2
+        width = x[1:] - x[:-1]  # @interval
+        height = (y[1:] + y[:-1]) / 2  # @meanHeight
+        return (width * height).sum()  # @trapezoid
+  sample: |
+    print(area(torch.linspace(0., 1., 5)))

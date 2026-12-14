@@ -1,0 +1,44 @@
+page:
+  name: 交差エントロピーの勾配
+  english: Cross-Entropy Gradient
+  order: 40
+  root: ceGrad
+  legend: [classProb, indicator, crossEntropy]
+
+formulas:
+  ceGrad:
+    name: 分類損失をロジットで微分した値
+    symbol: '\nabla_z L'
+    formula: '\frac{\partial @crossEntropy{L}}{\partial z_i}=@classProb-@indicator'
+    text: 1サンプルの損失では，予測確率から正解のone-hotベクトルを引いた値になる．クラスが3つで全ロジットが0なら，正解だけが−2/3，残りが1/3である．
+    keywords: CE 勾配 logit gradient
+    related: [softJac]
+
+  indicator:
+    name: 正解クラスの指示関数
+    symbol: '\mathbf 1\{i=y\}'
+    formula: '@self=\begin{cases}1&i=y\\0&i\ne y\end{cases}'
+    text: 正解の位置だけ1にする．正解クラスでは勾配が負になるので，勾配降下でそのロジットが上がる．
+    keywords: one-hot indicator
+    related: [embedding]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def ce_gradient(z, y):
+        z = z.detach().requires_grad_()
+        loss = F.cross_entropy(z, y)  # @crossEntropy @classProb @indicator
+        return torch.autograd.grad(loss, z)[0]  # @ceGrad
+  scratch: |
+    import torch
+
+    def ce_gradient(z, y):  # @crossEntropy
+        e = (z - z.max()).exp()
+        p = e / e.sum()  # @classProb
+        ids = torch.arange(len(z), device=z.device)
+        one_hot = (ids == y).to(z.dtype)  # @indicator
+        return p - one_hot  # @ceGrad
+  sample: |
+    print(ce_gradient(torch.zeros(3), torch.tensor(1)))

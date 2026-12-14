@@ -1,0 +1,38 @@
+page:
+  name: ユークリッド距離
+  english: Euclidean Distance
+  order: 42
+  root: euclidean
+  legend: [lTwo, diffVector, leftVector, rightVector]
+
+formulas:
+  euclidean:
+    name: 2点を結ぶ直線の長さ
+    symbol: 'd(x,y)'
+    formula: '@self=@lTwo{\lVert x-y\rVert_2}\allowbreak =@sqrt{\sqrt{\sum_{i=1}^{d}(@diffVector)^2}}'
+    text: 2点の座標の差のL2ノルムである．同じ方向を向く2つの特徴ベクトルでも，長さが異なれば距離は0にならない．
+    keywords: L2 distance torch.dist
+    related: [cosine]
+
+  diffVector:
+    name: 座標ごとの差
+    symbol: '@leftVector-@rightVector'
+    formula: '(x-y)_i=@self'
+    text: 対応する座標どうしを引く．同じベクトルを両方に加えても差は変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def distance(x, y):  # @leftVector @rightVector
+        return torch.dist(x, y, p=2)  # @euclidean @lTwo @diffVector @sqrt
+  scratch: |
+    import torch
+
+    def distance(x, y):  # @leftVector @rightVector
+        diff = x - y  # @diffVector
+        return diff.square().sum().sqrt()  # @euclidean @lTwo @sqrt
+  sample: |
+    x = torch.tensor([1., 1.])
+    y = torch.tensor([4., 5.])
+    print(distance(x, y))

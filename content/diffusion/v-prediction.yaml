@@ -1,0 +1,38 @@
+page:
+  name: v予測
+  english: Velocity Prediction
+  order: 60
+  root: velocity
+  legend: [signalCoeff, diffusionNoise, noiseCoeff, cleanSample]
+  paper:
+    title: Progressive Distillation for Fast Sampling of Diffusion Models
+    url: https://arxiv.org/abs/2202.00512
+
+formulas:
+  velocity:
+    name: 信号とノイズを回転した学習目標
+    symbol: 'v_t'
+    formula: '@self=@signalCoeff\,@diffusionNoise\allowbreak -@noiseCoeff\,@cleanSample'
+    text: DDPMの入力と直交する係数を使い，元データとノイズを組み合わせる．2つの係数を余弦と正弦で表すと，この量は回転角に対する入力の微分になる．
+    keywords: v-prediction velocity parameterization 蒸留
+    related: [ddpm, noisePredLoss]
+
+example:
+  torch: |
+    import torch
+
+    def velocity(x0, eps, abar):  # @cleanSample @diffusionNoise @alphaBar
+        a = torch.sqrt(abar)  # @signalCoeff
+        b = torch.sqrt(1 - abar)  # @noiseCoeff
+        return torch.addcmul(a*eps, b, x0, value=-1)  # @velocity
+  scratch: |
+    import torch
+
+    def velocity(x0, eps, abar):  # @cleanSample @diffusionNoise @alphaBar
+        a = abar**0.5  # @signalCoeff
+        b = (1 - abar)**0.5  # @noiseCoeff
+        return a*eps - b*x0  # @velocity
+  sample: |
+    x0 = torch.tensor([1., -1.])
+    eps = torch.tensor([0.5, 0.2])
+    print(velocity(x0, eps, torch.tensor(0.64)))

@@ -1,0 +1,53 @@
+page:
+  name: Dropout
+  english: Inverted Dropout
+  order: 20
+  root: dropout
+  legend: [dropMask, dropRate, keepScale]
+  paper:
+    title: Improving neural networks by preventing co-adaptation of feature detectors
+    url: https://arxiv.org/abs/1207.0580
+
+formulas:
+  dropout:
+    name: 訓練中の要素の間引き
+    symbol: 'y_i'
+    formula: '@self=@keepScale\,@dropMask x_i,\quad\allowbreak m_i\sim @bernoulli{\operatorname{Bernoulli}}(1-@dropRate)'
+    text: 訓練時に各成分を確率pで0にし，残った値を大きくして期待値を保つ．推論時はそのまま通す．例は同じ乱数シードを使ったCPUでの訓練時の計算である．
+    keywords: ドロップアウト regularization 正則化
+
+  dropMask:
+    name: 残す位置のマスク
+    symbol: 'm_i'
+    text: 要素を残すときは1，消すときは0である．要素ごとに独立に決めるので，実際に消える個数は毎回一定ではない．
+    keywords: Bernoulli mask
+
+  dropRate:
+    name: 落とす確率
+    symbol: 'p'
+    formula: '0\le p<1'
+    text: コードのpは消す確率である．ベルヌーイ分布に渡す1−pは残す確率である．
+
+  keepScale:
+    name: 残した要素の倍率
+    symbol: '\frac1{1-@dropRate}'
+    formula: '\mathbb E[m_i]/(1-p)=1'
+    text: 半分の確率で残すなら，残った値を2倍にする．これにより各要素の出力の期待値は入力と同じになる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def dropout(x, p=0.5):  # @dropRate
+        return F.dropout(x, p=p, training=True)  # @dropout @dropMask @keepScale @bernoulli
+  scratch: |
+    import torch
+
+    def dropout(x, p=0.5):  # @dropRate
+        mask = torch.empty_like(x).bernoulli_(1-p)  # @dropMask @bernoulli
+        scale = 1 / (1 - p)  # @keepScale
+        return scale * mask * x  # @dropout
+  sample: |
+    torch.manual_seed(7)
+    print(dropout(torch.arange(1., 9.)))

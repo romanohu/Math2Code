@@ -1,0 +1,68 @@
+page:
+  name: DPO
+  english: Direct Preference Optimization
+  order: 20
+  root: dpo
+  legend: [implicitWin, implicitLose, dpoBeta, sigmoid]
+  paper:
+    title: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
+    url: https://arxiv.org/abs/2305.18290
+
+formulas:
+  dpo:
+    name: 直接選好最適化
+    symbol: '\mathcal L_{\mathrm{DPO}}'
+    formula: '@self=-\log @sigmoid\!\big(@dpoBeta\,[\,@implicitWin-@implicitLose\,]\big)'
+    text: 選ばれた回答と選ばれなかった回答で，参照モデルからの対数確率の変化を比べる．両方の変化が同じなら1ペアの損失はlog 2である．
+    keywords: 直接選好最適化 preference alignment
+    related: [rewardModel]
+
+  implicitWin:
+    name: 選ばれた回答の対数比
+    symbol: 'u_w'
+    formula: '@self=@responseLog{\ell_\theta(y_w\mid x)}-@refLog{\ell_{\rm ref}(y_w\mid x)}'
+    text: 同じ回答について，学習中のモデルの対数確率から参照モデルの対数確率を引く．値が正なら参照モデルより生成しやすくなっている．
+
+  implicitLose:
+    name: 比較対象の対数比
+    symbol: 'u_l'
+    formula: '@self=@responseLog{\ell_\theta(y_l\mid x)}-@refLog{\ell_{\rm ref}(y_l\mid x)}'
+    text: 選ばれなかった回答でも同じ差を求める．この値だけが小さくなると，損失は下がる．
+
+  refLog:
+    name: 参照モデルの対数確率
+    symbol: '\ell_{\rm ref}(y\mid x)'
+    formula: '@self=\log\pi_{\rm ref}(y\mid x)'
+    text: 固定したモデルで応答全体の対数確率を計算する．学習時の勾配は流さない．
+    keywords: reference policy
+    related: [responseLog]
+
+  dpoBeta:
+    name: 参照モデルへの制約の強さ
+    symbol: '\beta'
+    formula: '@self>0'
+    text: 元の報酬最大化問題でKLペナルティに掛かる係数である．DPOでは回答間の対数比の差に掛ける．
+    keywords: beta
+    related: [kl]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def dpo(win, lose, ref_win, ref_lose, beta=0.1):  # @dpoBeta
+        uw = win - ref_win.detach()  # @implicitWin @responseLog @refLog
+        ul = lose - ref_lose.detach()  # @implicitLose @responseLog @refLog
+        return -F.logsigmoid(beta * (uw - ul))  # @dpo @sigmoid
+  scratch: |
+    import torch
+
+    def dpo(win, lose, ref_win, ref_lose, beta=0.1):  # @dpoBeta
+        uw = win - ref_win.detach()  # @implicitWin @responseLog @refLog
+        ul = lose - ref_lose.detach()  # @implicitLose @responseLog @refLog
+        z = beta * (uw - ul)
+        return (-z).clamp_min(0) + (-z.abs()).exp().log1p()  # @dpo @sigmoid
+  sample: |
+    win, lose = torch.tensor([-2., -4.])
+    ref_win, ref_lose = torch.tensor([-3., -3.])
+    print(dpo(win, lose, ref_win, ref_lose))

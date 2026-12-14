@@ -1,0 +1,39 @@
+page:
+  name: カテゴリ分布
+  english: Categorical Distribution
+  order: 15
+  root: categorical
+  legend: [category, probability, count]
+
+formulas:
+  categorical:
+    name: 複数候補から1つを選ぶ分布
+    symbol: 'P(C=i)'
+    formula: '@self=@probability,\quad @category\in\{0,\ldots,@count-1\}'
+    text: K個のクラスのいずれかを選ぶ確率を表す．PyTorchでは0から始まる整数のクラス番号で問い合わせる．例のクラス2の確率は0.5である．
+    keywords: Categorical 離散分布 多クラス
+    related: [softmax, policyEntropy]
+
+  category:
+    name: クラス番号
+    symbol: 'i'
+    text: 確率ベクトルのどの要素を読むかを示す．バッチ内の各サンプルに1つずつ番号を指定することもできる．
+    keywords: class index
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical
+
+    def mass(p, i):  # @probability @category
+        dist = Categorical(probs=p)  # @count
+        return dist.log_prob(i).exp()  # @categorical
+  scratch: |
+    import torch
+
+    def mass(p, i):  # @probability @category
+        normalized = p / p.sum()  # @count
+        return normalized[i]  # @categorical
+  sample: |
+    p = torch.tensor([0.3, 0.2, 0.5])
+    print(mass(p, torch.tensor(2)))

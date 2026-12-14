@@ -1,0 +1,55 @@
+page:
+  name: ノイズスケジュール
+  english: Linear Noise Schedule
+  order: 5
+  root: noiseSchedule
+  legend: [betaStart, betaEnd, diffusionTime, diffusionLength]
+  paper:
+    title: Denoising Diffusion Probabilistic Models
+    url: https://arxiv.org/abs/2006.11239
+
+formulas:
+  noiseSchedule:
+    name: 線形に増やす分散
+    symbol: '\beta_t'
+    formula: '@self=@betaStart+\frac{@diffusionTime-1}{@diffusionLength-1}(@betaEnd-@betaStart)'
+    text: 1ステップで加えるガウスノイズの分散を，始点から終点まで等間隔に並べる．各値は0より大きく1未満である．時刻tの値はコードの配列のt−1番目にある．
+    keywords: DDPM beta schedule linear scheduler
+
+  betaStart:
+    name: 最初の分散
+    symbol: '\beta_1'
+    text: 最初に加えるノイズの分散である．例では0.0001から始める．
+
+  betaEnd:
+    name: 最後の分散
+    symbol: '\beta_T'
+    text: 最終ステップの分散である．例では0.02に設定している．
+
+  diffusionTime:
+    name: 拡散時刻
+    symbol: 't'
+    formula: 't\in\{1,\ldots,T\}'
+    text: 元のデータを時刻0とし，1回ノイズを加えたら時刻1と数える．
+    keywords: timestep
+
+  diffusionLength:
+    name: 拡散ステップ数
+    symbol: 'T'
+    formula: '@self\ge2'
+    text: この補間式では2以上の整数である．実装例は各値を読みやすくするため5ステップに短縮している．
+
+example:
+  torch: |
+    import torch
+
+    def schedule(steps, start=1e-4, end=0.02):  # @diffusionLength @betaStart @betaEnd
+        return torch.linspace(start, end, steps)  # @noiseSchedule @diffusionTime
+  scratch: |
+    import torch
+
+    def schedule(steps, start=1e-4, end=0.02):  # @diffusionLength @betaStart @betaEnd
+        t = torch.arange(1, steps + 1)  # @diffusionTime
+        return start + (t - 1) / (steps - 1) * (end - start)  # @noiseSchedule
+  sample: |
+    print(schedule(5))

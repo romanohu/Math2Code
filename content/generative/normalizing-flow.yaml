@@ -1,0 +1,62 @@
+page:
+  name: 正規化フロー
+  english: Normalizing Flow
+  order: 60
+  root: normalizingFlow
+  legend: [baseDensity, logJac, bijection]
+  paper:
+    title: Variational Inference with Normalizing Flows
+    url: https://arxiv.org/abs/1505.05770
+
+formulas:
+  normalizingFlow:
+    name: 可逆変換での対数密度
+    symbol: '\log p_X(x)'
+    formula: '@self=@baseDensity-\allowbreak @logJac'
+    text: 簡単な分布の変数zを可逆変換でxに写す．空間が広がった分だけ密度は下がるので，対数密度から体積変化の対数を引く．例では1次元のアフィン変換を使う．
+    keywords: normalizing flows 変数変換 log det Jacobian
+
+  baseDensity:
+    name: 変換前の対数密度
+    symbol: '\log p_Z(@bijection{z})'
+    formula: '@self=-\tfrac12(z^2+\log(2\pi))'
+    text: 例の基底分布は標準正規分布である．観測されたxを逆変換してから，この密度を評価する．
+    related: [normalLog]
+
+  bijection:
+    name: 逆変換した座標
+    symbol: 'z'
+    formula: 'x=az+b\quad\Rightarrow\quad @self=(x-b)/a'
+    text: 倍率aは0以外とする．例の倍率2とシフト1では，観測値3は変換前の値1に戻る．
+    keywords: inverse transform
+
+  logJac:
+    name: 体積変化の対数
+    short: '\log\lvert\det J_f\rvert'
+    symbol: '\log\lvert\det J_f(z)\rvert'
+    formula: 'J_f(z)=a\quad\Rightarrow\quad @self=\log\lvert a\rvert'
+    text: 1次元では変換の微分の絶対値である．多次元ではヤコビ行列の行列式の絶対値を使う．
+    keywords: log abs det Jacobian
+    related: [jacobian, determinant]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal, TransformedDistribution
+    from torch.distributions.transforms import AffineTransform
+
+    def logp(x, a, b):
+        base = Normal(0., 1.)  # @baseDensity
+        transform = AffineTransform(loc=b, scale=a)  # @bijection @logJac
+        return TransformedDistribution(base, transform).log_prob(x)  # @normalizingFlow
+  scratch: |
+    import torch
+    import math
+
+    def logp(x, a, b):
+        z = (x - b) / a  # @bijection
+        base = -0.5 * (z*z + math.log(2*math.pi))  # @baseDensity
+        return base - a.abs().log()  # @normalizingFlow @logJac
+  sample: |
+    x = torch.tensor([1., 3.])
+    print(logp(x, torch.tensor(2.), torch.tensor(1.)))

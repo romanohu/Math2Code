@@ -1,0 +1,39 @@
+page:
+  name: DDPMの生成ステップ
+  english: DDPM Sampling Step
+  order: 45
+  root: reverseStep
+  legend: [reverseMean, posteriorVar, reverseNoise]
+  paper: '@noiseSchedule'
+
+formulas:
+  reverseStep:
+    name: 逆過程からのサンプリング
+    symbol: 'x_{t-1}'
+    formula: '@self=@reverseMean\allowbreak +@sqrt{\sqrt{@posteriorVar}}\,@reverseNoise'
+    text: モデルから得た平均に，選んだ分散に応じたノイズを加える．ここでは事後分散を使うため，時刻1から0への最後の更新ではノイズを加えない．
+    keywords: reverse diffusion sampler p sample
+    related: [ddpm]
+
+  reverseNoise:
+    name: 逆過程で新しく引くノイズ
+    symbol: 'z_t'
+    formula: '@self\sim\mathcal N(0,I)'
+    text: 各ステップで独立に引くノイズである．モデルが予測したノイズとは役割が異なる．コードでは比較のために標本を引数で渡す．
+
+example:
+  torch: |
+    import torch
+
+    def reverse_step(mean, var, z):  # @reverseMean @posteriorVar @reverseNoise
+        return torch.addcmul(mean, torch.sqrt(var), z)  # @reverseStep @sqrt
+  scratch: |
+    import torch
+
+    def reverse_step(mean, var, z):  # @reverseMean @posteriorVar @reverseNoise
+        return mean + var**0.5 * z  # @reverseStep @sqrt
+  sample: |
+    mu = torch.tensor([0.8, -0.4])
+    z = torch.tensor([0.5, 1.])
+    print(reverse_step(mu, torch.tensor(0.04), z))
+    print(reverse_step(mu, torch.tensor(0.), z))

@@ -1,0 +1,52 @@
+page:
+  name: 転置畳み込み
+  english: Transposed Convolution
+  order: 45
+  root: transposedConv
+  legend: [convTransposeMatrix, spread]
+  paper:
+    label: 基礎論文
+    title: A guide to convolution arithmetic for deep learning
+    url: https://arxiv.org/abs/1603.07285
+
+formulas:
+  transposedConv:
+    name: 畳み込みの転置作用
+    symbol: 'y'
+    formula: '@self=@convTransposeMatrix x,\quad\allowbreak @spread'
+    text: 畳み込みを線形写像と見たときの転置を適用する．1チャネル，バイアスなし，ストライド1の例である．通常の畳み込みの入力を完全に復元する逆演算とは限らない．
+    keywords: conv_transpose2d deconvolution 逆畳み込み
+    related: [conv, transpose]
+
+  convTransposeMatrix:
+    name: 畳み込み行列の転置
+    symbol: 'C_W^{\mathsf T}'
+    text: Cは入力画像を1列に並べたときの畳み込み行列である．転置によって，1点の入力が複数の出力位置に寄与する．
+
+  spread:
+    name: 周辺への加算
+    short: 'X_{ij}W'
+    symbol: 'Y_{i+u,j+v}\mathrel{+}=X_{ij}@kernel'
+    text: 出力を0で初期化し，入力の各点の値とカーネルの積を対応する位置に足す．領域の重なる部分には寄与が累積する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def transpose_conv(x, w):  # @kernel
+        y = F.conv_transpose2d(x[None, None], w[None, None])  # @convTransposeMatrix @spread
+        return y[0, 0]  # @transposedConv
+  scratch: |
+    import torch
+
+    def transpose_conv(x, w):  # @kernel
+        h, k = w.shape
+        out = x.new_zeros(x.size(0)+h-1, x.size(1)+k-1)
+        for i in range(x.size(0)):
+            for j in range(x.size(1)):
+                out[i:i+h, j:j+k] += x[i, j]*w  # @spread @convTransposeMatrix
+        return out  # @transposedConv
+  sample: |
+    x = torch.tensor([[1., 2.], [3., 4.]])
+    print(transpose_conv(x, torch.ones(2, 2)))

@@ -1,0 +1,55 @@
+page:
+  name: メッセージパッシング
+  english: Message Passing Neural Network
+  order: 25
+  root: mpnn
+  legend: [nodeUpdate, nodeFeatures, messages, neighbors]
+  paper:
+    title: Neural Message Passing for Quantum Chemistry
+    url: https://arxiv.org/abs/1704.01212
+
+formulas:
+  mpnn:
+    name: 辺ごとの情報を集める更新
+    symbol: 'h''_i'
+    formula: '@self=@nodeUpdate\Big(@nodeFeatures{h_i},\allowbreak \sum_{j\in @neighbors}@messages\Big)'
+    text: まず各辺で送り手と受け手の特徴からメッセージを作り，受け手ごとに合計して特徴を更新する．例は1層分で，辺の属性は使わない．
+    keywords: GNN MPNN graph neural network グラフ学習
+    related: [neighborMean]
+
+  messages:
+    name: 辺のメッセージ
+    symbol: 'm_{ij}'
+    formula: '@self=M(@nodeFeatures{h_i},@nodeFeatures{h_j})\allowbreak =h_j-h_i'
+    text: 例では送り手の特徴から受け手の特徴を引く．隣の頂点と同じ特徴なら，この辺から受け取る量は0になる．
+    keywords: メッセージ関数
+    related: [laplacian]
+
+  nodeUpdate:
+    name: 頂点の更新関数
+    symbol: 'U'
+    formula: '@self(h,m)=@relu(h+m)'
+    text: 例では集めたメッセージの和に元の特徴を足してからReLUを適用する．同じ更新関数を全頂点に使う．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def propagate(a, h):  # @nodeFeatures
+        dst, src = a.nonzero(as_tuple=True)  # @neighbors
+        msg = h[src] - h[dst]  # @messages
+        total = torch.zeros_like(h).index_add(0, dst, msg)
+        return F.relu(h + total)  # @mpnn @nodeUpdate @relu
+  scratch: |
+    import torch
+
+    def propagate(a, h):  # @nodeFeatures
+        total = torch.zeros_like(h)
+        for i, j in a.nonzero():  # @neighbors
+            total[i] += h[j] - h[i]  # @messages
+        return (h + total).clamp_min(0)  # @mpnn @nodeUpdate @relu
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    print(propagate(a, h))

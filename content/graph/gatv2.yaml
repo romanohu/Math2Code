@@ -1,0 +1,67 @@
+page:
+  name: GATv2
+  english: Dynamic Graph Attention
+  order: 70
+  root: gatVTwo
+  legend: [pairHidden, dynamicVector, leaky]
+  paper:
+    title: How Attentive are Graph Attention Networks?
+    url: https://arxiv.org/abs/2105.14491
+
+formulas:
+  gatVTwo:
+    name: 受け手によって変わる注意スコア
+    symbol: 'e_{ij}^{(2)}'
+    formula: '@self=@dynamicVector^\top @leaky\!\big(@pairHidden\big)'
+    text: 特徴を組み合わせて非線形変換を施し，最後に内積を取る．受け手の特徴によって送り手の順位を変えられる．例では各組のスコアを返し，近傍でのSoftmaxはGATと共通．
+    keywords: GAT v2 グラフ注意 dynamic attention
+    related: [gat]
+
+  pairHidden:
+    name: 2頂点の変換後の特徴
+    short: 'u_{ij}'
+    symbol: '@nodeFeatures{h_i}@targetMatrix+@nodeFeatures{h_j}@sourceMatrix'
+    formula: 'u_{ij}=@self'
+    text: 受け手と送り手に別々の行列を掛け，成分ごとに足す．実装では受け手を行方向，送り手を列方向に並べる．
+
+  targetMatrix:
+    name: 受け手側の重み
+    symbol: 'W_l'
+    text: 受け手の特徴を変換する行列．同じ受け手を持つ辺で結果を共有する．
+
+  sourceMatrix:
+    name: 送り手側の重み
+    symbol: 'W_r'
+    text: 送り手の特徴を変換する行列．受け手側の出力と同じ次元にそろえる．
+
+  dynamicVector:
+    name: スコアへの射影
+    symbol: 'a'
+    text: 活性化を通した特徴を，辺ごとに1つの数に変えるベクトル．
+    related: [dotProduct]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def scores(h, wl, wr, att):  # @nodeFeatures @dynamicVector
+        left = F.linear(h, wl.T)  # @targetMatrix
+        right = F.linear(h, wr.T)  # @sourceMatrix
+        pairs = left[:, None] + right[None, :]  # @pairHidden
+        hidden = F.leaky_relu(pairs, 0.2)  # @leaky
+        return torch.einsum("ijd,d->ij", hidden, att)  # @gatVTwo
+  scratch: |
+    import torch
+
+    def scores(h, wl, wr, att):  # @nodeFeatures @dynamicVector
+        out = h.new_empty(len(h), len(h))
+        for i, x in enumerate(h):
+            for j, y in enumerate(h):
+                u = x @ wl + y @ wr  # @targetMatrix @sourceMatrix @pairHidden
+                z = torch.where(u >= 0, u, 0.2 * u)  # @leaky
+                out[i, j] = (z * att).sum()  # @gatVTwo
+        return out
+  sample: |
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    print(scores(h, torch.eye(2), -torch.eye(2), torch.ones(2)))

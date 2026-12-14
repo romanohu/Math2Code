@@ -1,0 +1,66 @@
+page:
+  name: RNN
+  english: Recurrent Neural Network
+  order: 10
+  root: rnn
+  legend: [rnnInput, rnnHidden, hiddenPrev, tanh]
+  paper:
+    label: 基礎論文
+    title: Finding Structure in Time
+    url: https://doi.org/10.1207/s15516709cog1402_1
+
+formulas:
+  rnn:
+    name: 隠れ状態の1ステップ更新
+    symbol: 'h_t'
+    formula: '@self=@tanh(@rnnInput+@rnnHidden)'
+    text: 現在の入力と1つ前の隠れ状態を別々に線形変換し，合計にtanhを適用する．例ではバイアスを省き，行ベクトルを並べたバッチで計算する．
+    keywords: Elman network simple RNN 再帰型ニューラルネットワーク 回帰型 RNNCell
+
+  rnnInput:
+    name: 現在の入力の寄与
+    symbol: 'W_x @seqInput'
+    formula: 'a_t=W_x @seqInput'
+    text: 入力特徴を隠れ状態と同じ次元に写す．数式は列ベクトル，コードは行ベクトルなので転置した重みを右から掛ける．
+    related: [affine]
+
+  seqInput:
+    name: 現在の入力
+    symbol: 'x_t'
+    text: 時刻tの入力特徴である．トークンを埋め込んだベクトルなどを渡す．
+    related: [embedding]
+
+  rnnHidden:
+    name: 過去の情報の寄与
+    symbol: 'W_h @hiddenPrev'
+    formula: 'b_t=W_h @hiddenPrev'
+    text: 前の隠れ状態を線形変換する．重みは各時刻で共通なので，系列の長さに応じてパラメータが増えることはない．
+    related: [matrixProduct]
+
+  hiddenPrev:
+    name: 前の隠れ状態
+    symbol: 'h_{t-1}'
+    text: 1つ前の時刻の出力である．最初の時刻では0で初期化することもできる．
+
+example:
+  torch: |
+    import torch
+
+    def step(x, h, wx, wh):  # @seqInput @hiddenPrev
+        cell = torch.nn.RNNCell(x.size(-1), h.size(-1),
+                                bias=False).to(x)
+        with torch.no_grad():
+            cell.weight_ih.copy_(wx)  # @rnnInput
+            cell.weight_hh.copy_(wh)  # @rnnHidden
+        return cell(x, h)  # @rnn @tanh
+  scratch: |
+    import torch
+
+    def step(x, h, wx, wh):  # @seqInput @hiddenPrev
+        current = x @ wx.T  # @rnnInput
+        past = h @ wh.T  # @rnnHidden
+        return (current + past).tanh()  # @rnn @tanh
+  sample: |
+    x = torch.tensor([[1., -1.]])
+    h = torch.tensor([[0.5, 0.2]])
+    print(step(x, h, torch.eye(2), 0.5*torch.eye(2)))

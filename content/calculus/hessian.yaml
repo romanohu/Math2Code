@@ -1,0 +1,50 @@
+page:
+  name: ヘッセ行列
+  english: Hessian Matrix
+  order: 55
+  root: hessian
+  legend: [gradVector, secondPartial, mixed]
+
+formulas:
+  hessian:
+    name: 勾配をもう一度微分した行列
+    symbol: 'H_f'
+    formula: '@self=J_{@gradVector}=\begin{pmatrix}@secondPartial{f_{xx}}&@mixed{f_{xy}}\\@mixed{f_{yx}}&@secondPartial{f_{yy}}\end{pmatrix}'
+    text: スカラー関数の曲がり方を表す．偏微分と勾配のページと同じ2次関数を使う．この例では対角が2，それ以外が1の行列になり，評価する点には依存しない．
+    keywords: ヘシアン Hessian 2階微分 二階偏微分 曲率
+    related: [jacobian]
+
+  secondPartial:
+    name: 同じ変数で2回微分
+    symbol: 'f_{xx}'
+    formula: '@self=\frac{\partial}{\partial x}(@partialX)=2'
+    text: x方向の傾きがx自身の変化でどれだけ増えるかを表す．この例ではy方向の2階偏微分も2である．
+
+  mixed:
+    name: 混合偏微分
+    symbol: 'f_{xy}'
+    formula: '@self=\frac{\partial}{\partial y}(@partialX)=1'
+    text: x方向の傾きがyによって変わる割合である．2階の偏導関数が連続なら，微分の順を入れ替えても同じ値である．
+    keywords: mixed partial
+
+example:
+  torch: |
+    import torch
+
+    def f(v):
+        x, y = v
+        return x**2 + x*y + y**2  # @scalarField
+
+    def hessian(v):
+        return torch.func.hessian(f)(v)  # @hessian @gradVector @secondPartial @mixed
+  scratch: |
+    import torch
+
+    def hessian(v):  # @scalarField
+        diag = v.new_tensor(2.)  # @secondPartial
+        cross = v.new_tensor(1.)  # @mixed
+        first = torch.stack([diag, cross])  # @gradVector
+        second = torch.stack([cross, diag])  # @gradVector
+        return torch.stack([first, second])  # @hessian
+  sample: |
+    print(hessian(torch.tensor([2., 3.])))

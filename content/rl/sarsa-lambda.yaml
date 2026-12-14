@@ -1,0 +1,72 @@
+page:
+  name: SARSA(λ)
+  english: SARSA with Eligibility Traces
+  order: 46
+  root: sarsaLambda
+  legend: [eligibility, sarsaTd, rate, current]
+  paper:
+    title: "Generalization in Reinforcement Learning: Successful Examples Using Sparse Coarse Coding"
+    url: https://proceedings.neurips.cc/paper/1995/hash/8f1d43620bc6bb580df6e80b0dc05c48-Abstract.html
+
+formulas:
+  sarsaLambda:
+    name: TD誤差を以前の行動にも配る更新
+    symbol: 'Q_{t+1}(s,a)'
+    formula: '@self=@current{Q_t(s,a)}\allowbreak +@rate\,@sarsaTd{\delta_t}\,@eligibility'
+    text: SARSAで得た1つのTD誤差を，訪問の履歴に応じて各状態・行動対へ反映する．λを0にすれば直前の1組だけを更新する通常のSARSAになる．実装は表形式の1ステップ．
+    keywords: Sarsa lambda サルサ ラムダ TD control
+    related: [sarsa, lambdaReturn]
+
+  eligibility:
+    name: 過去の訪問の重み
+    symbol: 'E_t(s,a)'
+    formula: '@self=@traceCarry\allowbreak +@visitIndicator'
+    text: 訪れた状態と行動の組に1を足し，以前の訪問の重みを時間とともに減らす．例では累積型を使うので，同じ組を繰り返し訪れると1を超えることもある．エピソードごとに0から始める．
+    keywords: eligibility traces 適性度 履歴
+
+  traceCarry:
+    name: 前のトレースの残り
+    short: '{\gamma\lambda}E_{t-1}'
+    symbol: '@gamma @lambda E_{t-1}(s,a)'
+    formula: '@self=\sum_{k=0}^{t-1}(@gamma @lambda)^{t-k}\,\allowbreak \mathbf1\{s_k=s,a_k=a\}'
+    text: 1ステップ前の重みに割引率と減衰率を掛ける．例では0.99と0.8の積が0.792なので，直前の訪問に今回の誤差の79.2%が伝わる．
+
+  visitIndicator:
+    name: 今回の訪問
+    short: '\mathbf1_t'
+    symbol: '\mathbf1\{s=s_t,a=a_t\}'
+    formula: '@self\in\{0,1\}'
+    text: 実際に選んだ状態・行動対の位置だけが1になる．全体は行動価値表と同じ形の行列になる．
+    keywords: 指示関数 one hot
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def update(q, e, s, a, r, ns, na, done,  # @current @reward @sarsaAction
+               lr=0.1, gamma=0.99, lam=0.8):  # @rate @gamma @lambda
+        value = 0. if done else q[ns, na]  # @nextChosen
+        target = r + gamma * value  # @sarsaTarget
+        td = target - q[s, a]  # @sarsaTd
+        i = torch.tensor(s*q.size(1) + a, device=q.device)
+        hit = F.one_hot(i, q.numel()).view_as(q)  # @visitIndicator
+        e = torch.add(hit, e, alpha=gamma*lam)  # @eligibility @traceCarry
+        return torch.addcmul(q, e, td, value=lr), e  # @sarsaLambda
+  scratch: |
+    import torch
+
+    def update(q, e, s, a, r, ns, na, done,  # @current @reward @sarsaAction
+               lr=0.1, gamma=0.99, lam=0.8):  # @rate @gamma @lambda
+        value = 0. if done else q[ns, na]  # @nextChosen
+        target = r + gamma * value  # @sarsaTarget
+        td = target - q[s, a]  # @sarsaTd
+        e = gamma * lam * e  # @traceCarry
+        e[s, a] += 1  # @visitIndicator @eligibility
+        return q + lr * td * e, e  # @sarsaLambda
+  sample: |
+    q = torch.tensor([[0.5, 0.1, 0.2], [0.3, 0.8, 0.4]])
+    e = torch.zeros_like(q)
+    e[1, 1] = 1.
+    print(update(q, e, 0, 0, 1., 1, 2, False))
+    print(update(q, e, 0, 0, 1., 1, 2, False, lam=0.))

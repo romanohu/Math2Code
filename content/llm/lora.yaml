@@ -1,0 +1,73 @@
+page:
+  name: LoRA
+  english: Low-Rank Adaptation
+  order: 40
+  root: lora
+  legend: [lowRankUpdate, rankDown, rankUp, loraScale]
+  paper:
+    title: "LoRA: Low-Rank Adaptation of Large Language Models"
+    url: https://arxiv.org/abs/2106.09685
+
+formulas:
+  lora:
+    name: 低ランク適応
+    symbol: 'W'''
+    formula: '@self=@linearWeight{W_0}+@loraScale\,@lowRankUpdate'
+    text: 学習済みの重みを固定し，更新量を細い行列2枚の積で表す．例はバイアスのない全結合層に更新後の重みを適用する．
+    keywords: Low Rank Adaptation 低ランク 微調整 fine tuning
+    related: [affine]
+
+  lowRankUpdate:
+    name: 更新行列
+    symbol: '@rankUp @rankDown'
+    formula: '\Delta W=@self'
+    text: 出力次元m，入力次元dの層で，追加の学習パラメータ数はrとm＋dの積である．実装では積を先に作る方法と入力を順に射影する方法を比較する．
+    related: [matrixProduct]
+
+  rankDown:
+    name: 低次元への射影
+    symbol: 'A'
+    formula: '@self\in\mathbb R^{@loraRank\times d}'
+    text: 入力をd次元からr次元に圧縮する．行列のランクが小さいほど表せる更新の自由度が下がる．
+
+  rankUp:
+    name: 出力への射影
+    symbol: 'B'
+    formula: '@self\in\mathbb R^{m\times @loraRank}'
+    text: r次元の中間表現を出力の幅に戻す．Bを0で初期化すると，学習開始時には元の層と同じ出力になる．
+
+  loraScale:
+    name: 更新の倍率
+    symbol: '\frac{\alpha}{@loraRank}'
+    text: 学習した更新に固定の係数を掛ける．例ではランクを行列Aの行数から求める．
+
+  loraRank:
+    name: ランクの上限
+    symbol: 'r'
+    formula: '\operatorname{rank}(BA)\leq @self'
+    text: 2つの行列が共有する中間次元である．この次元が積のランクの上限になる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def lora(x, w, a, b, alpha=2.):  # @linearWeight
+        scale = alpha / a.size(0)  # @loraRank @loraScale
+        base = F.linear(x, w.detach())  # @linearWeight
+        down = F.linear(x, a)  # @rankDown
+        update = F.linear(down, b)  # @rankUp @lowRankUpdate
+        return base + scale * update  # @lora
+  scratch: |
+    import torch
+
+    def lora(x, w, a, b, alpha=2.):  # @linearWeight
+        scale = alpha / a.size(0)  # @loraRank @loraScale
+        update = b @ a  # @lowRankUpdate @rankDown @rankUp
+        merged = w.detach() + scale * update  # @lora
+        return x @ merged.T
+  sample: |
+    x = torch.tensor([[1., 2.]])
+    a = torch.tensor([[1., -1.]])
+    b = torch.tensor([[0.2], [0.3]])
+    print(lora(x, torch.eye(2), a, b))

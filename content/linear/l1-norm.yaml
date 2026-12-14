@@ -1,0 +1,37 @@
+page:
+  name: L1ノルム
+  english: Manhattan Norm
+  order: 30
+  root: lOne
+  legend: [absComp, length, leftVector]
+
+formulas:
+  lOne:
+    name: 絶対値の和
+    symbol: '\lVert x\rVert_1'
+    formula: '@self=\sum_{i=1}^{@length}@absComp'
+    text: 成分ごとの絶対値を足した長さである．軸に沿ってだけ移動するときの原点からの距離と見なせる．
+    keywords: L1 norm マンハッタン距離 1ノルム
+
+  absComp:
+    name: 成分の絶対値
+    symbol: '\lvert @leftVector\rvert'
+    formula: '@self=\max(@leftVector,-@leftVector)'
+    text: 負の値も大きさとして数える．成分が−3でも3でも寄与は3である．
+    keywords: absolute value
+
+example:
+  torch: |
+    import torch
+
+    def norm1(x):  # @leftVector
+        return torch.linalg.vector_norm(x, ord=1)  # @lOne @length @absComp
+  scratch: |
+    import torch
+
+    def norm1(x):  # @leftVector
+        size = torch.where(x < 0, -x, x)  # @absComp
+        return size.sum()  # @lOne @length
+  sample: |
+    x = torch.tensor([-3., 4.])
+    print(norm1(x))

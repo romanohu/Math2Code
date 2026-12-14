@@ -1,0 +1,64 @@
+page:
+  name: フィッシャー情報行列
+  english: Fisher Information Matrix
+  order: 50
+  root: fisher
+  legend: [scoreVector, modelDensity]
+  paper:
+    label: 基礎論文
+    title: On the Mathematical Foundations of Theoretical Statistics
+    url: https://www.stats.org.uk/statistical-inference/Fisher1922.pdf
+
+formulas:
+  fisher:
+    name: 対数確率の勾配の外積の期待値
+    symbol: 'F'
+    formula: '@self=\mathbb E_{x\sim @modelDensity}\!\left[@scoreVector @scoreVector^\top\right]'
+    text: パラメータを少し動かしたときに，確率分布がどの方向にどれだけ変わるかを測る．例では独立な2つのベルヌーイ変数の全4通りを列挙する．
+    keywords: フィッシャー情報量 Fisher information FIM
+    related: [outerProduct, expectation, kl]
+
+  scoreVector:
+    name: スコア関数
+    symbol: 's_\theta(x)'
+    formula: '@self=\nabla_\theta\log @modelDensity(x)'
+    text: 観測xを固定し，対数確率をパラメータで微分したベクトル．ベルヌーイ分布のロジットをパラメータに取ると，各成分は観測値から成功確率を引いた値になる．
+    keywords: score function 尤度スコア
+    related: [gradVector]
+
+  modelDensity:
+    name: パラメータ付きの分布
+    symbol: 'p_\theta'
+    formula: '@self(x)=\prod_i p_i^{x_i}(1-p_i)^{1-x_i},\quad\allowbreak p_i=@sigmoid(\theta_i)'
+    text: 例の2変数は独立なので，同時確率は各変数の確率の積になる．ロジットを動かすとそれぞれの成功確率が変わる．
+    related: [bernoulli]
+
+example:
+  torch: |
+    import torch
+
+    def fisher(logits):
+        bits = logits.new_tensor([0., 1.])
+        x = torch.cartesian_prod(bits, bits)
+        def log_prob(z):
+            dist = torch.distributions.Bernoulli(logits=z)
+            return dist.log_prob(x).sum(1)  # @modelDensity @sigmoid
+        p = log_prob(logits).exp()
+        scores = torch.func.jacrev(log_prob)(logits)  # @scoreVector
+        return scores.T @ (p[:, None] * scores)  # @fisher
+  scratch: |
+    import torch
+
+    def fisher(logits):
+        p = 1 / (1 + (-logits).exp())  # @modelDensity @sigmoid
+        f = logits.new_zeros(2, 2)
+        for a in (0., 1.):
+            for b in (0., 1.):
+                x = logits.new_tensor([a, b])
+                prob = (p**x * (1-p)**(1-x)).prod()
+                score = x - p  # @scoreVector
+                f += prob * score[:, None] * score[None, :]  # @fisher
+        return f
+  sample: |
+    logits = torch.logit(torch.tensor([0.5, 0.8]))
+    print(fisher(logits))

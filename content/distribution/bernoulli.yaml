@@ -1,0 +1,42 @@
+page:
+  name: ベルヌーイ分布
+  english: Bernoulli Distribution
+  order: 5
+  root: bernoulli
+  legend: [success, binary]
+
+formulas:
+  bernoulli:
+    name: 1回の試行での成否
+    symbol: 'P(X=x)'
+    formula: '@self=@success^{@binary}(1-@success)^{1-@binary}'
+    text: 0か1の2通りの結果を表す分布である．観測が1なら成功確率，0ならその補数が残る．例では0と1の両方の確率を求める．
+    keywords: ベルヌーイ試行 二値分布
+
+  success:
+    name: 成功確率
+    symbol: 'p'
+    formula: '@self=P(X=1),\quad 0\le p\le1'
+    text: 1が出る確率である．成功と失敗の確率の合計は1である．
+
+  binary:
+    name: 二値の観測
+    symbol: 'x'
+    formula: '@self\in\{0,1\}'
+    text: 成功を1，失敗を0と符号化する．PyTorchの例では浮動小数点で渡す．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Bernoulli
+
+    def mass(p, x):  # @success @binary
+        return Bernoulli(probs=p).log_prob(x).exp()  # @bernoulli
+  scratch: |
+    import torch
+
+    def mass(p, x):  # @success @binary
+        return torch.where(x == 1, p, 1 - p)  # @bernoulli
+  sample: |
+    x = torch.tensor([0., 1.])
+    print(mass(torch.tensor(0.7), x))

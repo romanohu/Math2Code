@@ -1,0 +1,62 @@
+page:
+  name: VQ-VAEの学習
+  english: Codebook and Commitment Loss
+  order: 35
+  root: vqLoss
+  legend: [dictionaryLoss, commitLoss, stopGradient, commitWeight]
+  paper: '@vq'
+
+formulas:
+  vqLoss:
+    name: 辞書とエンコーダを近づける損失
+    symbol: 'L_{\rm VQ}'
+    formula: '@self=@dictionaryLoss\allowbreak +@commitWeight\,@commitLoss'
+    text: 再構成誤差に加える2つの項である．値が同じ二乗誤差でも，どこで勾配を止めるかによって更新する対象が変わる．例では各次元で足し，サンプルごとに平均する．
+    keywords: codebook loss commitment loss VQ-VAE
+    related: [vq, backprop]
+
+  dictionaryLoss:
+    name: 辞書を動かす項
+    short: 'L_{\rm code}'
+    symbol: '\lVert @stopGradient[@encoded]-@vq\rVert_2^2'
+    text: エンコーダの出力を固定し，選んだ辞書のベクトルをその出力に近づける．
+
+  commitLoss:
+    name: エンコーダを動かす項
+    short: 'L_{\rm commit}'
+    symbol: '\lVert @encoded-@stopGradient[@vq]\rVert_2^2'
+    text: 選択した辞書ベクトルを固定し，エンコーダの出力が対応するコードから離れすぎないようにする．
+
+  stopGradient:
+    name: 勾配の停止
+    symbol: '\operatorname{sg}'
+    formula: '\operatorname{sg}[u]=u,\quad \frac{\partial\,\operatorname{sg}[u]}{\partial u}:=0'
+    text: 順伝播では値をそのまま使い，逆伝播でこの経路からの勾配を止める．PyTorchではdetachを使う．
+    keywords: detach stop gradient
+
+  commitWeight:
+    name: コミットメント項の重み
+    symbol: '\beta'
+    text: エンコーダを辞書に引き寄せる強さである．辞書側の項には掛けない．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def vq_loss(z, q, beta=0.25):  # @encoded @vq @commitWeight
+        code = F.mse_loss(z.detach(), q, reduction="sum")  # @dictionaryLoss @stopGradient
+        commit = F.mse_loss(z, q.detach(), reduction="sum")  # @commitLoss @stopGradient
+        return (code + beta*commit) / len(z)  # @vqLoss
+  scratch: |
+    import torch
+
+    def vq_loss(z, q, beta=0.25):  # @encoded @vq @commitWeight
+        code = (z.detach() - q).square().sum(1)  # @dictionaryLoss @stopGradient
+        commit = (z - q.detach()).square().sum(1)  # @commitLoss @stopGradient
+        return (code + beta*commit).mean()  # @vqLoss
+  sample: |
+    z = torch.tensor([[0.1, 0.9]], requires_grad=True)
+    q = torch.tensor([[0., 1.]], requires_grad=True)
+    loss = vq_loss(z, q)
+    print(torch.autograd.grad(loss, (z, q)))

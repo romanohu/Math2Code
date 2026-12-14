@@ -1,0 +1,63 @@
+page:
+  name: AdaGrad
+  english: Adaptive Gradient Algorithm
+  order: 15
+  root: adagrad
+  legend: [squareTotal, adaScale, gradient, adaEps]
+  paper:
+    title: Adaptive Subgradient Methods for Online Learning and Stochastic Optimization
+    url: https://www.jmlr.org/papers/v12/duchi11a.html
+
+formulas:
+  adagrad:
+    name: 二乗勾配の累積による更新
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-\frac{@learningRate\,@gradient}{@adaScale+@adaEps}'
+    text: 過去の勾配の二乗を成分ごとに積み上げ，大きな勾配を繰り返し受けた成分ほど実効学習率を小さくする．例では累積の初期値と学習率の減衰を0に設定する．
+    keywords: AdaGrad 適応的学習率
+    related: [sgd]
+
+  adaScale:
+    name: 累積値の平方根
+    symbol: '\sqrt{@squareTotal}'
+    formula: 's_t=@self'
+    text: 各成分について，これまでの勾配を時系列に並べたベクトルのL2ノルムになる．
+    related: [lTwo]
+
+  squareTotal:
+    name: 二乗勾配の累積
+    symbol: 'G_t'
+    formula: '@self=G_{t-1}+@gradient^2,\quad G_0=0'
+    text: 二乗してから足すので累積値は減らない．2回の更新後の例では［0.05，0.10］になる．
+
+  adaEps:
+    name: 分母の下限
+    symbol: '\epsilon'
+    formula: '@self=10^{-10}'
+    text: まだ一度も勾配を受けていない成分で0除算が起きないよう，平方根に加える定数．
+
+example:
+  torch: |
+    import torch
+
+    def adagrad(w, grads, lr=0.1):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.Adagrad([p], lr=lr, eps=1e-10)  # @adaEps
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @adagrad @adaScale @squareTotal
+        return p.detach()
+  scratch: |
+    import torch
+
+    def adagrad(w, grads, lr=0.1):  # @parameter @learningRate
+        total = torch.zeros_like(w)
+        for g in grads:  # @gradient
+            total = total + g.square()  # @squareTotal
+            scale = total.sqrt()  # @adaScale
+            w = w - lr * g / (scale + 1e-10)  # @adagrad @adaEps
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(adagrad(w, grads))

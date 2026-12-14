@@ -1,0 +1,46 @@
+page:
+  name: Leaky ReLU
+  english: Leaky Rectified Linear Unit
+  order: 12
+  root: leaky
+  legend: [negativeSlope, negativePart, positivePart, actX]
+  paper:
+    title: Rectifier Nonlinearities Improve Neural Network Acoustic Models
+    url: https://ai.stanford.edu/~amaas/papers/relu_hybrid_icml2013_final.pdf
+
+formulas:
+  leaky:
+    name: 負の傾きを残すReLU
+    symbol: '\operatorname{LeakyReLU}'
+    formula: '@self(@actX)=\allowbreak @positivePart+@negativeSlope\,@negativePart'
+    text: 負の領域に小さな傾きを残せば，入力が負でも勾配が伝わる．傾きを0にするとReLUに一致する．
+    keywords: LeakyReLU 漏洩ReLU
+    related: [relu]
+
+  negativeSlope:
+    name: 負の側の傾き
+    symbol: '\alpha'
+    text: 負の入力に掛ける固定係数である．例の0.1なら，入力が−2のときの出力は−0.2である．
+
+  negativePart:
+    name: 負の成分
+    symbol: '\min(0,@actX)'
+    text: 入力が負のときだけ元の値を残す．符号を保ったまま傾きを掛ける．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def leaky_relu(x, slope=0.1):  # @actX @negativeSlope
+        return F.leaky_relu(x, slope)  # @leaky @positivePart @negativePart
+  scratch: |
+    import torch
+
+    def leaky_relu(x, slope=0.1):  # @actX @negativeSlope
+        pos = torch.where(x > 0, x, 0.)  # @positivePart
+        neg = torch.where(x > 0, 0., x)  # @negativePart
+        return pos + slope * neg  # @leaky
+  sample: |
+    x = torch.tensor([-2., 0., 1.5])
+    print(leaky_relu(x))

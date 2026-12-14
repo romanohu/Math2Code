@@ -13,32 +13,32 @@ formulas:
     name: 相対エントロピー
     symbol: 'D_{\mathrm{KL}}'
     formula: '@self(P\parallel Q)=@sum @p\,@logRatio'
-    text: 分布Pに従うデータを分布Qで表したときの情報の損失です．値は非負で，同じ分布なら0です．PとQを入れ替えると一般に値が変わります．
+    text: 分布Pに従うデータを分布Qで表したときの情報の損失である．値は非負で，同じ分布なら0である．PとQを入れ替えると一般に値が変わる．
     keywords: KL divergence カルバック ライブラー
 
   logRatio:
     name: 対数確率比
     symbol: '\log\frac{@p}{@q}'
     formula: '@self=\log @p-\log @q'
-    text: 同じ事象に対する確率を対数の差で比較します．Pの確率が0の項の寄与は0とします．Pが正でQだけが0なら発散します．
+    text: 同じ事象に対する確率を対数の差で比較する．Pの確率が0の項の寄与は0とする．Pが正でQだけが0なら発散する．
 
   p:
     name: 基準分布
     symbol: 'p_i'
     formula: 'p_i\geq0,\quad\sum_i p_i=1'
-    text: 期待値の重みになる確率です．PyTorchのkl_divでは第2引数に確率として渡します．
+    text: 期待値の重みになる確率である．PyTorchのkl_divでは第2引数に確率として渡す．
 
   q:
     name: 比較分布
     symbol: 'q_i'
     formula: 'q_i\geq0,\quad\sum_i q_i=1'
-    text: 比較したい分布の確率です．PyTorchのkl_divでは第1引数に対数確率を渡します．
+    text: 比較したい分布の確率である．PyTorchのkl_divでは第1引数に対数確率を渡す．
 
   sum:
     name: 事象ごとの和
     symbol: '\sum_i'
     formula: '\mathbb E_{i\sim P}\!\left[@logRatio \right]'
-    text: 各事象の寄与を足し合わせます．例では1つの離散分布について計算し，単位は自然対数に基づくナットです．
+    text: 各事象の寄与を足し合わせる．例では1つの離散分布について計算し，単位は自然対数に基づくナットである．
     related: [expectation]
 
 example:

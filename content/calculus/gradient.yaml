@@ -1,0 +1,54 @@
+page:
+  name: 偏微分と勾配
+  english: Partial Derivatives and Gradient
+  order: 20
+  root: gradVector
+  legend: [partialX, partialY, scalarField]
+
+formulas:
+  gradVector:
+    name: 入力ごとの傾きを並べたベクトル
+    symbol: '\nabla f'
+    formula: '@self=\begin{pmatrix}@partialX\\[5pt] @partialY\end{pmatrix},\quad\allowbreak @scalarField'
+    text: 1つの入力だけを変えたときの傾きを，入力の順番に並べる．例の点では，x方向の傾きが7，y方向の傾きが8なので，勾配はこの順で2成分を持つ．
+    keywords: gradient 偏導関数 grad nabla
+    related: [derivative, sgd]
+
+  partialX:
+    name: xについての偏微分
+    symbol: '\frac{\partial f}{\partial x}'
+    formula: '@self=2x+y'
+    text: yを定数とみなしてxだけで微分する．yの二乗はxに依存しないので寄与は0である．
+
+  partialY:
+    name: yについての偏微分
+    symbol: '\frac{\partial f}{\partial y}'
+    formula: '@self=x+2y'
+    text: xを固定してyだけで微分する．積xyをyで微分するとxになる．
+
+  scalarField:
+    name: 2変数のスカラー関数
+    short: 'f(x,y)'
+    symbol: 'f(x,y)=x^2+xy+y^2'
+    formula: 'f:\mathbb R^2\to\mathbb R'
+    text: 2つの入力から1つの値を返す．モデルの多数のパラメータから損失を計算するときも，出力がスカラーなら同じ考え方である．
+
+example:
+  torch: |
+    import torch
+
+    def gradient(v):
+        v = v.detach().requires_grad_()
+        x, y = v
+        f = x**2 + x*y + y**2  # @scalarField
+        return torch.autograd.grad(f, v)[0]  # @gradVector @partialX @partialY
+  scratch: |
+    import torch
+
+    def gradient(v):
+        x, y = v  # @scalarField
+        dx = 2*x + y  # @partialX
+        dy = x + 2*y  # @partialY
+        return torch.stack([dx, dy])  # @gradVector
+  sample: |
+    print(gradient(torch.tensor([2., 3.])))

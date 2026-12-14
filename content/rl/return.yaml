@@ -1,0 +1,44 @@
+page:
+  name: 割引収益
+  english: Discounted Return
+  order: 5
+  root: discounted
+  legend: [discountWeight, reward, gamma, horizon]
+
+formulas:
+  discounted:
+    name: 時刻tからの収益
+    symbol: 'G_t'
+    formula: '@self=\sum_{k=0}^{@horizon-t-1}@discountWeight @reward{R_{t+k}}'
+    text: エピソードが終わるまでの報酬を，受け取るまでの時間に応じて割り引く．例では全時刻の収益をまとめて求める．
+    keywords: return リターン 報酬和 モンテカルロ
+    related: [bellman]
+
+  discountWeight:
+    name: 報酬の重み
+    symbol: '@gamma^k'
+    formula: 'w_0=1,\quad w_{k+1}=@gamma w_k'
+    text: 今すぐ受け取る報酬の重みは1である．報酬が1ステップ先に延びるごとに，重みに割引率を掛ける．
+
+example:
+  torch: |
+    import torch
+
+    def returns(rewards, gamma=0.9):  # @reward @gamma
+        t = torch.arange(len(rewards), device=rewards.device)  # @horizon
+        k = t[None, :] - t[:, None]
+        weights = (gamma ** k.clamp_min(0)).triu()  # @discountWeight
+        return weights @ rewards  # @discounted
+  scratch: |
+    import torch
+
+    def returns(rewards, gamma=0.9):  # @reward @gamma
+        out = torch.empty_like(rewards)
+        acc = 0.
+        for t in reversed(range(len(rewards))):  # @horizon
+            acc = rewards[t] + gamma * acc  # @discountWeight
+            out[t] = acc  # @discounted
+        return out
+  sample: |
+    rewards = torch.tensor([1., 2., 3.])
+    print(returns(rewards))

@@ -1,0 +1,67 @@
+page:
+  name: Real NVP
+  english: Affine Coupling Layer
+  order: 65
+  root: realNvp
+  legend: [passThrough, couplingScale, shift, couplingLogdet]
+  paper:
+    title: Density estimation using Real NVP
+    url: https://arxiv.org/abs/1605.08803
+
+formulas:
+  realNvp:
+    name: アフィン結合層
+    symbol: 'y'
+    formula: 'y_1=@passThrough,\quad y_2=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
+    text: 入力を2つに分け，片方をそのまま残し，もう片方を伸縮して平行移動する．例は2次元で変換後のベクトルと対数行列式を返す．
+    keywords: RealNVP coupling affine layer 正規化フロー
+    related: [normalizingFlow]
+
+  passThrough:
+    name: そのまま残す成分
+    symbol: 'x_1'
+    text: 変換後にも同じ値が残るので，逆変換のときにも倍率とシフトを再計算できる．
+
+  couplingScale:
+    name: 対数スケール
+    symbol: 's(x_1)'
+    formula: '@self=x_1/2'
+    text: 例では第1成分を半分にした値である．指数を取ることで倍率は必ず正になる．
+
+  shift:
+    name: シフト
+    symbol: 't(x_1)'
+    formula: '@self=x_1^2'
+    text: 例では第1成分の二乗を使う．逆変換ではこの項を先に引いてから倍率で割る．
+
+  couplingLogdet:
+    name: 三角行列の対数行列式
+    short: '\log\lvert\det J\rvert'
+    symbol: '\log\lvert\det J\rvert=s(x_1)'
+    formula: 'J=\begin{pmatrix}1&0\\ *&e^{@couplingScale}\end{pmatrix}'
+    text: ヤコビ行列が三角形なので対角成分を掛ければ行列式が求まる．対数を取るとsだけが残る．
+    related: [jacobian]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions.transforms import AffineTransform
+
+    def coupling(x):
+        a, b = x.unbind(-1)  # @passThrough
+        s, t = a/2, a.square()  # @couplingScale @shift
+        transform = AffineTransform(t, s.exp())
+        y = transform(b)  # @realNvp
+        ld = transform.log_abs_det_jacobian(b, y)  # @couplingLogdet
+        return torch.stack([a, y], -1), ld
+  scratch: |
+    import torch
+
+    def coupling(x):
+        a, b = x[..., 0], x[..., 1]  # @passThrough
+        s = a / 2  # @couplingScale
+        t = a*a  # @shift
+        y = b*s.exp() + t  # @realNvp
+        return torch.stack([a, y], -1), s  # @couplingLogdet
+  sample: |
+    print(coupling(torch.tensor([[0., 1.], [1., 2.]])))

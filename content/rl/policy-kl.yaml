@@ -1,0 +1,51 @@
+page:
+  name: 方策間の平均KL
+  english: Mean Policy KL Divergence
+  order: 56
+  root: policyKl
+  legend: [oldActionDist, newActionDist, kl]
+  paper: '@trpo'
+
+formulas:
+  policyKl:
+    name: 方策の変化量
+    symbol: '\bar D_{\mathrm{KL}}(\theta)'
+    formula: '@self=@mean\!\left[ @kl\big(@oldActionDist\parallel @newActionDist\big)\right]'
+    text: 更新前の方策で訪れた状態ごとに，行動分布のKLダイバージェンスを求めて平均する．TRPOの原論文に合わせて更新前を第1引数，候補を第2引数に取る．
+    keywords: 平均KL制約 Trust Region 方策の距離
+    related: [kl]
+
+  oldActionDist:
+    name: 更新前の全行動の分布
+    symbol: '\pi_{\mathrm{old}}^t'
+    formula: '@self=@old{\pi_{\theta_{\mathrm{old}}}(\cdot\mid @state)}'
+    text: ある状態で選べる行動すべてに対する確率ベクトル．各項の重みはこの分布で決まる．更新の間は固定する．
+
+  newActionDist:
+    name: 更新候補の全行動の分布
+    symbol: '\pi_\theta^t'
+    formula: '@self=@policy{\pi_\theta(\cdot\mid @state)}'
+    text: 同じ状態について，候補のパラメータで全行動の確率を計算する．未選択の行動の確率の変化もKLに寄与する．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical, kl_divergence
+
+    def policy_kl(old, new):
+        p = Categorical(logits=old.detach())  # @oldActionDist @old
+        q = Categorical(logits=new)  # @newActionDist @policy
+        per_state = kl_divergence(p, q)  # @kl
+        return per_state.mean()  # @policyKl @mean
+  scratch: |
+    import torch
+
+    def policy_kl(old, new):
+        log_p = old.detach().log_softmax(-1)  # @oldActionDist @old
+        log_q = new.log_softmax(-1)  # @newActionDist @policy
+        per_state = (log_p.exp() * (log_p - log_q)).sum(-1)  # @kl
+        return per_state.sum() / len(per_state)  # @policyKl @mean
+  sample: |
+    old = torch.tensor([[0., 0.], [0., 1.]])
+    new = torch.tensor([[0.2, 0.], [0., 1.1]])
+    print(policy_kl(old, new))

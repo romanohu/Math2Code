@@ -1,0 +1,36 @@
+page:
+  name: Post-LN
+  english: Post-Layer Normalization
+  order: 45
+  root: postNorm
+  legend: [layerNorm, residualBlock, layerInput]
+  paper: '@attention'
+
+formulas:
+  postNorm:
+    name: 残差を足してから行う正規化
+    symbol: 'Y'
+    formula: '@self=@layerNorm{\operatorname{LN}}\!\left(@layerInput+@residualBlock(X)\right)'
+    text: 元のTransformerのように，変換結果を入力に加えてから正規化する．Pre-LNと同じ入力と単位行列を使う．正規化の位置だけで出力がどう変わるかを比べられる．
+    keywords: PostNorm Post-LayerNorm
+    related: [preNorm, residual]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def post_norm(x, w):  # @layerInput
+        branch = F.linear(x, w)  # @residualBlock
+        return F.layer_norm(x + branch, (x.size(-1),))  # @postNorm @layerNorm
+  scratch: |
+    import torch
+
+    def post_norm(x, w):  # @layerInput
+        y = x + x @ w.T  # @residualBlock
+        centered = y - y.mean(-1, keepdim=True)
+        var = centered.square().mean(-1, keepdim=True)
+        return centered / (var + 1e-5).sqrt()  # @postNorm @layerNorm
+  sample: |
+    x = torch.tensor([[1., 2., 4.]])
+    print(post_norm(x, torch.eye(3)))

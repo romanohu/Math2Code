@@ -1,0 +1,63 @@
+page:
+  name: 2次元畳み込み
+  english: 2D Convolution
+  order: 10
+  root: conv
+  legend: [kernel, convWindow, channelBias]
+  paper:
+    label: 基礎論文
+    title: Gradient-Based Learning Applied to Document Recognition
+    url: https://ieeexplore.ieee.org/document/726791
+
+formulas:
+  conv:
+    name: フィルタによる特徴抽出
+    symbol: 'Y_{ij}'
+    formula: '@self=@channelBias+\sum_{u,v}@kernel\,@convWindow'
+    text: 1チャネルの画像を，ストライド1，パディングなしで処理する．PyTorchのConv2dはカーネルを反転せず，重なる画素どうしの積を足す相互相関を計算する．
+    keywords: CNN conv2d convolution 相互相関 畳込み 畳み込み層
+    related: [dotProduct, hadamard]
+
+  kernel:
+    name: カーネルの重み
+    symbol: 'W_{uv}'
+    formula: 'W\in\mathbb R^{k_h\times k_w}'
+    text: 画像の全位置に共通して使う重みである．例では横に隣り合う画素の差を2行分足す．
+    keywords: kernel filter
+
+  convWindow:
+    name: 切り出した領域
+    short: 'X_{i+u,j+v}'
+    symbol: 'X_{i+u,j+v}'
+    formula: '0\le u<k_h,\quad 0\le v<k_w'
+    text: 出力位置i，jを左上とする部分画像である．実装は2次元の画像を受け取り，PyTorch版だけバッチ軸とチャネル軸を足す．
+    keywords: receptive field パッチ
+
+  channelBias:
+    name: 出力のバイアス
+    symbol: 'b'
+    text: 出力チャネルに対応するスカラーを全位置に加える．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def conv(x, w, b):  # @convWindow @kernel @channelBias
+        y = F.conv2d(x[None, None], w[None, None], b[None])  # @conv
+        return y[0, 0]
+  scratch: |
+    import torch
+
+    def conv(x, w, b):  # @kernel @channelBias
+        h, k = w.shape
+        out = x.new_empty(x.size(0)-h+1, x.size(1)-k+1)
+        for i in range(out.size(0)):
+            for j in range(out.size(1)):
+                patch = x[i:i+h, j:j+k]  # @convWindow
+                out[i, j] = (patch * w).sum() + b  # @conv
+        return out
+  sample: |
+    x = torch.arange(9.).reshape(3, 3)
+    w = torch.tensor([[1., -1.], [1., -1.]])
+    print(conv(x, w, torch.tensor(0.)))

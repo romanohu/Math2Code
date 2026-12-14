@@ -1,0 +1,62 @@
+page:
+  name: マスク言語モデル
+  english: Masked Language Modeling
+  order: 15
+  root: mlm
+  legend: [maskedPositions, corruptedInput, maskedProb]
+  paper:
+    title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+    url: https://arxiv.org/abs/1810.04805
+
+formulas:
+  mlm:
+    name: マスク対象だけの予測損失
+    symbol: '\mathcal L_{\rm MLM}'
+    formula: '@self=-\frac1{\lvert @maskedPositions\rvert}\sum_{i\in\mathcal M}\allowbreak \log @maskedProb'
+    text: 一部を隠した系列から元のトークンを予測する．次トークン予測とは異なり，対象と同じ位置のロジットを使う．例では選ばれた位置が少なくとも1つあるとする．
+    keywords: BERT MLM masked language model マスク言語モデリング
+    related: [causalLM, selfAttention]
+
+  maskedPositions:
+    name: 予測の対象位置
+    symbol: '\mathcal M'
+    text: 元のトークンを復元させる位置の集合である．実装では対象外のラベルを−100にし，損失の平均から除く．
+    keywords: ignore_index
+
+  corruptedInput:
+    name: 一部を置換した入力
+    symbol: '\tilde x'
+    text: 対象位置の一部をマスクやランダムな語に置換した入力系列である．例ではこの入力から得たロジットを渡す．
+    keywords: MASK token
+
+  maskedProb:
+    name: 元の語に割り当てた確率
+    short: 'p_\theta(x_i\mid\tilde x)'
+    symbol: 'p_\theta(x_i\mid @corruptedInput)'
+    formula: '@self=@softmax(z_i)_{x_i}'
+    text: マスク対象位置の語彙分布から，置換前の正解IDに対応する成分を取り出す．
+    related: [crossEntropy]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def masked_loss(logits, ids, mask):  # @corruptedInput
+        labels = ids.masked_fill(~mask, -100)  # @maskedPositions
+        return F.cross_entropy(
+            logits, labels, ignore_index=-100)  # @mlm @maskedProb
+  scratch: |
+    import torch
+
+    def masked_loss(logits, ids, mask):  # @corruptedInput
+        z, y = logits[mask], ids[mask]  # @maskedPositions
+        z = z - z.amax(-1, keepdim=True)
+        lp = z - z.exp().sum(-1, keepdim=True).log()
+        idx = torch.arange(len(y), device=y.device)
+        return -lp[idx, y].mean()  # @mlm @maskedProb
+  sample: |
+    z = torch.tensor([[2., 1.], [0., 1.], [2., -1.]])
+    ids = torch.tensor([0, 1, 1])
+    mask = torch.tensor([True, True, False])
+    print(masked_loss(z, ids, mask))

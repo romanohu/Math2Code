@@ -1,0 +1,57 @@
+page:
+  name: 極分解
+  english: Polar Decomposition
+  order: 50
+  root: polar
+  legend: [polarFactor, polarStretch]
+  paper:
+    label: 基礎論文
+    title: Computing the Polar Decomposition—with Applications
+    url: https://eprints.maths.manchester.ac.uk/694/1/high86p.pdf
+
+formulas:
+  polar:
+    name: 行列を向きと伸縮に分ける分解
+    symbol: 'A'
+    formula: '@self=@polarFactor @polarStretch'
+    text: 列が一次独立な実行列を，列が正規直交する因子Qと，対称正定値の因子Pの積に分ける．特異値分解から両方を取り出せる．
+    keywords: polar decomposition 直交化
+    related: [svd]
+
+  polarFactor:
+    name: 直交因子
+    symbol: 'Q'
+    formula: '@self=@leftBasis @rightBasis,\quad Q^\top Q=I'
+    text: 特異値をすべて1にした変換．列が一次独立な縦長行列では列が，行が一次独立な横長行列では行が正規直交する．例は縦長の行列を使う．
+    keywords: semi orthogonal
+
+  polarStretch:
+    name: 伸縮を表す因子
+    symbol: 'P'
+    formula: '@self=V@singularValues @rightBasis,\quad P^2=@gramMatrix'
+    text: 右特異ベクトルの各方向に，特異値の大きさだけ伸ばす．正の固有値を持つグラム行列の正定値平方根に等しい．
+    related: [spectral]
+
+example:
+  torch: |
+    import torch
+
+    def polar(a):
+        u, s, vh = torch.linalg.svd(a, full_matrices=False)  # @leftBasis @singularValues @rightBasis @gramMatrix
+        q = u @ vh  # @polarFactor
+        p = (vh.T * s) @ vh  # @polarStretch
+        return q, p  # @polar
+  scratch: |
+    import torch
+
+    def polar(a):
+        gram = a.T @ a  # @gramMatrix
+        eig, v = torch.linalg.eigh(gram)  # @rightBasis
+        s = eig.sqrt()  # @singularValues
+        p = (v * s) @ v.T  # @polarStretch
+        u = (a @ v) / s  # @leftBasis
+        q = u @ v.T  # @polarFactor
+        return q, p  # @polar
+  sample: |
+    a = torch.tensor([[1., 2.], [0., 1.], [2., 0.]])
+    print(polar(a))

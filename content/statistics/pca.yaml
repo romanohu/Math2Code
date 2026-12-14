@@ -1,0 +1,52 @@
+page:
+  name: 主成分分析
+  english: Principal Component Analysis
+  order: 45
+  root: pca
+  legend: [centered, principalAxes]
+  paper:
+    title: On Lines and Planes of Closest Fit to Systems of Points in Space
+    url: https://zenodo.org/records/1430636
+
+formulas:
+  pca:
+    name: 分散が大きい方向への射影
+    symbol: 'Z'
+    formula: '@self=@centered\,@principalAxes'
+    text: 中心化したデータを，分散が大きい順に選んだk本の軸へ射影する．固有ベクトルの符号は一意でないので，例では各軸の絶対値最大の成分を正にそろえて比較する．
+    keywords: PCA 次元削減 dimensionality reduction
+    related: [projection, svd]
+
+  principalAxes:
+    name: 主成分の軸
+    symbol: 'V_k'
+    formula: '@covMatrix v_j=@eigen{\lambda_j}v_j,\quad\allowbreak @self=[v_1,\ldots,v_k]'
+    text: 共分散行列の固有値を大きい順に並べ，対応する単位固有ベクトルを列にする．データ行列のSVDでは右特異ベクトルにあたる．
+    keywords: loading principal directions
+    related: [spectral]
+
+example:
+  torch: |
+    import torch
+
+    def pca(x, k):
+        xc = x - x.mean(0)  # @centered
+        _, _, vh = torch.linalg.svd(xc, full_matrices=False)
+        v = vh[:k].T  # @principalAxes
+        idx = v.abs().argmax(0, keepdim=True)
+        v = v * v.gather(0, idx).sign()
+        return xc @ v  # @pca
+  scratch: |
+    import torch
+
+    def pca(x, k):
+        xc = x - x.mean(0)  # @centered
+        cov = xc.T @ xc / (len(x) - 1)
+        _, vectors = torch.linalg.eigh(cov)
+        v = vectors.flip(1)[:, :k]  # @principalAxes
+        idx = v.abs().argmax(0, keepdim=True)
+        v = v * v.gather(0, idx).sign()
+        return xc @ v  # @pca
+  sample: |
+    x = torch.tensor([[1., 1.], [2., 3.], [3., 4.], [4., 7.]])
+    print(pca(x, k=1))

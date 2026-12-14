@@ -1,0 +1,35 @@
+page:
+  name: GELU
+  english: Gaussian Error Linear Unit
+  order: 32
+  root: gelu
+  legend: [normalCdf, actX]
+  paper:
+    title: Gaussian Error Linear Units (GELUs)
+    url: https://arxiv.org/abs/1606.08415
+
+formulas:
+  gelu:
+    name: ガウス誤差線形ユニット
+    symbol: '\operatorname{GELU}'
+    formula: '@self(@actX)=@actX\,@normalCdf(@actX)'
+    text: 入力を標準正規分布の累積確率で重み付けする．正の大きな入力ほど元の値が残る．例ではtanhによる近似を使わない．
+    keywords: Gaussian Error Linear Units ガウス誤差
+    related: [silu, relu]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gelu(x):  # @actX
+        return F.gelu(x, approximate='none')  # @gelu @normalCdf
+  scratch: |
+    import torch
+
+    def gelu(x):  # @actX
+        cdf = (1 + torch.erf(x / 2**0.5)) / 2  # @normalCdf
+        return x * cdf  # @gelu
+  sample: |
+    x = torch.tensor([-2., -0.5, 0., 2.])
+    print(gelu(x))

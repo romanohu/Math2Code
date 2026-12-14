@@ -136,7 +136,7 @@ details[open] summary svg:last-child { transform: rotate(90deg) }
   font-weight: 600;
   color: var(--muted);
 }
-details { margin-bottom: 3px }
+details[data-divider="true"] { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border) }
 .nav-list { position: relative; margin: 2px 0 10px 21px; padding-left: 15px; border-left: 1px solid var(--border) }
 .nav-list button {
   display: flex;
@@ -147,10 +147,12 @@ details { margin-bottom: 3px }
   font-size: 14px;
   color: var(--sub);
   text-align: left;
+  text-wrap: balance;
 }
-.nav-list button[aria-current] { background: var(--purple-bg); color: var(--purple); font-weight: 650 }
+.nav-list button[aria-current] { scroll-margin-block: 12px; background: var(--purple-bg); color: var(--purple); font-weight: 650 }
 .nav-list button[aria-current]::after {
   content: "";
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -169,7 +171,7 @@ header {
   border-bottom: 1px solid var(--border);
   padding: 0 var(--gutter);
 }
-.crumbs, .title, .actions { display: flex; align-items: center }
+.crumbs, .title { display: flex; align-items: center }
 .crumbs { gap: 12px; font-size: 14px; color: var(--sub) }
 .crumbs svg { color: var(--muted) }
 .crumbs b { color: var(--main); font-weight: 600 }
@@ -185,7 +187,7 @@ header {
   border-radius: 9px;
   padding: 0 9px 0 13px;
 }
-.search-btn:hover, .actions button:hover { border-color: var(--purple) }
+.search-btn:hover, .title > button:hover { border-color: var(--purple) }
 kbd {
   font-family: inherit;
   margin-left: auto;
@@ -199,8 +201,7 @@ main { max-width: calc(1160px + 2 * var(--gutter)); padding: 35px var(--gutter) 
 .title { gap: 17px; margin-bottom: 23px }
 h1 { font-size: 33px; font-weight: 720; letter-spacing: -.03em; line-height: 1.3 }
 .title > span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 16px; color: var(--muted); margin-top: 6px }
-.actions { gap: 9px; margin-left: auto }
-.actions button { width: 36px; height: 36px; border: 1px solid var(--border); box-shadow: var(--shadow) }
+.title > button { margin-left: auto; width: 36px; height: 36px; border: 1px solid var(--border); box-shadow: var(--shadow) }
 
 /* Interactive math */
 .hero, .detail-card {
@@ -229,13 +230,23 @@ h1 { font-size: 33px; font-weight: 720; letter-spacing: -.03em; line-height: 1.3
   min-width: 0;
   text-align: center;
 }
-.hero .formula { min-height: 136px; font-size: 29px; margin: 0 2.6% }
+.hero .formula { min-height: 136px; padding: 12px 0; font-size: 29px; margin: 0 2.6% }
 .formula .katex-display { margin: 0 }
 .formula .katex-html { width: max-content; white-space: nowrap }
 [data-tone] { --tone: var(--purple) }
 [data-tone="1"] { --tone: var(--teal) }
 [data-tone="2"] { --tone: var(--blue) }
 [data-tone="3"] { --tone: var(--orange) }
+/* KaTeX places a spacer over denominators and a full-width SVG over radicands. */
+.formula .vlist > span, .formula .vlist-r + .vlist-r { pointer-events: none }
+.formula .vlist > span > span:not(.hide-tail) { pointer-events: auto }
+.formula .sqrt .hide-tail::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: .16em;
+  pointer-events: auto;
+}
 .formula [data-part] {
   cursor: pointer;
   border-radius: .14em;
@@ -303,7 +314,7 @@ h3 { color: var(--tone); font-size: 15px; font-weight: 650 }
   border-top: 1px solid var(--border);
 }
 .symbols button:hover { background-color: var(--side); color: var(--purple) }
-.symbols .symbol { min-width: 68px; font-size: 16px; color: var(--main); text-align: left }
+.symbols .symbol { flex-shrink: 0; min-width: 68px; font-size: 16px; color: var(--main); text-align: left }
 .symbols .symbol:has(.mfrac) { font-size: 14px }
 .symbols svg, .results svg { margin-left: auto; color: var(--muted) }
 
@@ -371,7 +382,7 @@ dialog:has(.library) { margin-top: max(30px, 13vh); width: min(560px, 94vw) }
 .dialog-head button { margin-left: auto }
 .results { padding: 9px; max-height: min(60dvh, 480px); overflow: auto }
 .results button { display: flex; width: 100%; padding: 12px; border-radius: 9px; gap: 18px; font-size: 14px; text-align: left }
-.results .symbol { font-size: 15px; width: 100px; overflow: hidden; text-align: center; color: var(--purple) }
+.results .symbol { flex-shrink: 0; font-size: 15px; width: 100px; overflow: hidden; text-align: center; color: var(--purple) }
 .results small { display: block; margin-top: 4px; color: var(--muted) }
 .results button[data-active="true"], .results button:hover { background: var(--purple-bg) }
 .results p { padding: 32px 0; color: var(--muted); font-size: 14px; text-align: center }
@@ -393,7 +404,6 @@ dialog:has(.enlarged) { width: 94vw }
   .workspace { margin-left: 0 }
   .backdrop { position: fixed; z-index: 4; inset: 0; display: block }
   body:has(.backdrop) { overflow: hidden }
-  .crumbs svg:first-child { display: none }
   header { gap: 12px }
 }
 @media (max-width: 840px) {
@@ -419,7 +429,6 @@ dialog:has(.enlarged) { width: 94vw }
   .title { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px }
   .title > span { grid-column: 1 / -1; grid-row: 2; margin-top: 0; font-size: 13px; column-gap: 8px }
   .paper { gap: 3px; padding: 5px 7px; font-size: 12px }
-  .actions { gap: 6px }
 }
 @media (max-width: 620px) {
   :root { --gutter: 16px; --bar: 55px; --radius: 12px }
@@ -442,7 +451,7 @@ dialog:has(.enlarged) { width: 94vw }
   .symbols button { font-size: 13px; min-height: 46px }
   .switch button { padding: 0 10px }
   pre { font-size: 12px }
-  .results .symbol { width: 69px; font-size: 12px }
+  .results .symbol { width: 80px; font-size: 12px }
   .results button { font-size: 13px; gap: 13px }
 }
 @media (max-width: 510px) {

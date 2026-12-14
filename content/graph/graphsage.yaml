@@ -1,0 +1,62 @@
+page:
+  name: GraphSAGE
+  english: Sample and Aggregate
+  order: 45
+  root: graphSage
+  legend: [sageConcat, neighborMean, sageWeight, unitVector]
+  paper:
+    title: Inductive Representation Learning on Large Graphs
+    url: https://arxiv.org/abs/1706.02216
+
+formulas:
+  graphSage:
+    name: 自己特徴と近傍平均の結合
+    symbol: 'h''_i'
+    formula: '@self=@unitVector{\operatorname{norm}}\!\left(@relu(@sageConcat\,@sageWeight)\right)'
+    text: 自分の特徴と近傍の平均を連結してから変換し，最後に長さを1にそろえる．例は全近傍を使う平均集約版．大きなグラフでは頂点ごとに近傍をサンプリングできる．
+    keywords: Graph SAGE GNN 帰納的表現学習
+    related: [mpnn, gcn]
+
+  sageConcat:
+    name: 特徴の連結
+    short: 'c_i'
+    symbol: '[@nodeFeatures{h_i}\Vert @neighborMean]'
+    formula: 'c_i=@self'
+    text: 例の頂点1では，自分の［0，4］と近傍平均［2，1］を横につなぎ，［0，4，2，1］を得る．近傍を集約した後も自分の情報が別の列に残る．
+    keywords: concat torch.cat
+    related: [neighborMean]
+
+  sageWeight:
+    name: 連結後の重み
+    symbol: 'W'
+    formula: '@self=\begin{bmatrix}W_\mathrm{self}\\ W_\mathrm{nbr}\end{bmatrix}'
+    text: 上半分が自分の特徴，下半分が近傍の特徴に作用する．例では4行2列の重みを掛けて2成分に戻す．
+    related: [affine]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def sage(a, h, w):  # @adjacency @nodeFeatures @sageWeight
+        degree = a.sum(1, keepdim=True).clamp_min(1)  # @nodeDegree
+        near = torch.mm(a, h) / degree  # @neighborMean @neighborSum
+        x = torch.cat([h, near], dim=1)  # @sageConcat
+        z = F.relu(F.linear(x, w.T))  # @relu
+        return F.normalize(z, dim=1)  # @graphSage @unitVector
+  scratch: |
+    import torch
+
+    def sage(a, h, w):  # @adjacency @nodeFeatures
+        d = a.sum(1, keepdim=True)  # @nodeDegree
+        near = (a @ h) / d.clamp_min(1)  # @neighborMean @neighborSum
+        own, other = w.chunk(2, dim=0)  # @sageWeight
+        y = h @ own + near @ other  # @sageConcat
+        z = y.clamp_min(0)  # @relu
+        length = (z * z).sum(1, keepdim=True).sqrt()
+        return z / length.clamp_min(1e-12)  # @graphSage @unitVector
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    w = torch.tensor([[1., 0.], [0., 1.], [2., 0.], [0., 0.5]])
+    print(sage(a, h, w))

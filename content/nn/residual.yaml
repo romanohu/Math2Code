@@ -1,0 +1,44 @@
+page:
+  name: 残差接続
+  english: Residual Connection
+  order: 15
+  root: residual
+  legend: [residualBranch, layerInput]
+  paper:
+    title: Deep Residual Learning for Image Recognition
+    url: https://arxiv.org/abs/1512.03385
+
+formulas:
+  residual:
+    name: 残差接続
+    short: 'Y'
+    symbol: 'Y'
+    formula: '@self=@layerInput+@residualBranch'
+    text: 変換前の信号を出力に足すと，変換部分は必要な差分だけを学習できる．例では入出力の形が同じ場合を扱う．
+    keywords: skip connection ResNet スキップ接続
+    related: [mlp]
+
+  residualBranch:
+    name: 残差分岐
+    symbol: 'F(@layerInput)'
+    formula: '@self=@relu(@affine(X))'
+    text: 入力から差分を作る処理である．例では全結合層とReLUを使う．Transformerでは注意機構やフィードフォワード層がこの役割を担う．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def residual(x, w, b):  # @layerInput
+        branch = F.relu(F.linear(x, w, b))  # @residualBranch @affine @relu
+        return torch.add(x, branch)  # @residual
+  scratch: |
+    import torch
+
+    def residual(x, w, b):  # @layerInput
+        z = x @ w.T + b  # @affine
+        branch = torch.where(z > 0, z, 0.)  # @residualBranch @relu
+        return x + branch  # @residual
+  sample: |
+    x = torch.tensor([[2., -1.]])
+    print(residual(x, -torch.eye(2), torch.zeros(2)))

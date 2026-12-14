@@ -1,0 +1,38 @@
+page:
+  name: バッチ行列積
+  english: Batched Matrix Multiplication
+  order: 90
+  root: batchedProduct
+  legend: [batchSlice, matrixProduct, innerSize]
+
+formulas:
+  batchedProduct:
+    name: サンプルごとに独立した行列積
+    symbol: 'C_{bij}'
+    formula: '@self=\sum_{k=1}^{@innerSize}@matrixProduct{@batchSlice{A_{bik}} B_{bkj}}'
+    text: 先頭のバッチ番号bが一致する行列だけを掛ける．ここではバッチ数が同じ3次元の入力を使う．Attentionでは各サンプルのクエリとキーをまとめて計算できる．
+    keywords: bmm matmul バッチ積
+    related: [multiHead]
+
+  batchSlice:
+    name: バッチ軸
+    symbol: 'b'
+    formula: '(B,m,d)\,,\ (B,d,n)\to(B,m,n)'
+    text: 各行列の共通次元dだけを足し合わせる．バッチ数Bは出力にも残る．
+
+example:
+  torch: |
+    import torch
+
+    def batch_mm(a, b):  # @batchSlice
+        return torch.bmm(a, b)  # @batchedProduct @matrixProduct @innerSize
+  scratch: |
+    import torch
+
+    def batch_mm(a, b):
+        terms = a[:, :, :, None] * b[:, None, :, :]  # @batchSlice @matrixProduct
+        return terms.sum(dim=2)  # @batchedProduct @innerSize
+  sample: |
+    a = torch.arange(8.).reshape(2, 2, 2)
+    b = torch.tensor([[[1.], [0.]], [[0.], [1.]]])
+    print(batch_mm(a, b))

@@ -10,31 +10,31 @@ formulas:
     name: ベクトルの内積
     symbol: '\mathbf{x}^{\mathsf T}\mathbf{y}'
     formula: '@self = \sum_{i=1}^{@length} @pair'
-    text: 同じ長さの実ベクトルどうしで，対応する成分の積を足します．結果はスカラーです．直交する2つのベクトルの内積は0になります．
+    text: 同じ長さの実ベクトルどうしで，対応する成分の積を足す．結果はスカラーである．直交する2つのベクトルの内積は0になる．
     keywords: dot product torch.dot スカラー積
 
   pair:
     name: 成分ごとの積
     symbol: '@leftVector\,@rightVector'
-    text: 同じ位置にある2つの成分を掛けます．符号が同じなら正，異なれば負になり，どちらかが0なら寄与も0になります．
+    text: 同じ位置にある2つの成分を掛ける．符号が同じなら正，異なれば負になり，どちらかが0なら寄与も0になる．
 
   leftVector:
     name: 第1ベクトル
     symbol: 'x_i'
     formula: '\mathbf{x}=(x_1,\ldots,x_d)^{\mathsf T}'
-    text: 第1ベクトルのi番目の成分です．torch.dotでは1次元のテンソルを使います．
+    text: 第1ベクトルのi番目の成分である．torch.dotでは1次元のテンソルを使う．
 
   rightVector:
     name: 第2ベクトル
     symbol: 'y_i'
     formula: '\mathbf{y}=(y_1,\ldots,y_d)^{\mathsf T}'
-    text: 第2ベクトルのi番目の成分です．第1ベクトルと同じ長さである必要があります．
+    text: 第2ベクトルのi番目の成分である．第1ベクトルと同じ長さである必要がある．
 
   length:
     name: 次元数
     symbol: 'd'
     formula: 'd = \operatorname{dim}(\mathbf{x}) = \operatorname{dim}(\mathbf{y})'
-    text: 各ベクトルの成分の個数で，積を足し合わせる回数でもあります．
+    text: 各ベクトルの成分の個数で，積を足し合わせる回数でもある．
 
 example:
   torch: |

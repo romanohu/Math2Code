@@ -1,0 +1,42 @@
+page:
+  name: Smooth L1
+  english: Smooth L1 Loss
+  order: 23
+  root: smoothL1
+  legend: [huber, smoothThreshold, error]
+  paper:
+    label: 基礎論文
+    title: Fast R-CNN
+    url: https://arxiv.org/abs/1504.08083
+
+formulas:
+  smoothL1:
+    name: 傾きの上限を1にした滑らかな損失
+    symbol: '\ell_{\rm S1}'
+    formula: '@self(@error{e})=\frac{@huber{\ell_\beta(e)}}{@smoothThreshold},\quad\beta>0'
+    text: Huber損失をしきい値で割った損失である．βが1ならHuber損失と一致する．例ではβを2にして同じ予測を渡すので，Huber損失の半分になる．
+    keywords: smooth_l1_loss SmoothL1Loss
+
+  smoothThreshold:
+    name: 二乗から線形に移る境界
+    symbol: '\beta'
+    text: 大きな誤差に対する傾きの絶対値は，βを変えても1である．例はβが正の場合に限る．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def smooth(pred, target, beta=2.):  # @smoothThreshold
+        return F.smooth_l1_loss(pred, target, beta=beta,
+                                reduction="none")  # @smoothL1 @error @huber
+  scratch: |
+    import torch
+
+    def smooth(pred, target, beta=2.):  # @smoothThreshold
+        e = (pred - target).abs()  # @error
+        small = e**2 / (2*beta)  # @huber
+        return torch.where(e < beta, small, e - beta/2)  # @smoothL1
+  sample: |
+    pred = torch.tensor([1., 2., 5.])
+    print(smooth(pred, torch.zeros_like(pred)))

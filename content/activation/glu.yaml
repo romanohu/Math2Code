@@ -1,0 +1,47 @@
+page:
+  name: GLU
+  english: Gated Linear Unit
+  order: 50
+  root: glu
+  legend: [signal, gateInput, sigmoid]
+  paper:
+    title: Language Modeling with Gated Convolutional Networks
+    url: https://arxiv.org/abs/1612.08083
+
+formulas:
+  glu:
+    name: ゲート付き線形ユニット
+    symbol: '\operatorname{GLU}'
+    formula: '@self(@signal,@gateInput)=@signal\odot @sigmoid(@gateInput)'
+    text: 一方の特徴をもう一方から作った0〜1の重みで調整する．実装では最後の軸を等分して，前半を信号，後半をゲートの入力に使う．
+    keywords: Gated Linear Unit ゲーティング
+
+  signal:
+    name: 信号側の特徴
+    symbol: 'A'
+    formula: '@self\in\mathbb R^{N\times m}'
+    text: ゲートで強さを調整される特徴である．要素ごとにゲートを掛けるので，ゲートと同じ形にする．
+
+  gateInput:
+    name: ゲート側の特徴
+    symbol: 'B'
+    formula: '@self\in\mathbb R^{N\times m}'
+    text: 非線形関数を適用する前の値である．ゲートがどの成分をどれだけ通すかを決める．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def glu(x):  # @signal @gateInput
+        return F.glu(x, dim=-1)  # @glu @sigmoid
+  scratch: |
+    import torch
+
+    def glu(x):
+        a, b = x.chunk(2, dim=-1)  # @signal @gateInput
+        gate = torch.sigmoid(b)  # @sigmoid
+        return a * gate  # @glu
+  sample: |
+    x = torch.tensor([[1., 2., 0., 2.]])
+    print(glu(x))

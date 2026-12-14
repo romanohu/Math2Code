@@ -1,0 +1,62 @@
+page:
+  name: 優先度付き経験再生
+  english: Prioritized Experience Replay
+  order: 25
+  root: per
+  legend: [priority, replayAlpha]
+  paper:
+    title: Prioritized Experience Replay
+    url: https://arxiv.org/abs/1511.05952
+
+formulas:
+  per:
+    name: 経験を取り出す確率
+    symbol: 'P(i)'
+    formula: '@self=\frac{@priority^{@replayAlpha}}{\sum_j @priority{p_j}^{@replayAlpha}}'
+    text: 比例方式では，予測が大きく外れた経験ほど高い確率で取り出す．例は3件のTD誤差からサンプリング用の確率ベクトルを作る．
+    keywords: PER replay buffer prioritized experience replay
+    related: [dqn]
+
+  priority:
+    name: 経験の優先度
+    symbol: 'p_i'
+    formula: '@self=\lvert @replayError\rvert+@replayEps'
+    text: 誤差の符号を除いてから小さな定数を加える．
+
+  replayError:
+    name: 経験ごとのTD誤差
+    symbol: '\delta_i'
+    formula: '@self=@dqnTarget{y_i}-@chosenQ{Q_\theta(s_i,a_i)}'
+    text: 記憶した遷移について，更新時に得た目標と予測との差である．
+
+  replayEps:
+    name: 優先度の下限
+    symbol: '\varepsilon_{\rm p}'
+    formula: '@self>0'
+    text: 誤差が0の経験にも，もう一度取り出される可能性を残す．
+
+  replayAlpha:
+    name: 優先度の指数
+    symbol: '\alpha'
+    formula: '0\le @self\le 1'
+    text: 0で一様分布，1で優先度に比例した分布である．中間では差をなだらかにする．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def replay_probs(td, alpha=0.6, eps=1e-6):  # @replayError @replayAlpha @replayEps
+        priority = td.abs() + eps  # @priority
+        return torch.softmax(alpha * priority.log(), 0)  # @per
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def replay_probs(td, alpha=0.6, eps=1e-6):  # @replayError @replayAlpha @replayEps
+        priority = td.abs() + eps  # @priority
+        weights = priority ** alpha
+        return weights / weights.sum()  # @per
+  sample: |
+    td = torch.tensor([-1., 0., 4.])
+    print(replay_probs(td))

@@ -1,0 +1,53 @@
+page:
+  name: ターゲットの緩更新
+  english: Polyak Averaging
+  order: 65
+  root: softUpdate
+  legend: [targetParams, onlineParams, polyak]
+  paper:
+    label: 基礎論文
+    title: Continuous control with deep reinforcement learning
+    url: https://arxiv.org/abs/1509.02971
+
+formulas:
+  softUpdate:
+    name: ターゲットネットの更新
+    symbol: '\bar\theta'''
+    formula: '@self=(1-@polyak)@targetParams+@polyak @onlineParams'
+    text: オンラインネットの新しい値を少しずつ取り込み，学習の目標が急に動くのを抑える．例は1つのパラメータテンソルの更新後の値を返す．
+    keywords: target network soft update EMA 移動平均
+    related: [dqn]
+
+  targetParams:
+    name: 更新前のターゲット
+    symbol: '\bar\theta'
+    text: 目標値を計算する側が保持しているパラメータである．
+
+  onlineParams:
+    name: 学習中のパラメータ
+    symbol: '\theta'
+    text: 最適化で更新されたパラメータである．ターゲットへコピーする際は勾配を記録しない．
+
+  polyak:
+    name: 新しい値を混ぜる割合
+    symbol: '\tau'
+    formula: '0\le @self\le 1'
+    text: 0なら変えず，1なら完全にコピーする．0.05なら差の5パーセントだけ近づく．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def soft_update(target, online, tau=0.05):  # @targetParams @onlineParams @polyak
+        return torch.lerp(target, online, tau)  # @softUpdate
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def soft_update(target, online, tau=0.05):  # @targetParams @onlineParams @polyak
+        return (1 - tau) * target + tau * online  # @softUpdate
+  sample: |
+    old = torch.tensor([1., 0.])
+    new = torch.tensor([3., 2.])
+    print(soft_update(old, new))

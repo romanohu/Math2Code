@@ -1,0 +1,63 @@
+page:
+  name: 隣接行列の正規化
+  english: Symmetric Adjacency Normalization
+  order: 35
+  root: normAdj
+  legend: [selfEdges, invDegree, augmentedDegree]
+  paper: '@gcn'
+
+formulas:
+  normAdj:
+    name: 自己ループを加えた対称正規化
+    symbol: 'S'
+    formula: '@self=@invDegree\,@selfEdges\,@invDegree,\quad\allowbreak @augmentedDegree_{ii}=\sum_j @selfEdges_{ij}'
+    text: 無向グラフに自己ループを加え，メッセージの大きさを送り手と受け手の両方の次数で調整する．行列の対称性を保つ一方で，行和は必ずしも1にならない．
+    keywords: GCN renormalization trick 正規化隣接行列
+    related: [laplacian]
+
+  selfEdges:
+    name: 自己ループ付きの隣接行列
+    symbol: '\tilde A'
+    formula: '@self=@adjacency+@nodeIdentity'
+    text: 各頂点から自分自身へ重み1の辺を足す．例はもともと自己ループのないグラフを使う．
+
+  nodeIdentity:
+    name: 単位行列
+    symbol: 'I'
+    formula: '@self_{ij}=\mathbf1\{i=j\}'
+    text: 対角成分だけが1の行列．行数と列数はどちらもグラフの頂点数に等しい．
+
+  augmentedDegree:
+    name: 自己ループ追加後の次数行列
+    symbol: '\tilde D'
+    formula: '@self=@degreeMatrix+@nodeIdentity'
+    text: 各頂点に重み1の自己ループを加えたので，行和は元の次数に1を加えた値になる．孤立していた頂点の行和も1になる．
+
+  invDegree:
+    name: 次数の平方根の逆数
+    symbol: '\tilde D^{-1/2}'
+    formula: '(@self)_{ii}=\frac{1}{@sqrt{\sqrt{@augmentedDegree_{ii}}}}'
+    text: 対角成分の平方根の逆数を取る．行列を左右から挟むと，辺の重みは送り手と受け手の次数の積の平方根で割られる．
+
+example:
+  torch: |
+    import torch
+
+    def normalized(a):  # @adjacency
+        eye = torch.eye(len(a), device=a.device)  # @nodeIdentity
+        loop = a + eye  # @selfEdges
+        d = loop.sum(1)  # @augmentedDegree
+        scale = torch.diag(torch.rsqrt(d))  # @invDegree @sqrt
+        return scale @ loop @ scale  # @normAdj
+  scratch: |
+    import torch
+
+    def normalized(a):  # @adjacency
+        loop = a.clone()
+        loop.diagonal().add_(1)  # @selfEdges @nodeIdentity
+        d = loop.sum(1)  # @augmentedDegree
+        scale = 1 / d.sqrt()  # @invDegree @sqrt
+        return scale[:, None] * loop * scale[None, :]  # @normAdj
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    print(normalized(a))

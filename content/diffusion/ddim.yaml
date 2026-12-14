@@ -1,0 +1,51 @@
+page:
+  name: DDIM
+  english: Denoising Diffusion Implicit Models
+  order: 50
+  root: ddim
+  legend: [predictClean, earlierSignal, noisePred, earlierNoise]
+  paper:
+    title: Denoising Diffusion Implicit Models
+    url: https://arxiv.org/abs/2010.02502
+
+formulas:
+  ddim:
+    name: 決定論的な逆過程
+    symbol: 'x_s'
+    formula: '@self=@earlierSignal\,@predictClean\allowbreak +@earlierNoise\,@noisePred'
+    text: 追加ノイズを使わないηが0の場合である．時刻tで元データとノイズを推定し，同じ2つを使ってより早い時刻sの状態を作る．sを選んで複数ステップを飛ばせる．
+    keywords: deterministic sampling eta DDIM
+    related: [reverseStep]
+
+  earlierSignal:
+    name: 移動先の信号の係数
+    symbol: '\sqrt{\bar\alpha_s}'
+    formula: 'a_s=@signalCoeff{\sqrt{\bar\alpha_s}},\quad 0\le s<t'
+    text: 時刻sの累積積を使う．時刻0では1なので復元したデータがそのまま残る．
+    related: [alphaBar]
+
+  earlierNoise:
+    name: 移動先のノイズの係数
+    symbol: '\sqrt{1-\bar\alpha_s}'
+    formula: '\sigma_s=@noiseCoeff{\sqrt{1-\bar\alpha_s}}'
+    text: 時刻が早いほど小さくなる．時刻0では0なのでノイズ成分がなくなる．
+
+example:
+  torch: |
+    import torch
+
+    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred
+        signal = torch.sqrt(abar_s) * x0_hat  # @earlierSignal
+        scale = torch.sqrt(1 - abar_s)  # @earlierNoise
+        return torch.addcmul(signal, scale, pred)  # @ddim
+  scratch: |
+    import torch
+
+    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred
+        a = abar_s ** 0.5  # @earlierSignal
+        b = (1 - abar_s) ** 0.5  # @earlierNoise
+        return a*x0_hat + b*pred  # @ddim
+  sample: |
+    x0_hat = torch.tensor([1., -1.])
+    pred = torch.tensor([0.5, 0.2])
+    print(ddim(x0_hat, pred, torch.tensor(0.81)))

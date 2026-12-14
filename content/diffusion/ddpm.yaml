@@ -1,0 +1,59 @@
+page:
+  name: DDPM
+  english: Denoising Diffusion Probabilistic Models
+  order: 20
+  root: ddpm
+  legend: [signalCoeff, cleanSample, noiseCoeff, diffusionNoise]
+  paper: '@noiseSchedule'
+
+formulas:
+  ddpm:
+    name: 任意の時刻への拡散
+    symbol: 'x_t'
+    formula: '@self=@signalCoeff\,@cleanSample\allowbreak +@noiseCoeff\,@diffusionNoise'
+    text: 1ステップずつ計算しなくても，元データから時刻tのサンプルを直接作れる．逐次計算と同じ条件付き分布になるが，個々の乱数列が同じになるとは限らない．
+    keywords: q sample forward diffusion 拡散モデル denoising
+    related: [forwardStep]
+
+  signalCoeff:
+    name: 元データに掛かる係数
+    symbol: '\sqrt{@alphaBar}'
+    formula: 'a_t=@self'
+    text: 時刻0では1である．拡散が進み，累積積が小さくなるにつれて元データの影響が弱くなる．
+
+  cleanSample:
+    name: 元データ
+    symbol: 'x_0'
+    text: ノイズを加える前のサンプルである．画像なら，テンソルの各画素に同じ時刻の係数を掛ける．
+
+  noiseCoeff:
+    name: 累積ノイズの標準偏差
+    symbol: '\sqrt{1-@alphaBar}'
+    formula: '\sigma_t=@self'
+    text: 分散が1のノイズを足すときの倍率である．元データに掛かる係数とこの係数の二乗和は1である．
+
+  diffusionNoise:
+    name: まとめて加える標準正規ノイズ
+    symbol: '\epsilon'
+    text: ここまでのノイズを1個の標準正規乱数で表したものである．ノイズ予測の学習では，実際に使ったこの値を正解として保存する．
+    keywords: epsilon noise
+
+example:
+  torch: |
+    import torch
+
+    def diffuse(x0, abar, eps):  # @cleanSample @alphaBar @diffusionNoise
+        signal = torch.sqrt(abar)  # @signalCoeff
+        noise = torch.sqrt(1 - abar)  # @noiseCoeff
+        return torch.addcmul(signal*x0, noise, eps)  # @ddpm
+  scratch: |
+    import torch
+
+    def diffuse(x0, abar, eps):  # @cleanSample @alphaBar @diffusionNoise
+        signal = abar ** 0.5  # @signalCoeff
+        noise = (1 - abar) ** 0.5  # @noiseCoeff
+        return signal*x0 + noise*eps  # @ddpm
+  sample: |
+    x0 = torch.tensor([1., -1.])
+    eps = torch.tensor([0.5, 0.2])
+    print(diffuse(x0, torch.tensor(0.64), eps))

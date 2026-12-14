@@ -1,0 +1,43 @@
+page:
+  name: オイラー法
+  english: Euler Sampling
+  order: 80
+  root: euler
+  legend: [odeState, odeStep, flowPred]
+  paper: '@flowMatch'
+
+formulas:
+  euler:
+    name: 速度場を使った1回の更新
+    symbol: 'x_{t+h}'
+    formula: '@self=@odeState+@odeStep\,@flowPred'
+    text: 現在の位置での速度に時間幅を掛けて，次の位置を近似する．Flow Matchingで学んだ速度場を使う場合は，ノイズからデータへ向かってこの更新を繰り返す．
+    keywords: Euler method sampling ODE 常微分方程式 数値積分
+
+  odeState:
+    name: 現在位置
+    symbol: 'x_t'
+    text: 現在の時刻tでのサンプルである．直線補間で学習したモデルなら，生成時は時刻0のノイズから始める．
+    related: [flowPath]
+
+  odeStep:
+    name: 積分の刻み幅
+    symbol: 'h'
+    formula: '@self=t_{\rm next}-t'
+    text: 次の時刻と現在の時刻の差である．0から1を等間隔で10回に分けて進むなら0.1である．
+
+example:
+  torch: |
+    import torch
+
+    def euler(x, velocity, h):  # @odeState @flowPred @odeStep
+        return torch.add(x, velocity, alpha=h)  # @euler
+  scratch: |
+    import torch
+
+    def euler(x, velocity, h):  # @odeState @flowPred @odeStep
+        return x + h * velocity  # @euler
+  sample: |
+    x = torch.tensor([-1., 1.])
+    velocity = torch.tensor([4., -1.])
+    print(euler(x, velocity, 0.25))

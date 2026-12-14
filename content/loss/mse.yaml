@@ -1,7 +1,7 @@
 page:
   name: 平均二乗誤差
   english: Mean Squared Error
-  order: 20
+  order: 6
   root: mse
   legend: [square, pred, truth, average]
 
@@ -10,33 +10,33 @@ formulas:
     name: 回帰の損失
     symbol: '\mathcal L_{\mathrm{MSE}}'
     formula: '@self=@average\,@square'
-    text: 予測値と正解値の差を二乗し，全要素で平均します．大きく外れた予測ほど損失への寄与が大きくなります．
+    text: 予測値と正解値の差を二乗し，全要素で平均する．大きく外れた予測ほど損失への寄与が大きくなる．
     keywords: MSE 二乗損失 L2
 
   square:
     name: 二乗誤差
     symbol: '(@error)^2'
     formula: 'e_i^2=@self'
-    text: 正負の誤差が相殺されないように二乗します．誤差が2倍になると，この項は4倍になります．
+    text: 正負の誤差が相殺されないように二乗する．誤差が2倍になると，この項は4倍になる．
 
   error:
     name: 予測誤差
     symbol: '@pred-@truth'
     formula: 'e_i=@self'
-    text: 予測値から正解値を引いた差です．正なら過大評価，負なら過小評価です．
+    text: 予測値から正解値を引いた差である．正なら過大評価，負なら過小評価である．
     keywords: residual 残差
 
   pred:
     name: 予測値
     symbol: '\hat y_i'
     formula: '@self=f_\theta(x_i)'
-    text: モデルが出力したi番目の実数値です．損失を逆伝播すると，この値を通じてモデルの勾配が求まります．
+    text: モデルが出力したi番目の実数値である．損失を逆伝播すると，この値を通じてモデルの勾配が求まる．
     keywords: prediction
 
   truth:
     name: 正解値
     symbol: 'y_i'
-    text: 予測の目標となる実数値です．実装では予測値と同じ形状のテンソルを渡します．
+    text: 予測の目標となる実数値である．実装では予測値と同じ形状のテンソルを渡す．
     keywords: target
 
 example:

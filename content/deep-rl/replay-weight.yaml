@@ -1,0 +1,45 @@
+page:
+  name: 経験再生の重要度補正
+  english: Importance Sampling Weights
+  order: 30
+  root: replayWeight
+  legend: [unscaledIS]
+  paper: '@per'
+
+formulas:
+  replayWeight:
+    name: 正規化した重要度重み
+    symbol: 'w_i'
+    formula: '@self=\frac{@unscaledIS}{\max_j @unscaledIS{u_j}}'
+    text: 優先度に応じて頻繁に選ばれる経験の学習への寄与を小さくする．例ではバッファ全体の確率から重みを作り，最大値が1になるようにする．
+    keywords: IS weight importance sampling 重要度サンプリング
+
+  unscaledIS:
+    name: 一様分布との確率比の累乗
+    symbol: 'u_i'
+    formula: '@self=\left(\frac{1/N}{@per}\right)^{@replayBeta}'
+    text: Nはバッファ内の経験数である．一様に選んだときの確率を，実際の抽出確率で割る．
+
+  replayBeta:
+    name: 補正の指数
+    symbol: '\beta'
+    formula: '0\le @self\le 1'
+    text: 0では補正を行わない．1では共通の倍率を除き，一様抽出に対応する重みになる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def is_weights(p, beta=0.4):  # @per @replayBeta
+        raw = (p.numel() * p).pow(-beta)  # @unscaledIS
+        return F.normalize(raw, p=float("inf"), dim=0)  # @replayWeight
+  scratch: |
+    import torch
+
+    def is_weights(p, beta=0.4):  # @per @replayBeta
+        raw = (1 / (len(p) * p)) ** beta  # @unscaledIS
+        return raw / raw.max()  # @replayWeight
+  sample: |
+    p = torch.tensor([0.1, 0.2, 0.7])
+    print(is_weights(p, beta=1.))

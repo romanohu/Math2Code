@@ -1,0 +1,52 @@
+page:
+  name: HVP
+  english: Hessian–Vector Product
+  order: 60
+  root: hvp
+  legend: [hessian, tangent, gradVector, directional]
+  paper:
+    title: Fast Exact Multiplication by the Hessian
+    url: https://mural.maynoothuniversity.ie/id/eprint/5501/1/BP_fast%20exact.pdf
+
+formulas:
+  hvp:
+    name: 勾配の方向微分
+    symbol: 'H_f v'
+    formula: '@hessian @tangent=\nabla_x\!\left(@directional\right)'
+    text: ヘッセ行列全体を作らずに，指定した方向の曲がり方を求める．勾配を返す関数のJVPを計算すれば，モデルのパラメータ数と同じ長さのベクトルが得られる．
+    keywords: ヘッセ行列ベクトル積 二次最適化
+    related: [jvp]
+
+  directional:
+    name: 方向微分
+    short: '\nabla f^\mathsf T v'
+    symbol: '@gradVector(x)^{\mathsf T}@tangent'
+    formula: 'D_vf(x)=@self'
+    text: 勾配と固定した方向ベクトルとの内積である．このスカラーを入力で微分すると，2階微分が連続な関数ではHVPが得られる．
+    related: [dotProduct]
+
+example:
+  torch: |
+    import torch
+
+    def f(z):
+        x, y = z
+        return x**2 + x*y + y**2
+
+    def hvp(z, v):  # @tangent
+        grad = torch.func.grad(f)  # @gradVector
+        _, hv = torch.func.jvp(grad, (z,), (v,))  # @hvp @hessian @directional
+        return hv
+  scratch: |
+    import torch
+
+    def hvp(z, v):  # @tangent
+        z = z.detach().requires_grad_()
+        x, y = z
+        grad = torch.stack([2*x + y, x + 2*y])  # @gradVector
+        slope = (grad * v.detach()).sum()  # @directional
+        return torch.autograd.grad(slope, z)[0]  # @hvp @hessian
+  sample: |
+    z = torch.tensor([2., 3.])
+    v = torch.tensor([1., -1.])
+    print(hvp(z, v))

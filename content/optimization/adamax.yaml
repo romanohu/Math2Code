@@ -1,0 +1,51 @@
+page:
+  name: AdaMax
+  english: Adam with the Infinity Norm
+  order: 22
+  root: adamax
+  legend: [infinityState, firstHat, learningRate]
+  paper: '@adam'
+
+formulas:
+  adamax:
+    name: 減衰付きの最大値で割る更新
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-@learningRate\frac{@firstHat}{@infinityState}'
+    text: 一次モーメントの補正はAdamと共通．分母には，時間とともに減衰する勾配の絶対値の最大値を使う．例ではPyTorchのAdamaxに合わせ，最大値を取る前にεを足す．
+    keywords: Adamax 無限大ノルム
+    related: [adam]
+
+  infinityState:
+    name: 勾配の絶対値の移動最大値
+    symbol: 'u_t'
+    formula: '@self=\max\!\big(@betaTwo u_{t-1},\allowbreak \lvert @gradient\rvert+@adamEps\big)'
+    text: 1つ前の値を減衰させたものと，現在の勾配の大きさを成分ごとに比べる．過去に大きな勾配があると，その成分の更新幅がしばらく抑えられる．
+    keywords: infinity norm maximum
+
+example:
+  torch: |
+    import torch
+
+    def adamax(w, grads, lr=0.002):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.Adamax([p], lr=lr, betas=(0.9, 0.999), eps=1e-8)  # @betaOne @betaTwo @adamEps
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @adamax @infinityState @first @firstHat @iteration
+        return p.detach()
+  scratch: |
+    import torch
+
+    def adamax(w, grads, lr=0.002):  # @learningRate @parameter
+        m, u = torch.zeros_like(w), torch.zeros_like(w)
+        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        for t, g in enumerate(grads, 1):  # @iteration @gradient
+            m = b1*m + (1-b1)*g  # @first
+            u = torch.maximum(b2*u, g.abs() + 1e-8)  # @infinityState @adamEps
+            mh = m / (1 - b1**t)  # @firstHat
+            w = w - lr * mh / u  # @adamax
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(adamax(w, grads))

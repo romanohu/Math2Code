@@ -3,7 +3,7 @@ page:
   english: Layer Normalization
   order: 30
   root: layerNorm
-  legend: [standard, layerMean, layerVariance, epsilon]
+  legend: [standard, layerMean, layerVariance, layerScale]
   paper:
     title: Layer Normalization
     url: https://arxiv.org/abs/1607.06450
@@ -13,53 +13,63 @@ formulas:
     name: 層正規化
     symbol: 'y_i'
     formula: '@self=@gain\,@standard+@bias'
-    text: 各サンプルの特徴量をまとめて標準化し，学習可能な係数で倍率と位置を調整します．例では最後の1軸を正規化します．
+    text: 各サンプルの特徴量をまとめて標準化し，学習可能な係数で倍率と位置を調整する．例では最後の1軸を正規化する．
     keywords: レイヤー正規化
 
   standard:
     name: 標準化
-    symbol: '\frac{@input-@layerMean}{\sqrt{@layerVariance+@epsilon}}'
-    text: 平均を引いて中心を0に移し，ばらつきを揃えます．分母には安定化用の微小な値を加えます．
+    symbol: '\frac{@input-@layerMean}{@layerScale}'
+    text: 平均を引いて中心を0に移し，ばらつきを揃える．分母には安定化用の微小な値を加える．
 
   layerMean:
     name: 平均
+    related: [sampleMean]
     symbol: '\mu'
     formula: '@self=\frac{1}{@features}\sum_{j=1}^d @input{x_j}'
-    text: サンプルごとにd個の特徴量を合計してdで割ります．バッチ内の他のサンプルは使いません．
+    text: サンプルごとにd個の特徴量を合計してdで割る．バッチ内の他のサンプルは使わない．
 
   layerVariance:
     name: 分散
     symbol: '\sigma^2'
     formula: '@self=\frac{1}{@features}\sum_{j=1}^d(@input{x_j}-@layerMean)^2'
-    text: 平均からの差を二乗して平均します．PyTorchのLayerNormでは分母がdの分散を使います．
-    related: [variance]
+    text: 平均からの差を二乗して平均する．PyTorchのLayerNormでは分母がdの分散を使う．
+    related: [sampleVar, variance]
 
   input:
     name: 入力
     symbol: 'x_i'
     formula: 'x\in\mathbb R^{@features}'
-    text: サンプル内のi番目の特徴量です．
+    text: サンプル内のi番目の特徴量である．
 
   features:
     name: 特徴量数
     symbol: 'd'
-    text: 正規化する最後の軸の長さです．例では3個の値から平均と分散を計算します．
+    text: 正規化する最後の軸の長さである．例では3個の値から平均と分散を計算する．
 
   epsilon:
     name: 安定化項
     symbol: '\epsilon'
     formula: '@self=10^{-5}'
-    text: 分散が0でも除算できるようにする正の定数です．平方根を取る前に加えます．
+    text: 分散が0でも除算できるようにする正の定数である．平方根を取る前に加える．
 
   gain:
     name: 倍率
     symbol: '\gamma_i'
-    text: 標準化した各特徴量に掛ける学習可能な重みです．例では1で初期化します．
+    text: 標準化した各特徴量に掛ける学習可能な重みである．例では1で初期化する．
 
   bias:
     name: バイアス
     symbol: '\beta_i'
-    text: 倍率を掛けた後に特徴量ごとに加える学習可能な値です．例では0で初期化します．
+    text: 倍率を掛けた後に特徴量ごとに加える学習可能な値である．例では0で初期化する．
+
+  layerScale:
+    name: 正規化の分母
+    short: 's'
+    symbol: '\sqrt{@layerVariance+@epsilon}'
+    formula: 's=@self'
+    text: サンプル内の特徴量を同じ大きさで割るための分母である．最後の軸の分散にεを加え，平方根を取る．
+    keywords: 平方根 sqrt
+    related: [stdDev]
 
 example:
   torch: |
@@ -68,7 +78,7 @@ example:
 
     def layer_norm(x, weight, bias, eps=1e-5):  # @input @gain @bias @epsilon
         shape = (x.size(-1),)  # @features
-        return F.layer_norm(x, shape, weight, bias, eps)  # @layerNorm @standard @layerMean @layerVariance
+        return F.layer_norm(x, shape, weight, bias, eps)  # @layerNorm @standard @layerMean @layerVariance @layerScale
   scratch: |
     import torch
 
@@ -77,7 +87,8 @@ example:
         mean = x.sum(-1, keepdim=True) / d  # @layerMean
         centered = x - mean
         var = centered.square().sum(-1, keepdim=True) / d  # @layerVariance
-        norm = centered / torch.sqrt(var + eps)  # @standard @epsilon
+        denom = (var + eps).sqrt()  # @layerScale @epsilon
+        norm = centered / denom  # @standard
         return weight * norm + bias  # @layerNorm @gain @bias
   sample: |
     x = torch.tensor([[0., 2., 4.], [1., 1., 1.]])

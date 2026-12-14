@@ -1,0 +1,43 @@
+page:
+  name: 標本平均
+  english: Sample Mean
+  order: 10
+  root: sampleMean
+  legend: [numSamples, observation]
+
+formulas:
+  sampleMean:
+    name: 観測値の平均
+    symbol: '\bar x'
+    formula: '@self=\frac1{@numSamples}\sum_{i=1}^n @observation'
+    text: 観測した値をすべて同じ重みで足し，個数で割る．独立に同じ分布から得た標本なら，母平均の推定に使える．
+    keywords: 算術平均 mean empirical average
+    related: [expectation]
+
+  numSamples:
+    name: 標本の大きさ
+    symbol: 'n'
+    formula: '@self\ge1'
+    text: 平均を取る軸に含まれる観測値の個数である．例では4個の実数を使う．
+    keywords: sample size
+
+  observation:
+    name: 観測値
+    symbol: 'x_i'
+    text: 標本のi番目に記録した値である．同じ値が複数回出たときも，出た回数だけ数える．
+    keywords: sample observation
+
+example:
+  torch: |
+    import torch
+
+    def sample_mean(x):  # @observation
+        return torch.mean(x)  # @sampleMean @numSamples
+  scratch: |
+    import torch
+
+    def sample_mean(x):  # @observation
+        n = x.numel()  # @numSamples
+        return x.sum() / n  # @sampleMean
+  sample: |
+    print(sample_mean(torch.tensor([1., 2., 2., 7.])))

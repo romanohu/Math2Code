@@ -1,0 +1,50 @@
+page:
+  name: Flow Matching
+  english: Conditional Flow Matching
+  order: 75
+  root: flowMatch
+  legend: [flowPred, targetVelocity, mse]
+  paper:
+    title: Flow Matching for Generative Modeling
+    url: https://arxiv.org/abs/2210.02747
+
+formulas:
+  flowMatch:
+    name: 速度場の回帰損失
+    symbol: '\mathcal L_{\rm CFM}'
+    formula: '@self=\mathbb E\big[@mse{\operatorname{MSE}}(\allowbreak @flowPred,@targetVelocity)\big]'
+    text: 直線補間を使う場合，始点から終点へ向かう速度を予測させる．時刻tでの位置をモデルに渡し，予測した速度と正解の速度の二乗誤差を全成分で平均する．
+    keywords: CFM フローマッチング velocity field
+    related: [flowPath]
+
+  flowPred:
+    name: モデルの速度場
+    symbol: 'v_\theta(x_t,t)'
+    formula: '@self=f_\theta(@flowPath,@flowTime)'
+    text: 現在位置と時刻から，その場でどちらへ進むかを予測する．実装はネットが出力した速度を引数として受け取る．
+
+  targetVelocity:
+    name: 直線経路の目標速度
+    symbol: 'u_t'
+    formula: '@self=\frac{d}{dt}@flowPath=@flowEnd-@flowStart'
+    text: 直線補間の式を時間で微分すると，終点から始点を引いた値になる．この経路では同じペアに対する速度は時刻によらず一定である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def flow_loss(pred, noise, data):  # @flowPred @flowStart @flowEnd
+        target = (data - noise).detach()  # @targetVelocity
+        return F.mse_loss(pred, target)  # @flowMatch @mse
+  scratch: |
+    import torch
+
+    def flow_loss(pred, noise, data):  # @flowPred @flowStart @flowEnd
+        target = data.detach() - noise.detach()  # @targetVelocity
+        error = pred - target
+        return error.square().sum() / error.numel()  # @flowMatch @mse
+  sample: |
+    noise = torch.tensor([-1., 1.])
+    data = torch.tensor([3., 0.])
+    print(flow_loss(torch.tensor([3., -1.]), noise, data))

@@ -1,0 +1,59 @@
+page:
+  name: ε-greedy方策
+  english: Epsilon-Greedy Policy
+  order: 35
+  root: epsilonGreedy
+  legend: [exploreRate, greedyChoice, actionsCount]
+
+formulas:
+  epsilonGreedy:
+    name: 探索と活用を混ぜる方策
+    symbol: '\pi(a\mid s)'
+    formula: '@self=\frac{@exploreRate}{@actionsCount}+\allowbreak (1-\varepsilon)\mathbf 1\{a=@greedyChoice\}'
+    text: 確率εで全行動から一様に選び，残りの確率で価値が最大の行動を選ぶ．εが0.3で3行動なら，最大の行動の確率は0.7+0.1で0.8である．
+    keywords: epsilon greedy イプシロングリーディ 探索 活用
+    related: [bellman, qLearning]
+
+  exploreRate:
+    name: 探索率
+    symbol: '\varepsilon'
+    formula: '0\le\varepsilon\le1'
+    text: 0なら常に最大値の行動を選び，1なら完全に一様である．一様に選ぶときも最善の行動を候補に含める．
+    keywords: exploration exploration rate
+
+  actionsCount:
+    name: 行動の数
+    symbol: 'K'
+    text: 選べる行動の個数である．コードでは長さKの1次元の価値ベクトルを受け取る．
+
+  greedyChoice:
+    name: 貪欲な行動
+    symbol: 'a^\star'
+    formula: '@self=\arg\max_a @current'
+    text: 行動価値が最大となる行動番号である．同点のときは，例ではargmaxが最初に返した行動に活用分を割り当てる．
+    keywords: greedy action argmax
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def policy(q, eps=0.3):  # @exploreRate @current
+        k = q.numel()  # @actionsCount
+        best = F.one_hot(q.argmax(), k).to(q.dtype)  # @greedyChoice
+        return (1 - eps)*best + eps/k  # @epsilonGreedy
+  scratch: |
+    import torch
+
+    def policy(q, eps=0.3):  # @exploreRate @current
+        k = len(q)  # @actionsCount
+        best = 0
+        for i in range(1, k):
+            if q[i] > q[best]:
+                best = i  # @greedyChoice
+        p = q.new_full((k,), eps/k)
+        p[best] += 1 - eps  # @epsilonGreedy
+        return p
+  sample: |
+    q = torch.tensor([0.3, 0.8, 0.4])
+    print(policy(q))

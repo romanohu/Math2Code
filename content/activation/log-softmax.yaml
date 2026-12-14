@@ -1,0 +1,33 @@
+page:
+  name: LogSoftmax
+  english: Log Softmax
+  order: 44
+  root: logSoftmax
+  legend: [logSumExp, logit, softmax]
+
+formulas:
+  logSoftmax:
+    name: 対数ソフトマックス
+    symbol: '\operatorname{logsoftmax}'
+    formula: '@self(z)_i=\log @softmax(z)_i\allowbreak=@logit-@logSumExp(z)'
+    text: クラスごとの対数確率は，ロジットから共通の正規化項を引いて求められる．確率を経由しないので，非常に小さい確率が0に丸められるのを避けられる．
+    keywords: log_softmax 対数確率
+    related: [crossEntropy]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def log_softmax(z):  # @logit
+        return F.log_softmax(z, dim=-1)  # @logSoftmax @logSumExp @softmax
+  scratch: |
+    import torch
+
+    def log_softmax(z):  # @logit
+        u = z - z.amax(-1, keepdim=True)
+        log_z = u.exp().sum(-1, keepdim=True).log()  # @logSumExp
+        return u - log_z  # @logSoftmax @softmax
+  sample: |
+    z = torch.tensor([[1., -1500., 2.]])
+    print(log_softmax(z))

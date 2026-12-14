@@ -1,0 +1,56 @@
+page:
+  name: nステップ収益
+  english: n-Step Return
+  order: 20
+  root: nStep
+  legend: [partialReturn, bootstrap, nSteps]
+
+formulas:
+  nStep:
+    name: nステップ先での推定
+    symbol: 'G_t^{(n)}'
+    formula: '@self=@partialReturn\allowbreak+@bootstrap'
+    text: 最初のnステップは観測した報酬を使い，その先を価値関数で補う．nが1なら1ステップのTDターゲットである．
+    keywords: n-step 多段 ブートストラップ
+    related: [delta, discounted]
+
+  partialReturn:
+    name: 観測した報酬和
+    short: 'G_{t:t+n}'
+    symbol: '\sum_{k=0}^{@nSteps-1}@discountWeight @reward{R_{t+k}}'
+    text: 時刻tからのn個の報酬を順に割り引く．実装ではこの区間だけを切り出して渡す．
+
+  bootstrap:
+    name: 残りの価値
+    short: '\gamma^n V(s_{t+n})'
+    symbol: '@gamma^{@nSteps}@value{V(s_{t+n})}'
+    text: nステップ先の状態から見た将来の価値である．終端に達した場合はその状態価値を0にする．
+    keywords: bootstrapping
+
+  nSteps:
+    name: 先読みの長さ
+    symbol: 'n'
+    formula: '1\leq @self\leq @horizon-t'
+    text: 実際に観測した報酬の数である．終端までがnより短いときは残りの長さを使う．
+
+example:
+  torch: |
+    import torch
+
+    def n_step(rewards, next_v, gamma=0.9):  # @reward @value @gamma
+        n = rewards.numel()  # @nSteps
+        k = torch.arange(n, device=rewards.device)
+        total = torch.dot(gamma ** k, rewards)  # @partialReturn @discountWeight
+        return total + gamma**n * next_v  # @nStep @bootstrap
+  scratch: |
+    import torch
+
+    def n_step(rewards, next_v, gamma=0.9):  # @reward @value @gamma
+        total, weight = 0., 1.
+        for k in range(len(rewards)):  # @nSteps
+            total = total + weight * rewards[k]  # @partialReturn
+            weight *= gamma  # @discountWeight
+        return total + weight * next_v  # @nStep @bootstrap
+  sample: |
+    r = torch.tensor([1., 2.])
+    print(n_step(r, torch.tensor(3.)))

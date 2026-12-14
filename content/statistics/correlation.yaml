@@ -1,0 +1,40 @@
+page:
+  name: ピアソン相関係数
+  english: Pearson Correlation
+  order: 35
+  root: pearson
+  legend: [cov, stdDev]
+  paper:
+    label: 基礎論文
+    title: Note on Regression and Inheritance in the Case of Two Parents
+    url: https://doi.org/10.1098/rspl.1895.0041
+
+formulas:
+  pearson:
+    name: 線形な関係の強さ
+    symbol: 'r_{xy}'
+    formula: '@self=\frac{@cov}{@stdDev{s_x}\,@stdDev{s_y}}'
+    text: 共分散を両変数の標準偏差の積で割る．−1から1の範囲になり，例のように逆向きの直線関係なら−1である．一方でも分散が0なら定義できない．
+    keywords: 相関係数 Pearson correlation coefficient corrcoef 積率相関
+    related: [cosine]
+
+example:
+  torch: |
+    import torch
+
+    def correlation(x, y):
+        matrix = torch.corrcoef(torch.stack([x, y]))  # @cov @stdDev
+        return matrix[0, 1]  # @pearson
+  scratch: |
+    import torch
+
+    def correlation(x, y):
+        dx, dy = x - x.mean(), y - y.mean()
+        cov = (dx * dy).sum() / (len(x) - 1)  # @cov
+        sx = (dx.square().sum() / (len(x) - 1)).sqrt()  # @stdDev
+        sy = (dy.square().sum() / (len(y) - 1)).sqrt()  # @stdDev
+        return cov / (sx * sy)  # @pearson
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    y = torch.tensor([6., 4., 2.])
+    print(correlation(x, y))

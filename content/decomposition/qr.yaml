@@ -1,0 +1,58 @@
+page:
+  name: QR分解
+  english: QR Decomposition
+  order: 45
+  root: qr
+  legend: [qBasis, rTri]
+
+formulas:
+  qr:
+    name: 直交成分と上三角成分への分解
+    symbol: 'A'
+    formula: '@self=@qBasis @rTri'
+    text: 縦長で列が一次独立な行列を，互いに直交する単位ベクトルの列と，その係数に分ける．2つの結果を比較できるように，Rの対角を正にそろえる．
+    keywords: QR factorization グラムシュミット Gram Schmidt
+
+  qBasis:
+    name: 直交基底
+    symbol: 'Q'
+    formula: 'q_j=\frac{@orthoResid}{@lTwo{\lVert u_j\rVert_2}}'
+    text: 前の列で表せる成分を引いた残りを，長さ1にする．この操作を列ごとに繰り返すと，元の列空間を張る正規直交基底が得られる．
+    keywords: orthonormal
+    related: [unitVector]
+
+  orthoResid:
+    name: 直交化した残差
+    symbol: 'u_j'
+    formula: '@self=a_j-\sum_{i<j}@projection{(q_i^{\mathsf T}a_j)q_i}'
+    text: 既に求めた基底への射影を引く．実装では数値誤差を抑えるため，引いた後のベクトルに対して次の射影を求める．
+    keywords: modified Gram Schmidt
+
+  rTri:
+    name: 上三角行列
+    symbol: 'R'
+    formula: '@self=@transpose{Q^{\mathsf T}}A'
+    text: j列目には元の列を表すのに必要な基底の係数が入る．j番目までの基底で十分なので，対角より下は0である．
+
+example:
+  torch: |
+    import torch
+
+    def qr(a):  # @qr
+        q, r = torch.linalg.qr(a, mode="reduced")  # @qBasis @orthoResid @rTri
+        signs = r.diagonal().sign()
+        return q * signs, signs[:, None] * r
+  scratch: |
+    import torch
+
+    def qr(a):  # @qr
+        columns = []
+        for v in a.T:
+            for q in columns:
+                v = v - (q @ v) * q  # @orthoResid
+            columns.append(v / v.square().sum().sqrt())  # @qBasis
+        q = torch.stack(columns, dim=1)
+        return q, q.T @ a  # @rTri
+  sample: |
+    a = torch.tensor([[1., 1.], [1., 0.], [0., 1.]])
+    print(qr(a))

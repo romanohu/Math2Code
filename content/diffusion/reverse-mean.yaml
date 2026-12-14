@@ -1,0 +1,44 @@
+page:
+  name: 逆過程の平均
+  english: DDPM Reverse Mean
+  order: 40
+  root: reverseMean
+  legend: [ddpm, alphaStep, noiseAdjustment, noisePred]
+  paper: '@noiseSchedule'
+
+formulas:
+  reverseMean:
+    name: 1つ前の時刻の平均予測
+    symbol: '\mu_\theta(x_t,t)'
+    formula: '@self=\frac1{@stepSignal}\Big(@ddpm-\allowbreak @noiseAdjustment\Big)'
+    text: 予測したノイズの一部を取り除き，1ステップ分の信号の縮みを補う．元データを一度に復元する式と異なり，ここで求めるのは1時刻前の平均である．
+    keywords: DDPM reverse mean denoising
+    related: [predictClean]
+
+  noiseAdjustment:
+    name: 差し引くノイズ成分
+    short: '\Delta_t'
+    symbol: '\frac{@noiseSchedule}{@noiseCoeff}\,@noisePred'
+    text: 推定ノイズに，このステップの分散を累積ノイズの標準偏差で割った係数を掛ける．
+
+example:
+  torch: |
+    import torch
+
+    def reverse_mean(xt, pred, beta, abar):  # @ddpm @noisePred @noiseSchedule @alphaBar
+        factor = beta / torch.sqrt(1 - abar)  # @noiseCoeff
+        clean = torch.addcmul(xt, factor, pred, value=-1)  # @noiseAdjustment
+        return clean * torch.rsqrt(1 - beta)  # @reverseMean @stepSignal @alphaStep
+  scratch: |
+    import torch
+
+    def reverse_mean(xt, pred, beta, abar):  # @ddpm @noisePred @noiseSchedule @alphaBar
+        alpha = 1 - beta  # @alphaStep
+        sigma = (1 - abar).sqrt()  # @noiseCoeff
+        adjusted = beta / sigma * pred  # @noiseAdjustment
+        return (xt - adjusted) / alpha.sqrt()  # @reverseMean @stepSignal
+  sample: |
+    xt = torch.tensor([1.1, -0.68])
+    pred = torch.tensor([0.5, 0.2])
+    beta, abar = torch.tensor([0.2, 0.64])
+    print(reverse_mean(xt, pred, beta, abar))

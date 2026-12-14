@@ -1,0 +1,38 @@
+page:
+  name: L2正規化
+  english: L2 Normalization
+  order: 45
+  root: unitVector
+  legend: [lTwo, normFloor]
+
+formulas:
+  unitVector:
+    name: 長さを1にそろえる変換
+    symbol: '\hat x'
+    formula: '@self=\frac{x}{\max(@lTwo,@normFloor)}'
+    text: 安定化の下限より長いベクトルは，向きを保ったまま長さを1にする．例では各行を独立に処理し，ゼロベクトルはゼロのまま残す．
+    keywords: unit vector 単位ベクトル F.normalize 特徴量正規化
+
+  normFloor:
+    name: 分母の下限
+    symbol: '\epsilon'
+    formula: '@self>0'
+    text: ゼロ除算を避ける定数である．分母に足すのではなく，ノルムがこの値より小さいときだけ使う．
+    keywords: eps epsilon clamp_min
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def unit(x, eps=1e-12):  # @normFloor
+        return F.normalize(x, p=2, dim=-1, eps=eps)  # @unitVector @lTwo
+  scratch: |
+    import torch
+
+    def unit(x, eps=1e-12):  # @normFloor
+        norm = x.square().sum(-1, keepdim=True).sqrt()  # @lTwo
+        return x / norm.clamp_min(eps)  # @unitVector
+  sample: |
+    x = torch.tensor([[3., 4.], [0., 0.]])
+    print(unit(x))

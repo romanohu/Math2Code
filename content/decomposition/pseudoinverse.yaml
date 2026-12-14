@@ -1,0 +1,43 @@
+page:
+  name: 擬似逆行列
+  english: Moore–Penrose Pseudoinverse
+  order: 35
+  root: pseudo
+  legend: [rightBasis, reciprocalS, leftBasis]
+  paper:
+    title: A generalized inverse for matrices
+    url: https://doi.org/10.1017/S0305004100030401
+
+formulas:
+  pseudo:
+    name: 特異値を反転した逆変換
+    symbol: 'A^+'
+    formula: '@self=@rightBasis{V}\,@reciprocalS\,@leftBasis{U^{\mathsf T}}'
+    text: 長方形やランクの低い行列でも定義できる逆変換である．線形方程式の右辺に掛けると，残差を最小にする解の中で長さが最も短い解を得る．
+    keywords: pinv 一般化逆行列 ムーア ペンローズ
+    related: [inverse, svd]
+
+  reciprocalS:
+    name: 残した特異値の逆数
+    symbol: '\Sigma^+'
+    formula: '(\Sigma^+)_{ii}=\begin{cases}1/@singularValues{\sigma_i}&\sigma_i>@svThreshold\\ 0&\text{otherwise}\end{cases}'
+    text: しきい値を超える特異値だけ逆数にする．小さな特異値を反転すると，観測に含まれるノイズが大きく増幅される．
+
+example:
+  torch: |
+    import torch
+
+    def pinv(a, rtol=1e-5):  # @svThreshold
+        return torch.linalg.pinv(a, rtol=rtol)  # @pseudo @rightBasis @reciprocalS @leftBasis
+  scratch: |
+    import torch
+
+    def pinv(a, rtol=1e-5):
+        u, s, vh = torch.linalg.svd(a, full_matrices=False)  # @leftBasis @rightBasis
+        mask = s > rtol * s.max()  # @svThreshold
+        inv = torch.zeros_like(s)
+        inv[mask] = 1 / s[mask]  # @reciprocalS
+        return (vh.T * inv) @ u.T  # @pseudo
+  sample: |
+    a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
+    print(pinv(a))

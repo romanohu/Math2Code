@@ -1,0 +1,48 @@
+page:
+  name: Softmaxの微分
+  english: Softmax Jacobian
+  order: 38
+  root: softJac
+  legend: [classProb, kronecker]
+
+formulas:
+  softJac:
+    name: クラス確率の相互作用
+    symbol: '\frac{\partial p_i}{\partial z_j}'
+    formula: '@self=@classProb\big(@kronecker-@classProb{p_j}\big)'
+    text: 1つのロジットを上げると，そのクラスの確率は上がり，ほかのクラスの確率は下がる．合計が1のままなので，微分した行列を各列で縦に足すと0になる．
+    keywords: softmax derivative ソフトマックス 勾配
+    related: [jacobian]
+
+  classProb:
+    name: ロジットから得た確率
+    symbol: 'p_i'
+    formula: '@self=@softmax(z)_i'
+    text: 1サンプルの全クラスについて計算した確率である．iは出力側のクラス番号である．
+
+  kronecker:
+    name: クロネッカーのデルタ
+    symbol: '\delta_{ij}'
+    formula: '@self=\begin{cases}1&i=j\\0&i\ne j\end{cases}'
+    text: 微分する入力の番号jと出力の番号iが同じときだけ1である．この部分が対角行列を作る．
+    keywords: Kronecker delta identity
+
+example:
+  torch: |
+    import torch
+
+    def jacobian(z):  # @logit
+        def probabilities(x):
+            return torch.softmax(x, dim=0)  # @classProb @softmax
+        return torch.func.jacrev(probabilities)(z)  # @softJac @kronecker
+  scratch: |
+    import torch
+
+    def jacobian(z):  # @logit
+        weights = (z - z.max()).exp()
+        p = weights / weights.sum()  # @classProb @softmax
+        eye = torch.eye(len(z), device=z.device, dtype=z.dtype)  # @kronecker
+        return p[:, None] * (eye - p[None, :])  # @softJac
+  sample: |
+    z = torch.tensor([0., 0., 1.])
+    print(jacobian(z))

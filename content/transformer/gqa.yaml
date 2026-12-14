@@ -1,0 +1,66 @@
+page:
+  name: GQA
+  english: Grouped-Query Attention
+  order: 70
+  root: gqa
+  legend: [kvIndex, query, kvKey, kvValue]
+  paper:
+    title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+    url: https://arxiv.org/abs/2305.13245
+
+formulas:
+  gqa:
+    name: グループ化クエリ注意
+    symbol: 'O_i'
+    formula: '@self=@attention\!\left(@query{Q_i},@kvKey,@kvValue\right)'
+    text: 複数のクエリヘッドで同じキーとバリューを共有する．クエリのヘッド数はKVヘッド数の整数倍とし，添字は0から数える．
+    keywords: Grouped Query Attention MQA multi-query
+    related: [multiHead]
+
+  kvIndex:
+    name: 共有先の番号
+    symbol: 'g(i)'
+    formula: '@self=\left\lfloor\frac{i}{@groupWidth}\right\rfloor'
+    text: 隣り合うクエリを同じグループに割り当てる．例えばグループ幅が2なら，ヘッド0と1はKVヘッド0を参照する．
+
+  groupWidth:
+    name: グループの幅
+    symbol: 'r'
+    formula: '@self=\frac{@heads{h_Q}}{h_{KV}}'
+    text: 1組のキーとバリューを参照するクエリヘッド数である．KVヘッドが1組なら全クエリが同じ組を使う．
+
+  kvKey:
+    name: 共有キー
+    symbol: 'K_{@kvIndex}'
+    text: 同じグループに属するクエリの内積相手である．共有しても，クエリが違えば注意の重みは変わる．
+
+  kvValue:
+    name: 共有バリュー
+    symbol: 'V_{@kvIndex}'
+    text: 共有キーに対応する情報である．推論で保存するキーとバリューの量はKVヘッド数に比例する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gqa(q, k, v):  # @query @kvKey @kvValue
+        return F.scaled_dot_product_attention(  # @gqa @attention
+            q, k, v, enable_gqa=True  # @kvIndex @groupWidth @heads
+        )
+  scratch: |
+    import torch
+
+    def gqa(q, k, v):  # @query @kvKey @kvValue
+        r = q.size(1) // k.size(1)  # @groupWidth @heads
+        outputs = []
+        for i in range(q.size(1)):
+            j = i // r  # @kvIndex
+            s = q[:, i] @ k[:, j].transpose(-1, -2)
+            w = (s / k.size(-1)**0.5).softmax(-1)  # @attention
+            outputs.append(w @ v[:, j])  # @gqa
+        return torch.stack(outputs, dim=1)
+  sample: |
+    q = torch.arange(16.).view(1, 4, 2, 2) / 8
+    k = q[:, ::2].contiguous()
+    print(gqa(q, k, k))

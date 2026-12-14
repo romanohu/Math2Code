@@ -1,0 +1,55 @@
+page:
+  name: SwiGLU
+  english: Swish Gated Linear Unit
+  order: 56
+  root: swiGlu
+  legend: [silu, gateProjection, upProjection, linearOut]
+  paper:
+    title: GLU Variants Improve Transformer
+    url: https://arxiv.org/abs/2002.05202
+
+formulas:
+  swiGlu:
+    name: SiLUを使うゲート付きFFN
+    symbol: '\operatorname{SwiGLU}'
+    formula: '@self(X)=\allowbreak\left[@silu(@gateProjection)\odot @upProjection\right]@linearOut'
+    text: 2本の射影の片方にSiLUを適用し，もう片方との要素積を元の幅に戻す．例はバイアスを省いたフィードフォワード層である．
+    keywords: LLaMA gated FFN スウィグルー
+    related: [ffn, glu]
+
+  gateProjection:
+    name: ゲート射影
+    symbol: '@layerInput W_g'
+    formula: '@gateInput=@self'
+    text: どの特徴を増減させるかを決める側である．SiLUの出力は負にも1より大きくもなるので，確率としては扱わない．
+    related: [affine]
+
+  upProjection:
+    name: 拡張射影
+    symbol: '@layerInput W_u'
+    formula: '@signal=@self'
+    text: 信号側の特徴を作る．ゲート側と同じ中間次元まで幅を広げる．
+    related: [affine]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def swiglu(x, wg, wu, wo):  # @layerInput
+        gate = F.linear(x, wg.T)  # @gateProjection @gateInput
+        up = F.linear(x, wu.T)  # @upProjection @signal
+        h = F.silu(gate) * up  # @silu
+        return F.linear(h, wo.T)  # @swiGlu @linearOut
+  scratch: |
+    import torch
+
+    def swiglu(x, wg, wu, wo):  # @layerInput
+        gate = x @ wg  # @gateProjection @gateInput
+        up = x @ wu  # @upProjection @signal
+        h = gate * torch.sigmoid(gate) * up  # @silu
+        return h @ wo  # @swiGlu @linearOut
+  sample: |
+    x = torch.eye(2)
+    w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])
+    print(swiglu(x, w, -w, w.T))

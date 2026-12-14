@@ -1,0 +1,45 @@
+page:
+  name: JVP
+  english: Jacobian–Vector Product
+  order: 45
+  root: jvp
+  legend: [jacobian, tangent, vectorField]
+
+formulas:
+  jvp:
+    name: 入力方向に沿った出力の変化
+    symbol: 'J_fv'
+    formula: '@jacobian @tangent=\left.\frac{d}{dt}@vectorField{f(x+t v)}\right\rvert_{t=0}'
+    text: 入力をvの方向にわずかに動かしたとき，出力がどう変化するかを計算する．例では入力を［2，3］，方向を［1，−1］とすると，出力の変化率は［1，−5］である．
+    keywords: forward mode 自動微分 順モード 方向微分
+
+  tangent:
+    name: 入力側の方向
+    symbol: 'v'
+    formula: '@self=(v_1,v_2)^{\mathsf T}'
+    text: 入力と同じ形のベクトルである．ヤコビ行列の列を，この成分で重み付けして足す．
+    keywords: tangent vector
+
+example:
+  torch: |
+    import torch
+
+    def f(x):
+        a, b = x
+        return torch.stack([a*b, a + b**2])  # @vectorField
+
+    def jvp(x, v):  # @tangent
+        _, out = torch.func.jvp(f, (x,), (v,))  # @jacobian @jvp
+        return out
+  scratch: |
+    import torch
+
+    def jvp(x, v):  # @tangent
+        a, b = x  # @vectorField
+        u, w = v
+        df1 = b*u + a*w  # @jacobian
+        df2 = u + 2*b*w  # @jacobian
+        return torch.stack([df1, df2])  # @jvp
+  sample: |
+    x = torch.tensor([2., 3.])
+    print(jvp(x, torch.tensor([1., -1.])))

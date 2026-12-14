@@ -1,0 +1,55 @@
+page:
+  name: KVキャッシュ
+  english: Key–Value Cache
+  order: 65
+  root: kvCache
+  legend: [cachedKeys, cachedValues, query, attention]
+  paper:
+    label: 基礎論文
+    title: "Fast Transformer Decoding: One Write-Head is All You Need"
+    url: https://arxiv.org/abs/1911.02150
+
+formulas:
+  kvCache:
+    name: 1トークンの増分計算
+    symbol: 'o_t'
+    formula: '@self=@attention(@query{q_t},@cachedKeys,@cachedValues)'
+    text: 自己回帰生成では過去のキーとバリューを保存し，新しいトークンの分だけ追加する．例は1ヘッドの1ステップである．参照先に未来が含まれないので，追加のマスクは不要である．
+    keywords: KV cache decoding 推論
+    related: [causal, gqa]
+
+  cachedKeys:
+    name: 更新後のキー
+    symbol: 'K_{1:t}'
+    formula: '@self=\operatorname{cat}(@key{K_{1:t-1}},k_t)'
+    text: 過去のキー行列の末尾に新しい行を足す．例では結合を使うが，長い系列では領域を先に確保するとコピーを減らせる．
+
+  cachedValues:
+    name: 更新後のバリュー
+    symbol: 'V_{1:t}'
+    formula: '@self=\operatorname{cat}(@attnValue{V_{1:t-1}},v_t)'
+    text: 対応するキーと同じ位置に新しいバリューを置く．次の生成ステップにも更新した行列を渡す．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def decode(q, k, v, past_k, past_v):  # @query @key @attnValue
+        keys = torch.cat((past_k, k), dim=0)  # @cachedKeys
+        values = torch.cat((past_v, v), dim=0)  # @cachedValues
+        out = F.scaled_dot_product_attention(q, keys, values)  # @kvCache @attention
+        return out, keys, values
+  scratch: |
+    import torch
+
+    def decode(q, k, v, past_k, past_v):  # @query @key @attnValue
+        keys = torch.cat((past_k, k), dim=0)  # @cachedKeys
+        values = torch.cat((past_v, v), dim=0)  # @cachedValues
+        scores = (q @ keys.T) / k.size(-1)**0.5  # @attention
+        out = scores.softmax(-1) @ values  # @kvCache
+        return out, keys, values
+  sample: |
+    prev = torch.eye(2)
+    x = torch.tensor([[1., 1.]])
+    print(decode(x, x, x, prev, prev))

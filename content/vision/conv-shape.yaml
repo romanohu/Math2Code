@@ -1,0 +1,61 @@
+page:
+  name: 畳み込みの出力サイズ
+  english: Convolution Output Shape
+  order: 15
+  root: convSize
+  legend: [padding, stride, dilation, kernelWidth]
+  paper: '@conv'
+
+formulas:
+  convSize:
+    name: 出力の幅
+    symbol: 'W_{\rm out}'
+    formula: '@self=\allowbreak\left\lfloor\frac{W+2@padding-@dilation(@kernelWidth-1)-1}{@stride}\right\rfloor+1'
+    text: 幅Wの入力にカーネルが何回入るかを計算する．高さにも同じ式を使える．例は幅8をストライド2で走査して出力幅4になることを確かめる．
+    keywords: convolution size stride padding dilation
+    related: [conv]
+
+  padding:
+    name: 両端の余白
+    symbol: 'p'
+    text: 左右にp個ずつ0を加える．実効的な入力幅は2pだけ増える．
+    keywords: padding
+
+  stride:
+    name: 移動幅
+    symbol: 's'
+    text: 次の位置に移るときに進める画素数である．2なら1つおきに出力する．
+    keywords: stride
+
+  dilation:
+    name: カーネルの間隔
+    symbol: 'd'
+    formula: 'k_{\rm eff}=d(k-1)+1'
+    text: 隣り合う重みを何画素離して適用するかを指定する．1が通常の畳み込みである．
+    keywords: dilation 膨張畳み込み
+
+  kernelWidth:
+    name: カーネル幅
+    symbol: 'k'
+    text: 横方向に並ぶ重みの個数である．間隔dが1なら実際に覆う幅と一致する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def width(w, k, p=1, s=2, d=1):
+        x = torch.zeros(1, 1, w)
+        kernel = torch.ones(1, 1, k)  # @kernelWidth
+        y = F.conv1d(x, kernel, stride=s, padding=p,
+                     dilation=d)  # @padding @stride @dilation
+        return y.size(-1)  # @convSize
+  scratch: |
+    import torch
+
+    def width(w, k, p=1, s=2, d=1):
+        effective = d * (k - 1) + 1  # @kernelWidth @dilation
+        span = w + 2*p - effective  # @padding
+        return span // s + 1  # @convSize @stride
+  sample: |
+    print(width(8, 3))

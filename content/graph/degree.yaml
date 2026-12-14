@@ -1,0 +1,45 @@
+page:
+  name: 次数行列
+  english: Degree Matrix
+  order: 10
+  root: degreeMatrix
+  legend: [nodeDegree, adjacency, numNodes]
+
+formulas:
+  degreeMatrix:
+    name: 頂点の次数を並べた対角行列
+    symbol: 'D'
+    formula: '@self=\operatorname{diag}(@nodeDegree{d_0},\ldots,@nodeDegree{d_{@numNodes-1}}),\quad\allowbreak @nodeDegree=\sum_j @adjacency_{ij}'
+    text: 各頂点に入る辺の数を対角に並べる．0番と2番には1本，1番には2本の辺が入るので，対角成分は順に1，2，1になる．
+    keywords: グラフ理論 次数 行和
+
+  nodeDegree:
+    name: 頂点iの次数
+    symbol: 'd_i'
+    formula: '@self=\lvert@neighbors\rvert'
+    text: 重みのないグラフでは，隣接行列の行和が隣接する頂点の個数になる．孤立した頂点の次数は0．
+
+  neighbors:
+    name: 近傍
+    symbol: '\mathcal N(i)'
+    formula: '@self=\{j\mid @adjacency_{ij}=1\}'
+    text: 頂点iに情報を送る頂点の集合．自己ループがなければi自身を含まない．
+    keywords: 隣接ノード neighborhood
+
+example:
+  torch: |
+    import torch
+
+    def degree(a):  # @adjacency @numNodes
+        d = a.sum(dim=1)  # @nodeDegree @neighbors
+        return torch.diag(d)  # @degreeMatrix
+  scratch: |
+    import torch
+
+    def degree(a):  # @adjacency
+        n = a.size(0)  # @numNodes
+        d = a @ a.new_ones(n)  # @nodeDegree @neighbors
+        return torch.eye(n, device=a.device) * d  # @degreeMatrix
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    print(degree(a))

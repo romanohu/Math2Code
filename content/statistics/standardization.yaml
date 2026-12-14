@@ -1,0 +1,36 @@
+page:
+  name: 標準化
+  english: Z-Score Standardization
+  order: 25
+  root: zScore
+  legend: [residualObs, sampleMean, stdDev]
+
+formulas:
+  zScore:
+    name: 平均から標準偏差何個分か
+    symbol: 'z_i'
+    formula: '@self=\frac{@residualObs}{@stdDev{s_0}}'
+    text: 特徴量ごとに平均を引き，標準偏差で割る．例では列が特徴量で，ばらつきがない列は分母を1に置き換えてすべて0にする．評価用データにも訓練データの平均と標準偏差を使う．
+    keywords: standard scaler z score 正規化 特徴量スケーリング
+    related: [layerNorm, grpo]
+
+example:
+  torch: |
+    import torch
+
+    def standardize(x):
+        std, mean = torch.std_mean(
+            x, dim=0, correction=0)  # @stdDev @sampleMean
+        centered = x - mean  # @residualObs
+        return centered / std.masked_fill(std == 0, 1)  # @zScore
+  scratch: |
+    import torch
+
+    def standardize(x):
+        mean = x.sum(0) / x.size(0)  # @sampleMean
+        centered = x - mean  # @residualObs
+        std = centered.square().mean(0).sqrt()  # @stdDev
+        return centered / torch.where(std > 0, std, 1.)  # @zScore
+  sample: |
+    x = torch.tensor([[1., 5.], [2., 5.], [3., 5.]])
+    print(standardize(x))

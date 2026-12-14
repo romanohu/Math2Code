@@ -1,0 +1,90 @@
+page:
+  name: GAT
+  english: Graph Attention Network
+  order: 50
+  root: gat
+  legend: [gatAlpha, loopNeighbors, projectedNode, relu]
+  paper:
+    title: Graph Attention Networks
+    url: https://arxiv.org/abs/1710.10903
+
+formulas:
+  gat:
+    name: 近傍に重みを付ける注意機構
+    symbol: 'h''_i'
+    formula: '@self=@relu\!\Big(\sum_{j\in@loopNeighbors}@gatAlpha\,@projectedNode{z_j}\Big)'
+    text: 頂点ごとに近傍のスコアを計算し，注意の重みで特徴を混ぜる．例は自己ループを含む1ヘッドの層で，最後の活性化にReLUを使う．
+    keywords: GNN グラフ注意ネットワーク graph attention グラフアテンション
+    related: [gcn, attention]
+
+  loopNeighbors:
+    name: 自分を含む近傍
+    symbol: '\mathcal N^+(i)'
+    formula: '@self=@neighbors\cup\{i\}'
+    text: 辺がない相手のスコアは負の無限大に置き換えてSoftmaxの対象から外す．自分を必ず含めるので，孤立した頂点にも重みを付けられる．
+    related: [adjacency]
+
+  gatAlpha:
+    name: 近傍内の注意の重み
+    symbol: '\alpha_{ij}'
+    formula: '@self=\frac{\exp(@gatScore)}{\sum_{k\in@loopNeighbors}\exp(@gatScore{e_{ik}})}'
+    text: 受け手iを固定し，送り手jの方向にSoftmaxを取る．候補のスコアがすべて等しければ，自己ループを含む近傍の単純平均になる．
+    keywords: attention coefficient
+    related: [softmax, neighborMean]
+
+  gatScore:
+    name: 辺のスコア
+    symbol: 'e_{ij}'
+    formula: '@self=@leaky\!\left(@attnVector^\top[@projectedNode{z_i}\Vert @projectedNode{z_j}]\right)'
+    text: 線形変換した2頂点の特徴をつなぎ，1個のスコアにしてから負の側に傾き0.2の活性化を適用する．実装では重みを2つに分けて，頂点ごとの内積を足し合わせる．
+    keywords: attention logits
+
+  attnVector:
+    name: 注意ベクトル
+    symbol: 'a'
+    formula: '@self=[a_l\Vert a_r]'
+    text: 前半が受け手，後半が送り手を採点する．同じベクトルをグラフ内のすべての辺に使う．
+
+  projectedNode:
+    name: 変換後の頂点特徴
+    symbol: 'z_i'
+    formula: '@self=(@nodeProjection)_i'
+    text: 入力の各行を同じ重みで変換する．この結果をスコアの計算と，値の重み付き和の両方に使う．
+    related: [gcn]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gat(a, h, w, att):  # @adjacency @nodeFeatures @attnVector
+        z = F.linear(h, w.T)  # @projectedNode @nodeProjection @graphWeight
+        left, right = att.chunk(2)
+        raw = (z @ left)[:, None] + (z @ right)[None, :]
+        e = F.leaky_relu(raw, 0.2)  # @gatScore @leaky
+        mask = (a > 0).fill_diagonal_(True)  # @loopNeighbors
+        alpha = e.masked_fill(~mask, -torch.inf).softmax(1)  # @gatAlpha
+        return F.relu(alpha @ z)  # @gat @relu
+  scratch: |
+    import torch
+
+    def gat(a, h, w, att):  # @adjacency @nodeFeatures @attnVector
+        z = h @ w  # @projectedNode @nodeProjection @graphWeight
+        out = []
+        for i, row in enumerate(a):
+            ids = (row > 0).clone()
+            ids[i] = True  # @loopNeighbors
+            nbr = z[ids]
+            pair = torch.cat([z[i].expand_as(nbr), nbr], 1)
+            s = pair @ att
+            e = torch.where(s >= 0, s, 0.2 * s)  # @gatScore @leaky
+            weights = (e - e.max()).exp()
+            alpha = weights / weights.sum()  # @gatAlpha
+            out.append((alpha @ nbr).clamp_min(0))  # @gat @relu
+        return torch.stack(out)
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    w = torch.tensor([[1., -1.], [0., 2.]])
+    att = torch.tensor([0.5, -0.2, 0.3, 0.1])
+    print(gat(a, h, w, att))

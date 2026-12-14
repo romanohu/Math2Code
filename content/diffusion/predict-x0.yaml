@@ -1,0 +1,36 @@
+page:
+  name: 元データの復元
+  english: Predicting the Clean Sample
+  order: 30
+  root: predictClean
+  legend: [ddpm, noisePred, noiseCoeff, signalCoeff]
+  paper: '@noiseSchedule'
+
+formulas:
+  predictClean:
+    name: 予測ノイズからの逆算
+    symbol: '\hat x_0'
+    formula: '@self=\frac{@ddpm-@noiseCoeff\,@noisePred}{@signalCoeff}'
+    text: DDPMの順方向の式を元データについて解く．例では加えたノイズを正しく予測した場合を試す．信号の係数が小さいほど，予測誤差が復元結果に大きく響く．
+    keywords: x0 prediction denoised sample 復元
+    related: [noisePredLoss]
+
+example:
+  torch: |
+    import torch
+
+    def restore(xt, pred, abar):  # @ddpm @noisePred @alphaBar
+        noise = torch.sqrt(1 - abar)  # @noiseCoeff
+        clean = torch.addcmul(xt, noise, pred, value=-1)
+        return clean / torch.sqrt(abar)  # @predictClean @signalCoeff
+  scratch: |
+    import torch
+
+    def restore(xt, pred, abar):  # @ddpm @noisePred @alphaBar
+        a = abar ** 0.5  # @signalCoeff
+        b = (1 - abar) ** 0.5  # @noiseCoeff
+        return (xt - b*pred) / a  # @predictClean
+  sample: |
+    xt = torch.tensor([1.1, -0.68])
+    pred = torch.tensor([0.5, 0.2])
+    print(restore(xt, pred, torch.tensor(0.64)))

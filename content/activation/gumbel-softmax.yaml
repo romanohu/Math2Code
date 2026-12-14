@@ -1,0 +1,46 @@
+page:
+  name: Gumbel-Softmax
+  english: Gumbel-Softmax Relaxation
+  order: 55
+  root: gumbel
+  legend: [gumbelNoise, temperature, softmax, logit]
+  paper:
+    title: Categorical Reparameterization with Gumbel-Softmax
+    url: https://arxiv.org/abs/1611.01144
+
+formulas:
+  gumbel:
+    name: 離散選択の連続緩和
+    symbol: 'y'
+    formula: '@self=@softmax\!\left(\frac{@logit{z}+@gumbelNoise}{@temperature}\right)'
+    text: 各ロジットに独立なガンベルノイズを加えてから温度付きSoftmaxを取る．温度を下げるほど，最大成分が1に近いサンプルになる．例は同じ乱数を渡した場合の連続緩和である．
+    keywords: Gumbel Softmax Concrete distribution 再パラメータ化
+    related: [categorical, reparam, tempered]
+
+  gumbelNoise:
+    name: ガンベルノイズ
+    symbol: 'g'
+    formula: 'g_i=-\log(-\log u_i),\quad u_i\sim U(0,1)'
+    text: 0と1の間の一様乱数を変換する．両端は対数で発散するので含めない．
+    keywords: Gumbel distribution
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Gumbel
+
+    def relax(z, u, tau=0.5):  # @logit @temperature
+        g = Gumbel(0., 1.).icdf(u)  # @gumbelNoise
+        return torch.softmax((z + g) / tau, dim=-1)  # @gumbel @softmax
+  scratch: |
+    import torch
+
+    def relax(z, u, tau=0.5):  # @logit @temperature
+        g = -(-u.log()).log()  # @gumbelNoise
+        scores = (z + g) / tau
+        ex = (scores - scores.max()).exp()
+        return ex / ex.sum()  # @gumbel @softmax
+  sample: |
+    z = torch.tensor([1., 0., 0.5])
+    u = torch.tensor([0.2, 0.8, 0.6])
+    print(relax(z, u))

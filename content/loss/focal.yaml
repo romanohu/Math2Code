@@ -1,0 +1,59 @@
+page:
+  name: Focal Loss
+  english: Binary Focal Loss
+  order: 30
+  root: focal
+  legend: [focalFactor, trueProb, focusPower]
+  paper:
+    title: Focal Loss for Dense Object Detection
+    url: https://arxiv.org/abs/1708.02002
+
+formulas:
+  focal:
+    name: 難しい例を重視する分類損失
+    symbol: '\ell_{\rm FL}'
+    formula: '@self=-@focalFactor\log @trueProb'
+    text: 正解確率が高い例の損失を抑え，まだ誤りやすい例を相対的に重視する．例では2クラスの分類を扱い，クラス別の重みαは省いている．
+    keywords: focal loss class imbalance 不均衡
+    related: [bce]
+
+  focalFactor:
+    name: 正解しやすさによる重み
+    symbol: '(1-@trueProb)^{@focusPower}'
+    text: 正解確率が0.9でγが2なら，通常の交差エントロピーに掛ける重みは0.01である．
+    keywords: modulating factor
+
+  trueProb:
+    name: 正解に割り当てた確率
+    symbol: 'p_t'
+    formula: '@self=\begin{cases}@binaryProb&y=1\\1-p&y=0\end{cases}'
+    text: ラベルが正なら正例の確率，負なら負例の確率を選ぶ．添字tは時刻ではなく正解クラスを表す．
+
+  focusPower:
+    name: 難しさを調整する指数
+    symbol: '\gamma'
+    text: 0なら重みはすべて1である．大きくするほど，既に正しく分類できる例の寄与を強く下げる．
+    keywords: focusing parameter
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def focal(z, y, gamma=2.):  # @focusPower
+        ce = F.binary_cross_entropy_with_logits(
+            z, y, reduction="none")
+        pt = (-ce).exp()  # @trueProb
+        return (1 - pt)**gamma * ce  # @focal @focalFactor
+  scratch: |
+    import torch
+
+    def focal(z, y, gamma=2.):  # @focusPower
+        score = torch.where(y == 1, z, -z)
+        pt = score.sigmoid()  # @trueProb
+        ce = torch.logaddexp(-score, torch.zeros_like(z))
+        weight = (1 - pt)**gamma  # @focalFactor
+        return weight * ce  # @focal
+  sample: |
+    z = torch.tensor([3., 0., -3.])
+    print(focal(z, torch.ones_like(z)))

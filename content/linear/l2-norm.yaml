@@ -1,0 +1,38 @@
+page:
+  name: L2ノルム
+  english: Euclidean Norm
+  order: 35
+  root: lTwo
+  legend: [sumSquares, dotProduct]
+
+formulas:
+  lTwo:
+    name: ユークリッド空間での長さ
+    symbol: '\lVert x\rVert_2'
+    formula: '@self=@sqrt{\sqrt{@sumSquares}}=@sqrt{\sqrt{@dotProduct{x^{\mathsf T}x}}}'
+    text: 実ベクトルの成分を二乗し，合計の平方根を取る．成分が−3と4なら二乗和は25で，長さは5である．
+    keywords: L2 norm 2ノルム ベクトルノルム magnitude
+    related: [lOne]
+
+  sumSquares:
+    name: 成分の二乗和
+    symbol: '\sum_{i=1}^{@length}@leftVector^2'
+    formula: '@self=\lVert x\rVert_2^2'
+    text: 同じベクトルどうしの内積でも計算できる．距離の大小だけを比べるときは平方根を省ける．
+    keywords: squared norm
+
+example:
+  torch: |
+    import torch
+
+    def norm2(x):  # @leftVector
+        return torch.linalg.vector_norm(x)  # @lTwo @sumSquares @dotProduct @length @sqrt
+  scratch: |
+    import torch
+
+    def norm2(x):  # @leftVector
+        squared = (x * x).sum()  # @sumSquares @dotProduct @length
+        return squared.sqrt()  # @lTwo @sqrt
+  sample: |
+    x = torch.tensor([-3., 4.])
+    print(norm2(x))

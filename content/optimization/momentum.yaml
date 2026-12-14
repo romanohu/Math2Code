@@ -1,0 +1,56 @@
+page:
+  name: モメンタム
+  english: SGD with Momentum
+  order: 12
+  root: momentum
+  legend: [momentumBuffer, learningRate, parameter]
+  paper:
+    title: Some Methods of Speeding Up the Convergence of Iteration Methods
+    url: https://doi.org/10.1016/0041-5553(64)90137-5
+
+formulas:
+  momentum:
+    name: 過去の勾配を引き継ぐ更新
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-@learningRate @momentumBuffer'
+    text: 同じ方向の勾配が続くと移動量が増え，向きが交互に変わると打ち消し合う．例では勾配を2回渡し，2回目のバッファは［0.28，0.21］になる．
+    keywords: 慣性項 momentum SGD Polyak heavy ball
+    related: [sgd]
+
+  momentumBuffer:
+    name: 勾配の蓄積
+    symbol: 'v_t'
+    formula: '@self=@momentumRate v_{t-1}+@gradient'
+    text: 保持した勾配に係数を掛け，現在の勾配を足す．初期値は0で，PyTorchのSGDでdampeningを0にした場合に対応する．
+    keywords: 速度 momentum buffer
+
+  momentumRate:
+    name: 慣性係数
+    symbol: '\mu'
+    formula: '0\le @self<1'
+    text: 直前の蓄積を残す割合．モメンタム付きSGDで0なら通常のSGDと同じになる．例ではSGDに0.9，Muonに0.95を使う．
+
+example:
+  torch: |
+    import torch
+
+    def momentum(w, grads, lr=0.1):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.SGD([p], lr=lr, momentum=0.9)  # @momentumRate
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @momentum @momentumBuffer
+        return p.detach()
+  scratch: |
+    import torch
+
+    def momentum(w, grads, lr=0.1):  # @parameter @learningRate
+        v = torch.zeros_like(w)
+        for g in grads:  # @gradient
+            v = 0.9 * v + g  # @momentumBuffer @momentumRate
+            w = w - lr * v  # @momentum
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(momentum(w, grads))

@@ -1,0 +1,52 @@
+page:
+  name: コレスキー分解
+  english: Cholesky Decomposition
+  order: 40
+  root: cholesky
+  legend: [symMatrix, lowerTri, cholDiag, cholOff]
+
+formulas:
+  cholesky:
+    name: 正定値行列の三角分解
+    symbol: 'LL^{\mathsf T}'
+    formula: '@symMatrix=@self,\quad\allowbreak @lowerTri=\begin{pmatrix}@cholDiag{\ell_{11}}&0\\@cholOff&@cholDiag{\ell_{22}}\end{pmatrix}'
+    text: 実対称な正定値行列を，下三角行列とその転置の積に分ける．スクラッチ版では2次行列の左上から成分を順に求める．
+    keywords: Cholesky factorization 正定値 下三角行列
+
+  lowerTri:
+    name: 下三角因子
+    symbol: 'L'
+    formula: '@self _{ij}=0\quad(i<j)'
+    text: 主対角線より上が0の行列である．対角成分を正に取ると，この分解は一意である．
+
+  cholDiag:
+    name: 対角成分
+    symbol: '\ell_{ii}'
+    formula: '\ell_{11}=@sqrt{\sqrt{a}},\quad \ell_{22}=@sqrt{\sqrt{d-@cholOff^2}}'
+    text: 行列の対角成分から既に求めた成分の二乗和を引き，平方根を取る．正定値性により根号の中は正である．
+
+  cholOff:
+    name: 非対角成分
+    symbol: '\ell_{21}'
+    formula: '@self=b/\ell_{11}'
+    text: 2行1列の成分bは，Lの2行目と1行目の内積である．1行目の2成分目が0なので割り算で決まる．
+
+example:
+  torch: |
+    import torch
+
+    def factor(a):  # @symMatrix
+        return torch.linalg.cholesky(a)  # @cholesky @lowerTri @cholDiag @cholOff @sqrt
+  scratch: |
+    import torch
+
+    def factor(matrix):
+        (a, b), (_, d) = matrix  # @symMatrix
+        l11 = a.sqrt()  # @cholDiag @sqrt
+        l21 = b / l11  # @cholOff
+        l22 = (d - l21**2).sqrt()  # @cholDiag @sqrt
+        zero = a.new_zeros(())
+        return torch.stack([l11, zero, l21, l22]).view(2, 2)  # @cholesky @lowerTri
+  sample: |
+    a = torch.tensor([[4., 2.], [2., 5.]])
+    print(factor(a))

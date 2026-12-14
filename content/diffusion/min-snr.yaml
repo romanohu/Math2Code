@@ -1,0 +1,47 @@
+page:
+  name: Min-SNR
+  english: Min-SNR Loss Weighting
+  order: 70
+  root: snrWeight
+  legend: [signalNoise, snrCap]
+  paper:
+    title: Efficient Diffusion Training via Min-SNR Weighting Strategy
+    url: https://arxiv.org/abs/2303.09556
+
+formulas:
+  snrWeight:
+    name: ノイズ予測損失の重み
+    symbol: 'w_t'
+    formula: '@self=\frac{\min(@signalNoise,@snrCap)}{@signalNoise}'
+    text: ノイズ予測を学ぶ場合の重みである．信号対雑音比が上限以下なら1，それより高い時刻では損失の寄与を小さくする．例では正で有限な比を使う．
+    keywords: Min-SNR gamma SNR weighting
+    related: [noisePredLoss]
+
+  signalNoise:
+    name: 信号対雑音比
+    symbol: '\operatorname{SNR}_t'
+    formula: '@self=\frac{@alphaBar}{1-@alphaBar}'
+    text: 元データとノイズに掛けた係数の二乗の比である．拡散の初期には信号が強いため，大きな値になる．
+    keywords: signal to noise ratio SNR
+    related: [ddpm]
+
+  snrCap:
+    name: 信号対雑音比の上限
+    symbol: '\gamma'
+    text: 重みが変わる境界である．例の上限5では，比が10なら損失を半分にする．
+
+example:
+  torch: |
+    import torch
+
+    def weight(abar, cap=5.):  # @alphaBar @snrCap
+        snr = abar / (1 - abar)  # @signalNoise
+        return snr.clamp(max=cap) / snr  # @snrWeight
+  scratch: |
+    import torch
+
+    def weight(abar, cap=5.):  # @alphaBar @snrCap
+        snr = abar / (1 - abar)  # @signalNoise
+        return torch.where(snr <= cap, 1., cap/snr)  # @snrWeight
+  sample: |
+    print(weight(torch.tensor([10/11, 0.5, 0.1])))

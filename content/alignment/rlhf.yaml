@@ -1,0 +1,60 @@
+page:
+  name: RLHFの報酬
+  english: KL-Regularized Reward
+  order: 15
+  root: rlhfReward
+  legend: [responseScore, sampledKl, klPenalty]
+  paper:
+    title: Fine-Tuning Language Models from Human Preferences
+    url: https://arxiv.org/abs/1909.08593
+
+formulas:
+  rlhfReward:
+    name: 参照モデルからのずれを引いた報酬
+    symbol: 'R(x,y)'
+    formula: '@self=@responseScore-@klPenalty\,@sampledKl'
+    text: 回答に対する報酬から，参照モデルとの対数確率比に応じた値を引く．例では応答全体で計算し，PPOに渡す報酬を固定する．
+    keywords: RLHF human feedback reinforcement learning from human feedback
+    related: [ppo]
+
+  responseScore:
+    name: 回答の評価
+    symbol: 'r_\phi(x,y)'
+    text: 報酬モデルが回答全体に付けた点数である．同じ質問への回答を比較したデータから学習できる．
+    keywords: reward score
+    related: [rewardModel]
+
+  sampledKl:
+    name: 1応答での対数比
+    symbol: 'k(y)'
+    formula: '@self=@responseLog-@refLog'
+    text: 現在の方策から生成した回答で平均すると，参照モデルへのKLダイバージェンスを推定できる．1件の値は負になることもある．
+    keywords: sample KL penalty
+    related: [kl]
+
+  klPenalty:
+    name: KLペナルティ係数
+    symbol: '\beta'
+    formula: '@self\ge 0'
+    text: 大きくするほど，報酬を高めるために参照モデルから離れることを強く抑える．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def reward(score, logp, ref_logp, beta=0.1):  # @responseScore @klPenalty
+        k = logp - ref_logp  # @sampledKl @responseLog @refLog
+        return torch.sub(score, k, alpha=beta)  # @rlhfReward
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def reward(score, logp, ref_logp, beta=0.1):  # @responseScore @klPenalty
+        k = logp - ref_logp  # @sampledKl @responseLog @refLog
+        return score - beta * k  # @rlhfReward
+  sample: |
+    score = torch.tensor([2., 2.])
+    logp = torch.tensor([-3., -5.])
+    ref = torch.tensor([-4., -4.])
+    print(reward(score, logp, ref))

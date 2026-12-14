@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import mark from '../mark.svg'
 import { Icon } from './Icon'
 import { groups, lessons, parts, type Lesson } from './model'
 import { search } from './search'
 import { SymbolMath } from './Formula'
 
-export type LibraryMode = 'all' | 'saved' | 'search'
+export type LibraryMode = 'all' | 'search'
 
 export function Sidebar({ current, hide, open, navigate }: {
   current: Lesson, hide: () => void, open: (view: LibraryMode) => void, navigate: (lesson: Lesson) => void
@@ -17,10 +17,9 @@ export function Sidebar({ current, hide, open, navigate }: {
     </div>
     <div className="side-scroll">
       <button className="nav-link" onClick={() => open('all')}><Icon name="grid" />すべての数式</button>
-      <button className="nav-link" onClick={() => open('saved')}><Icon name="bookmark" />ブックマーク</button>
       <div className="side-label">トピック</div>
-      {groups.map((group, i) => <details key={group.name} open={i < 3 || group.lessons.some(item => item === current)}>
-        <summary className="nav-link"><Icon name={group.icon} />{group.name}<Icon name="right" size={15} /></summary>
+      {groups.map(group => <details key={group.name} data-divider={group.divider} open={group.lessons.includes(current)}>
+        <summary className="nav-link">{group.name}<Icon name="right" size={15} /></summary>
         <div className="nav-list">
           {group.lessons.map(item =>
             <button key={item.id} aria-current={item === current ? 'page' : undefined} onClick={() => navigate(item)}>
@@ -47,17 +46,18 @@ export function Dialog({ label, close, children }: {
   </dialog>
 }
 
-const labels = { all: 'すべての数式', saved: 'ブックマーク', search: '数式を検索' }
+const labels = { all: 'すべての数式', search: '数式を検索' }
+const batchSize = 32
 
-export function Library({ mode, saved, navigate, close }: {
-  mode: LibraryMode, saved: string[], navigate: (lesson: Lesson, part?: string) => void, close: () => void
+export function Library({ mode, current, navigate, close }: {
+  mode: LibraryMode, current: Lesson, navigate: (lesson: Lesson, part?: string) => void, close: () => void
 }) {
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
+  const [limit, setLimit] = useState(batchSize)
   const list = useRef<HTMLDivElement>(null)
-  const items = query.trim() ? search(query) : lessons
-    .filter(lesson => mode !== 'saved' || saved.includes(lesson.id))
-    .map(lesson => ({ lesson, id: lesson.root }))
+  const items = useMemo(() => query.trim() ? search(query, current) : lessons
+    .map(lesson => ({ lesson, id: lesson.root })), [query, current])
 
   const choose = (index: number) => {
     const item = items[index]
@@ -81,12 +81,15 @@ export function Library({ mode, saved, navigate, close }: {
         {mode === 'search' ? <>
           <Icon name="search" size={20} />
           <input aria-label="検索" placeholder="数式名・記号・TeX で検索" value={query}
-            onChange={e => { setQuery(e.target.value); setCursor(0) }} autoComplete="off" spellCheck="false" />
+            onChange={e => { setQuery(e.target.value); setCursor(0); setLimit(batchSize) }} autoComplete="off" spellCheck="false" />
         </> : <h2>{labels[mode]}</h2>}
         <button className="icon-btn" onClick={close} aria-label="閉じる"><Icon name="close" /></button>
       </div>
-      <div className="results" ref={list}>
-        {items.map(({ lesson, id }, index) => {
+      <div className="results" ref={list} onScroll={e => {
+        const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
+        if (limit < items.length && scrollHeight - scrollTop < 2 * clientHeight) setLimit(limit + batchSize)
+      }}>
+        {items.slice(0, Math.max(limit, cursor + 1)).map(({ lesson, id }, index) => {
           const item = parts[id]
           return <button key={lesson.id + '/' + id} data-active={mode === 'search' && index === cursor}
             onClick={() => choose(index)}>
@@ -96,7 +99,7 @@ export function Library({ mode, saved, navigate, close }: {
             <Icon name="right" size={16} />
           </button>
         })}
-        {!items.length && <p>{mode === 'saved' ? 'ブックマークはありません' : '該当する数式がありません'}</p>}
+        {!items.length && <p>該当する数式なし</p>}
       </div>
     </div>
   </Dialog>

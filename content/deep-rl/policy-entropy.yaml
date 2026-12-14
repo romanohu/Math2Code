@@ -1,0 +1,43 @@
+page:
+  name: 方策エントロピー
+  english: Policy Entropy
+  order: 55
+  root: policyEntropy
+  legend: [actionDist, entropy, softmax]
+  paper: '@actorCritic'
+
+formulas:
+  policyEntropy:
+    name: 行動分布の不確実性
+    symbol: '\mathcal H_t'
+    formula: '@self=@entropy{H(@actionDist)}\,,\quad @actionDist=@softmax(z_t)'
+    text: 状態ごとに行動分布のエントロピーを計算する．最大化する目的関数に正の係数で加えると，特定の行動に集中しすぎるのを抑える．
+    keywords: 方策のエントロピー entropy bonus exploration 探索
+    related: [ppo]
+
+  actionDist:
+    name: 全行動の確率分布
+    symbol: '\pi_t'
+    formula: '@self(a)=@policy{\pi_\theta(a\mid s_t)}'
+    text: 1行が1状態で，列が選べる行動に対応する．特定の行動を抜き出す前の分布全体を使う．
+    keywords: categorical
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical
+
+    def policy_entropy(logits):
+        policy = Categorical(logits=logits)  # @actionDist @softmax
+        return policy.entropy()  # @policyEntropy @entropy
+  scratch: |
+    import torch
+
+    def policy_entropy(logits):
+        z = logits - logits.amax(-1, keepdim=True)
+        p = z.exp() / z.exp().sum(-1, keepdim=True)  # @actionDist @softmax
+        log_p = z - z.exp().sum(-1, keepdim=True).log()
+        return -(p * log_p).sum(-1)  # @policyEntropy @entropy
+  sample: |
+    z = torch.tensor([[0., 0.], [5., -5.]])
+    print(policy_entropy(z))

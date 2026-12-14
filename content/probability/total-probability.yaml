@@ -1,0 +1,32 @@
+page:
+  name: 全確率の公式
+  english: Law of Total Probability
+  order: 45
+  root: totalProb
+  legend: [conditional, marginal]
+
+formulas:
+  totalProb:
+    name: 条件を外して求める確率
+    symbol: 'p_Y(j)'
+    formula: '@self=\sum_i @conditional\,@marginal'
+    text: 各条件のもとでYがjとなる確率を，その条件の起こりやすさで重み付けする．例では2種類の候補について，観測が1番目になる確率は0.8×0.25+0.4×0.75で0.5である．
+    keywords: 周辺尤度 evidence 全確率の定理
+    related: [expectation]
+
+example:
+  torch: |
+    import torch
+
+    def total(prior, likelihood):  # @marginal @conditional
+        return torch.matmul(prior, likelihood)  # @totalProb
+  scratch: |
+    import torch
+
+    def total(prior, likelihood):  # @marginal @conditional
+        weighted = prior[:, None] * likelihood
+        return weighted.sum(0)  # @totalProb
+  sample: |
+    prior = torch.tensor([0.25, 0.75])
+    like = torch.tensor([[0.8, 0.2], [0.4, 0.6]])
+    print(total(prior, like))

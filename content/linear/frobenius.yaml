@@ -1,0 +1,41 @@
+page:
+  name: フロベニウスノルム
+  english: Frobenius Norm
+  order: 40
+  root: frobenius
+  legend: [entry, rowCount, colCount]
+
+formulas:
+  frobenius:
+    name: 行列の全成分の大きさ
+    symbol: '\lVert A\rVert_F'
+    formula: '@self=@sqrt{\sqrt{\sum_{i=1}^{@rowCount}\sum_{j=1}^{@colCount}@entry^2}}'
+    text: 行列の全成分を並べてベクトルにしたときのL2ノルムである．最大の特異値を取る行列の2ノルムとは値が異なる場合がある．
+    keywords: matrix norm Frobenius 平方和
+    related: [lTwo]
+
+  rowCount:
+    name: 行数
+    symbol: 'm'
+    text: 最初の軸の長さである．例では2行のどちらも計算に含める．
+
+  colCount:
+    name: 列数
+    symbol: 'n'
+    text: 2番目の軸の長さである．行と列の両方を足し上げるので結果はスカラーである．
+
+example:
+  torch: |
+    import torch
+
+    def frobenius(a):  # @entry
+        return torch.linalg.matrix_norm(a, ord="fro")  # @frobenius @rowCount @colCount @sqrt
+  scratch: |
+    import torch
+
+    def frobenius(a):  # @entry
+        row_sums = a.square().sum(1)  # @colCount
+        return row_sums.sum().sqrt()  # @frobenius @rowCount @sqrt
+  sample: |
+    a = torch.tensor([[1., -2.], [2., 0.]])
+    print(frobenius(a))

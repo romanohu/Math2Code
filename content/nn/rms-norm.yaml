@@ -1,0 +1,51 @@
+page:
+  name: RMSNorm
+  english: Root Mean Square Normalization
+  order: 45
+  root: rmsNorm
+  legend: [rmsScale, gain, input, epsilon]
+  paper:
+    title: Root Mean Square Layer Normalization
+    url: https://arxiv.org/abs/1910.07467
+
+formulas:
+  rmsNorm:
+    name: 二乗平均平方根による正規化
+    symbol: 'y_i'
+    formula: '@self=@gain\frac{@input}{@rmsScale}'
+    text: 特徴の平均を引かず，二乗平均に基づく尺度で割る．例ではベクトルごとに正規化し，最後に成分ごとの倍率を掛ける．
+    keywords: RMS Normalization 二乗平均平方根
+    related: [layerNorm]
+
+  rmsScale:
+    name: 正規化の分母
+    short: 'r'
+    symbol: '\sqrt{@meanSquare+@epsilon}'
+    formula: 'r=@self'
+    text: 二乗を平均した値に微小な正の定数を加えてから平方根を取る．入力全体が0の場合にも定義できる．
+
+  meanSquare:
+    name: 二乗平均
+    short: 'm_2'
+    symbol: '\frac1{@features}\sum_{j=1}^{d}@input{x_j}^2'
+    text: 各成分を二乗してから平均する．平均との差を取らないので，平均が0のときだけ分散と一致する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def rms_norm(x, gain, eps=1e-5):  # @input @gain @epsilon
+        size = (x.size(-1),)  # @features
+        return F.rms_norm(x, size, gain, eps)  # @rmsNorm @rmsScale @meanSquare
+  scratch: |
+    import torch
+
+    def rms_norm(x, gain, eps=1e-5):  # @input @gain @epsilon
+        d = x.size(-1)  # @features
+        power = (x * x).sum(-1, keepdim=True) / d  # @meanSquare
+        scale = (power + eps).sqrt()  # @rmsScale
+        return gain * (x / scale)  # @rmsNorm
+  sample: |
+    x = torch.tensor([[1., 2., 3.], [0., 0., 0.]])
+    print(rms_norm(x, torch.tensor([1., 1., 2.])))

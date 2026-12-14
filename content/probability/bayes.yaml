@@ -1,0 +1,53 @@
+page:
+  name: ベイズの定理
+  english: Bayes’ Theorem
+  order: 50
+  root: bayes
+  legend: [likelihood, prior, totalProb]
+  paper:
+    title: An Essay towards Solving a Problem in the Doctrine of Chances
+    url: https://zenodo.org/records/1432246
+
+formulas:
+  bayes:
+    name: 観測による確率の更新
+    short: 'p(i\mid j)'
+    symbol: 'p_{X\mid Y}(i\mid j)'
+    formula: '@self=\frac{@likelihood\,@prior}{@totalProb}'
+    text: 観測した結果jから，原因候補iの確率を更新する．例では1番目の結果を観測すると，最初の候補の確率は0.25から0.4に上がる．
+    keywords: Bayes rule posterior 事後確率 ベイズ推論
+
+  likelihood:
+    name: 尤度
+    symbol: 'p(j\mid i)'
+    formula: '@self=@conditional'
+    text: 各候補を仮定したときに，実際の観測結果が出る確率である．例では同じ列をすべての候補から取り出す．
+    keywords: likelihood
+
+  prior:
+    name: 事前確率
+    symbol: 'p(i)'
+    formula: '@self=@marginal'
+    text: 観測を見る前に各候補に割り当てる確率である．例では総和が1で，どの要素も正の分布を使う．
+    keywords: prior probability
+
+example:
+  torch: |
+    import torch
+
+    def posterior(prior, table, j):  # @prior
+        like = table[:, j]  # @likelihood
+        log_joint = prior.log() + like.log()
+        return torch.softmax(log_joint, dim=0)  # @bayes @totalProb
+  scratch: |
+    import torch
+
+    def posterior(prior, table, j):  # @prior
+        like = table[:, j]  # @likelihood
+        joint = prior * like
+        evidence = joint.sum()  # @totalProb
+        return joint / evidence  # @bayes
+  sample: |
+    prior = torch.tensor([0.25, 0.75])
+    table = torch.tensor([[0.8, 0.2], [0.4, 0.6]])
+    print(posterior(prior, table, 0))

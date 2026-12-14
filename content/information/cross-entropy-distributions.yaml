@@ -1,0 +1,34 @@
+page:
+  name: 分布間の交差エントロピー
+  english: Cross-Entropy of Distributions
+  order: 20
+  root: crossDist
+  legend: [p, q, entropy, kl]
+  paper: '@entropy'
+
+formulas:
+  crossDist:
+    name: 予測分布での平均情報量
+    symbol: 'H(P,Q)'
+    formula: '@self=-\sum_i @p\log @q\allowbreak =@entropy+@kl(P\parallel Q)'
+    text: 正解分布Pで重み付けし，予測分布Qでの情報量を平均する．例はQの全要素が正の1分布である．Pを固定すると，交差エントロピーを下げることとKLダイバージェンスを下げることは同じである．
+    keywords: ソフトラベル soft target
+    related: [crossEntropy]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def cross_entropy(p, q):  # @p @q
+        return F.cross_entropy(q.log(), p)  # @crossDist
+  scratch: |
+    import torch
+
+    def cross_entropy(p, q):  # @p @q
+        valid = p > 0
+        return -(p[valid] * q[valid].log()).sum()  # @crossDist
+  sample: |
+    p = torch.tensor([0.25, 0.75])
+    q = torch.tensor([0.5, 0.5])
+    print(cross_entropy(p, q))

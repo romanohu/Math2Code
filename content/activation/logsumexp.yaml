@@ -1,0 +1,39 @@
+page:
+  name: LogSumExp
+  english: Log-Sum-Exp
+  order: 38
+  root: logSumExp
+  legend: [maximum, shiftedSum, logit]
+
+formulas:
+  logSumExp:
+    name: 指数和の対数
+    symbol: '\operatorname{LSE}'
+    formula: '@self(z)=\log @normalizer{Z}\allowbreak=@maximum+\log @shiftedSum'
+    text: 入力の最大値を引いてから指数を取ると，最大の指数が1に収まる．最後に引いた値を足せば，元の指数和の対数に戻る．有限な入力を扱う．
+    keywords: logsumexp LSE 数値安定化
+    related: [softmax]
+
+  shiftedSum:
+    name: 平行移動後の和
+    short: 'Z'''
+    symbol: '\sum_{j=1}^{@count}e^{@logit{z_j}-@maximum}'
+    formula: 'Z''=e^{-@maximum}@normalizer{Z}'
+    text: 各項は0より大きく1以下である．少なくとも1つの項が1なので，和を取った後の対数は有限になる．
+
+example:
+  torch: |
+    import torch
+
+    def lse(z):  # @logit
+        return torch.logsumexp(z, dim=-1)  # @logSumExp @maximum @shiftedSum @normalizer
+  scratch: |
+    import torch
+
+    def lse(z):  # @logit
+        m = z.amax(-1, keepdim=True)  # @maximum
+        total = (z - m).exp().sum(-1)  # @shiftedSum @normalizer
+        return m.squeeze(-1) + total.log()  # @logSumExp
+  sample: |
+    z = torch.tensor([[1000., 999.], [-2., 0.]])
+    print(lse(z))

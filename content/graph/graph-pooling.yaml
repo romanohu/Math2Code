@@ -1,0 +1,54 @@
+page:
+  name: グラフの読み出し
+  english: Global Mean Pooling
+  order: 30
+  root: graphPool
+  legend: [graphMembers, graphSize, nodeFeatures]
+  paper:
+    label: 基礎論文
+    title: Neural Message Passing for Quantum Chemistry
+    url: https://arxiv.org/abs/1704.01212
+
+formulas:
+  graphPool:
+    name: グラフ全体を表すベクトル
+    symbol: 'g_b'
+    formula: '@self=\frac{1}{@graphSize}\sum_{i\in @graphMembers}@nodeFeatures{h_i}'
+    text: 頂点ごとの特徴をグラフ別に平均し，頂点数が異なるグラフを同じ長さのベクトルに変える．頂点を並べ替えても，所属を一緒に並べ替えれば結果は変わらない．
+    keywords: readout グラフ分類 pooling グラフプーリング
+    related: [globalPool]
+
+  graphMembers:
+    name: グラフbに属する頂点
+    symbol: 'V_b'
+    formula: '@self=\{i\mid b_i=b\}'
+    text: 所属番号bᵢを使って頂点を分ける．例の最初の2頂点はグラフ0，残りの1頂点はグラフ1に属する．
+    keywords: batch index
+
+  graphSize:
+    name: グラフごとの頂点数
+    symbol: '\lvert V_b\rvert'
+    formula: '@self=\sum_i \mathbf 1\{i\in @graphMembers\}'
+    text: 平均を取るときの分母．ここでは所属番号を0から連続で振り，どのグラフにも1個以上の頂点があるとする．
+
+example:
+  torch: |
+    import torch
+
+    def pool(h, batch):  # @nodeFeatures @graphMembers
+        sizes = torch.bincount(batch)  # @graphSize
+        out = h.new_zeros(len(sizes), h.size(1))
+        total = out.index_add(0, batch, h)
+        return total / sizes[:, None]  # @graphPool
+  scratch: |
+    import torch
+
+    def pool(h, batch):  # @nodeFeatures
+        groups = []
+        for b in range(int(batch.max()) + 1):
+            rows = h[batch == b]  # @graphMembers
+            groups.append(rows.sum(0) / len(rows))  # @graphSize
+        return torch.stack(groups)  # @graphPool
+  sample: |
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    print(pool(h, torch.tensor([0, 0, 1])))

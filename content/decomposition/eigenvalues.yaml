@@ -1,0 +1,45 @@
+page:
+  name: 固有値
+  english: Eigenvalues
+  order: 10
+  root: eigen
+  legend: [basisVector, symMatrix, eigenPair]
+
+formulas:
+  eigen:
+    name: 線形変換の倍率
+    symbol: '\lambda'
+    formula: '@symMatrix @basisVector{v}=@self @basisVector{v}\,,\quad\allowbreak @eigenPair'
+    text: 行列を掛けても自分の定数倍になるゼロでないベクトルを探し，その倍率を求める．例では実対称な2次行列の2つの固有値を小さい順に求める．
+    keywords: eigenvalue eigvalsh 固有方程式
+    related: [spectral]
+
+  symMatrix:
+    name: 実対称行列
+    symbol: 'A'
+    formula: '@self=\begin{pmatrix}a&b\\ b&d\end{pmatrix}=@transpose'
+    text: 主対角線を挟んで成分が等しい実行列である．固有値は実数になり，直交する固有ベクトルの組を選べる．
+
+  eigenPair:
+    name: 2次の固有値の公式
+    short: '\lambda_\pm'
+    symbol: '\lambda_\pm=\frac{a+d\pm@sqrt{\sqrt{(a-d)^2+4b^2}}}{2}'
+    formula: '@determinant{\det(A-\lambda I)}=0'
+    text: 固有方程式を2次方程式として解いた結果である．例では固有値が1と3で，和がトレース4，積が行列式3になる．
+
+example:
+  torch: |
+    import torch
+
+    def eigenvalues(a):  # @symMatrix
+        return torch.linalg.eigvalsh(a)  # @eigen @eigenPair @sqrt
+  scratch: |
+    import torch
+
+    def eigenvalues(matrix):
+        (a, b), (_, d) = matrix  # @symMatrix
+        gap = ((a - d)**2 + 4*b*b).sqrt()  # @eigenPair @sqrt
+        return torch.stack([a + d - gap, a + d + gap]) / 2  # @eigen
+  sample: |
+    a = torch.tensor([[2., 1.], [1., 2.]])
+    print(eigenvalues(a))

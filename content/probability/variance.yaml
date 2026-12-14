@@ -10,13 +10,13 @@ formulas:
     name: 離散分布の分散
     symbol: '\mathrm{Var}(X)'
     formula: '@self=\sum_{i=1}^K @probability\,(@deviation)^2'
-    text: 平均からのずれの二乗を確率で重み付けした値です．値が平均の近くに集まるほど，分散は小さくなります．
+    text: 平均からのずれの二乗を確率で重み付けした値である．値が平均の近くに集まるほど，分散は小さくなる．
 
   deviation:
     name: 偏差
     symbol: '@outcome-@expectation{\mu}'
     formula: 'd_i=@self'
-    text: 各実現値から分布の期待値を引いた量です．実現値が期待値を下回ると負になります．
+    text: 各実現値から分布の期待値を引いた量である．実現値が期待値を下回ると負になる．
 
 example:
   torch: |

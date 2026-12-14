@@ -1,0 +1,61 @@
+page:
+  name: CFG
+  english: Classifier-Free Guidance
+  order: 55
+  root: cfg
+  legend: [uncond, conditionalPred, guideScale, guideDelta]
+  paper:
+    title: Classifier-Free Diffusion Guidance
+    url: https://arxiv.org/abs/2207.12598
+
+formulas:
+  cfg:
+    name: 条件によるノイズ予測の補正
+    symbol: '\hat\epsilon'
+    formula: '@self=@uncond+@guideScale\,@guideDelta'
+    text: 条件の有無で予測がどう変わったかを取り出し，その差を強調する．この表記では倍率0が無条件，1が条件付きそのもので，1を超えると条件の方向へ外挿する．
+    keywords: classifier free guidance scale ガイダンス
+    related: [ddim, noisePredLoss]
+
+  uncond:
+    name: 無条件の予測
+    symbol: '\epsilon_u'
+    formula: '@self=@noisePred{\epsilon_\theta(x_t,t,\varnothing)}'
+    text: 条件を空にして同じモデルから得た予測である．入力と時刻は条件付きの計算とそろえる．
+    keywords: unconditional
+
+  conditionalPred:
+    name: 条件付きの予測
+    symbol: '\epsilon_c'
+    formula: '@self=@noisePred{\epsilon_\theta(x_t,t,c)}'
+    text: プロンプトなどの条件cを与えた予測である．
+    keywords: conditional prediction
+
+  guideScale:
+    name: ガイダンスの倍率
+    symbol: 'w'
+    formula: 'w=1\ \Rightarrow\ \hat\epsilon=@conditionalPred'
+    text: 原論文で条件付き予測に差分を足す表記を使う場合，この式のwはその係数に1を足した値である．
+    keywords: guidance scale
+
+  guideDelta:
+    name: 条件による変化
+    symbol: '(@conditionalPred-@uncond)'
+    text: 同じ入力に対する2通りの出力を引く．両者が同じなら倍率を上げても結果は変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def guide(uncond, cond, scale):  # @uncond @conditionalPred @guideScale
+        return torch.lerp(uncond, cond, scale)  # @cfg @guideDelta
+  scratch: |
+    import torch
+
+    def guide(uncond, cond, scale):  # @uncond @conditionalPred @guideScale
+        delta = cond - uncond  # @guideDelta
+        return uncond + scale * delta  # @cfg
+  sample: |
+    u = torch.tensor([0.2, -0.1])
+    c = torch.tensor([0.4, 0.1])
+    print(torch.stack([guide(u, c, w) for w in (0., 1., 2.)]))

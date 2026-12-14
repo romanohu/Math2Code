@@ -1,0 +1,58 @@
+page:
+  name: 移動分散
+  english: BatchNorm Running Variance
+  order: 26
+  root: runningVar
+  legend: [runningOld, runningMomentum, unbiasedBatch]
+  paper: '@batchNorm'
+
+formulas:
+  runningVar:
+    name: 評価時のための分散更新
+    symbol: 'v_{\rm new}'
+    formula: '@self=(1-@runningMomentum)@runningOld\allowbreak +@runningMomentum\,@unbiasedBatch'
+    text: 訓練中に，現在のバッチから推定した不偏分散を移動平均に取り込む．推論時に蓄積した統計量を使えば，同時に入力する別のサンプルには影響されない．
+    keywords: BatchNormの移動分散 running_var running statistics
+    related: [batchNorm]
+
+  runningOld:
+    name: 更新前の移動分散
+    symbol: 'v_{\rm old}'
+    text: 過去のバッチの統計を反映した値である．例では初期値1を使う．
+
+  runningMomentum:
+    name: 現在のバッチの重み
+    symbol: 'm'
+    formula: '0\le m\le1'
+    text: PyTorchのBatchNormに指定するmomentumは新たな観測に対する重みである．0.1なら過去9割，今回1割で混ぜる．
+    keywords: momentum exponential moving average
+
+  unbiasedBatch:
+    name: 更新用の不偏分散
+    symbol: 's_c^2'
+    formula: '@self=\frac N{N-1}@batchVar'
+    text: 訓練時の順伝播で使った分散に補正を掛ける．ここではNが2以上の2次元入力を扱う．
+    related: [sampleVar]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    @torch.no_grad()
+    def update(x, old, m=0.1):  # @runningOld @runningMomentum
+        running = old.clone()
+        F.batch_norm(x, torch.zeros_like(old), running,
+                     training=True, momentum=m)  # @unbiasedBatch @runningVar
+        return running
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def update(x, old, m=0.1):  # @runningOld @runningMomentum
+        diff = x - x.mean(0)
+        var = diff.square().sum(0) / (len(x) - 1)  # @unbiasedBatch
+        return (1 - m)*old + m*var  # @runningVar
+  sample: |
+    x = torch.tensor([[1., 4.], [3., 2.], [5., 3.]])
+    print(update(x, torch.ones(2)))

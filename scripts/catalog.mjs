@@ -65,11 +65,11 @@ function compilePart(id, source) {
 }
 
 function codeLines(text, file, parts) {
-  check(typeof text === 'string' && text.trim(), `${file} — 実装例が空です`)
+  check(typeof text === 'string' && text.trim(), `${file} — 実装例が空`)
   return text.trimEnd().split('\n').map(line => {
     const tags = line.match(/\s+#\s*(@\w+(?:\s+@\w+)*)\s*$/)
     const ids = tags ? tags[1].split(/\s+/).map(tag => tag.slice(1)) : []
-    for (const id of ids) check(Object.hasOwn(parts, id), `${file} — コードの参照 @${id} が未定義です`)
+    for (const id of ids) check(Object.hasOwn(parts, id), `${file} — コードの参照 @${id} が未定義`)
     return { code: tags ? line.slice(0, tags.index) : line, ids }
   })
 }
@@ -79,6 +79,7 @@ export function loadCatalog(dir = 'content') {
   const source = {}, parts = {}, examples = {}
   const groups = topics.map(topic => ({ ...topic, lessons: [] }))
   const pages = new Set()
+  const papers = new Map()
   for (const path of readdirSync(dir, { recursive: true }).sort()) {
     if (!path.endsWith('.yaml') || path === 'topics.yaml') continue
     const file = path.replaceAll('\\', '/')
@@ -86,22 +87,23 @@ export function loadCatalog(dir = 'content') {
     if (page) {
       const group = groups.find(group => group.id === file.split('/')[0])
       const id = file.split('/').at(-1).slice(0, -5)
-      check(group && /^[a-z][a-z0-9-]*$/.test(id) && !pages.has(id), `${file} — 分類またはページIDが不正か重複しています`)
-      check(page.name && page.english && page.root && Array.isArray(page.legend) && page.legend.length, `${file} — page の必須項目が不足しています`)
-      if (page.paper !== undefined) {
+      check(group && /^[a-z][a-z0-9-]*$/.test(id) && !pages.has(id), `${file} — 分類の指定ミス，ページIDの形式エラーまたは重複`)
+      check(page.name && page.english && page.root && Array.isArray(page.legend) && page.legend.length, `${file} — page の必須項目が不足`)
+      if (page.paper !== undefined && typeof page.paper !== 'string') {
         const paper = page.paper
-        check(typeof paper?.title === 'string' && paper.title.trim(), `${file} — paper.title に論文名が必要です`)
+        check(typeof paper?.title === 'string' && paper.title.trim(), `${file} — paper.title に論文名が必要`)
         const url = typeof paper.url === 'string' && URL.parse(paper.url)
-        check(url && url.protocol === 'https:' && !url.username && !url.password, `${file} — paper.url は公開用のHTTPS URLにしてください`)
-        check(paper.label === undefined || ['原論文', '基礎論文'].includes(paper.label), `${file} — paper.label は原論文または基礎論文です`)
+        check(url && url.protocol === 'https:' && !url.username && !url.password, `${file} — paper.url に公開用のHTTPS URLを指定`)
+        check(paper.label === undefined || ['原論文', '基礎論文', '原典'].includes(paper.label), `${file} — paper.label は原論文，基礎論文，原典のいずれか`)
+        papers.set(page.root, paper)
       }
       pages.add(id)
       group.lessons.push({ ...page, id, file })
     }
     for (const [id, item] of Object.entries(formulas ?? {})) {
-      check(/^[a-zA-Z][a-zA-Z0-9]*$/.test(id) && id !== 'self', `${file} — 数式ID ${id} が不正です`)
-      check(!Object.hasOwn(source, id), `${file} — 数式ID ${id} は ${source[id]?.file} で定義済みです`)
-      check([item.name, item.symbol, item.text].every(value => typeof value === 'string' && value.trim()), `${file} / ${id} — name，symbol，text が必要です`)
+      check(/^[a-zA-Z][a-zA-Z0-9]*$/.test(id) && id !== 'self', `${file} — 数式ID ${id} が不正`)
+      check(!Object.hasOwn(source, id), `${file} — 数式ID ${id} は ${source[id]?.file} で定義済み`)
+      check([item.name, item.symbol, item.text].every(value => typeof value === 'string' && value.trim()), `${file} / ${id} — name，symbol，text が必要`)
       source[id] = { ...item, file }
     }
     if (example) examples[file] = example
@@ -114,7 +116,7 @@ export function loadCatalog(dir = 'content') {
     if (source[id].formula) {
       const key = part.tex.replace(/\s/g, '')
       const other = definitions.get(key)
-      check(!other, `${part.example} / ${id} — ${parts[other]?.example} の @${other} と同じ定義です`)
+      check(!other, `${part.example} / ${id} — ${parts[other]?.example} の @${other} と同じ定義`)
       definitions.set(key, id)
     }
   }
@@ -123,7 +125,7 @@ export function loadCatalog(dir = 'content') {
     const ids = mode => new Set(example[mode].flatMap(line => line.ids))
     const torch = ids('torch'), scratch = ids('scratch')
     for (const id of new Set([...torch, ...scratch])) {
-      check(torch.has(id) && scratch.has(id), `${file} — # @${id} が片方の実装にしかありません`)
+      check(torch.has(id) && scratch.has(id), `${file} — # @${id} が片方の実装にしかない`)
     }
   }
   const roots = new Set()
@@ -132,7 +134,12 @@ export function loadCatalog(dir = 'content') {
     group.lessons.sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
     for (const page of group.lessons) {
       const { root, file, legend } = page
-      check(Object.hasOwn(parts, root) && !roots.has(root), `${file} — root の ${root} が未定義または重複しています`)
+      if (typeof page.paper === 'string') {
+        const paper = page.paper.startsWith('@') && papers.get(page.paper.slice(1))
+        check(paper, `${file} — 論文の参照先 ${page.paper} が見つからない`)
+        page.paper = paper
+      }
+      check(Object.hasOwn(parts, root) && !roots.has(root), `${file} — root の ${root} が未定義または重複`)
       roots.add(root)
       const ids = new Set([root])
       for (const id of ids) {
@@ -140,15 +147,15 @@ export function loadCatalog(dir = 'content') {
         for (const ref of parts[id].refs) ids.add(ref)
       }
       page.ids = [...ids]
-      check(new Set(legend).size === legend.length && legend.length <= 4, `${file} — legend は異なる1〜4項です`)
-      for (const id of legend) check(parts[root].refs.includes(id), `${file} — legend の ${id} が主式にありません`)
+      check(new Set(legend).size === legend.length && legend.length <= 4, `${file} — legend は異なる1〜4項`)
+      for (const id of legend) check(parts[root].refs.includes(id), `${file} — legend の ${id} が主式にない`)
     }
   }
   for (const [id, part] of Object.entries(parts)) {
     const where = `${part.example} / ${id}`
-    check(visited.has(id), `${where} — どのページからも参照されていません`)
-    for (const target of part.related) check(roots.has(target), `${where} — 関連するページ ${target} がありません`)
-    check(examples[part.example]?.torch.some(line => line.ids.includes(id)), `${where} — 実装例に # @${id} がありません`)
+    check(visited.has(id), `${where} — どのページからも参照されていない`)
+    for (const target of part.related) check(roots.has(target), `${where} — 関連するページ ${target} がない`)
+    check(examples[part.example]?.torch.some(line => line.ids.includes(id)), `${where} — 実装例に # @${id} がない`)
   }
   return { groups: groups.filter(group => group.lessons.length), parts, examples }
 }

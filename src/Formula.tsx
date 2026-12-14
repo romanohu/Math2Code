@@ -16,6 +16,7 @@ interface FormulaProps {
 
 export function Formula({ lesson, partId, active, select }: FormulaProps) {
   const container = useRef<HTMLDivElement>(null)
+  const touchTarget = useRef<Element | null>(null)
   const [narrow, setNarrow] = useState(false)
   const item = parts[partId]
   const formula = narrow && item.compact ? item.compact : item.formula
@@ -74,7 +75,15 @@ export function Formula({ lesson, partId, active, select }: FormulaProps) {
   }
 
   return <div className="formula" ref={container} aria-label={item.tex}
-    onClick={e => activate(e.target)}
+    onPointerDown={e => {
+      // A browser can retarget a tap to a nearby symbol on the next line.
+      touchTarget.current = e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : null
+    }}
+    onPointerCancel={() => { touchTarget.current = null }}
+    onClick={e => {
+      activate(touchTarget.current ?? e.target)
+      touchTarget.current = null
+    }}
     onKeyDown={e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()

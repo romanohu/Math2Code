@@ -1,0 +1,49 @@
+page:
+  name: JSダイバージェンス
+  english: Jensen–Shannon Divergence
+  order: 60
+  root: js
+  legend: [mixture, kl]
+  paper:
+    title: Divergence Measures Based on the Shannon Entropy
+    url: https://www.cise.ufl.edu/~anand/sp06/jensen-shannon.pdf
+
+formulas:
+  js:
+    name: 対称な分布の隔たり
+    symbol: 'D_{\mathrm{JS}}'
+    formula: '@self(P,Q)=\tfrac12 @kl(P\parallel @mixture)\allowbreak +\tfrac12 @kl(Q\parallel @mixture)'
+    text: 2つの分布を同じ重みで混ぜ，それぞれから混合分布へのKLを平均する．自然対数の場合，分布の重なりがまったくなくても上限はlog 2である．
+    keywords: JSD イェンセン シャノン ジェンセン
+
+  mixture:
+    name: 等重みの混合分布
+    symbol: 'M'
+    formula: '@self _i=\tfrac12(@p+@q)'
+    text: 事象ごとに2つの確率の平均を取る．どちらかの確率が正なら混合後も正である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def js(p, q):  # @p @q
+        m = (p + q) / 2  # @mixture
+        keep = m > 0
+        def kl(r):
+            return F.kl_div(m[keep].log(), r[keep],
+                            reduction="sum")  # @kl
+        return (kl(p) + kl(q)) / 2  # @js
+  scratch: |
+    import torch
+
+    def js(p, q):  # @p @q
+        m = (p + q) / 2  # @mixture
+        def kl(r):
+            i = r > 0
+            return (r[i] * (r[i] / m[i]).log()).sum()  # @kl
+        return (kl(p) + kl(q)) / 2  # @js
+  sample: |
+    p = torch.tensor([1., 0., 0.])
+    q = torch.tensor([0., 1., 0.])
+    print(js(p, q))

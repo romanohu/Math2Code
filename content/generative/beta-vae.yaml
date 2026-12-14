@@ -1,0 +1,41 @@
+page:
+  name: β-VAE
+  english: Beta Variational Autoencoder
+  order: 25
+  root: betaVae
+  legend: [reconstruction, vaeBeta, gaussianKl]
+  paper:
+    title: "β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework"
+    url: https://openreview.net/forum?id=Sy2fzU9gl
+
+formulas:
+  betaVae:
+    name: KLの重みを調整したVAE
+    symbol: '\mathcal L_{\beta}'
+    formula: '@self=@reconstruction+@vaeBeta\,@gaussianKl'
+    text: VAEのKL項に係数を掛ける．βが1なら通常のVAEである．例では再構成誤差とKLを同じ値に固定し，βを1から4に変えたときの平均損失を比べる．
+    keywords: beta VAE disentanglement 表現学習
+    related: [vae]
+
+  vaeBeta:
+    name: 潜在変数への制約
+    symbol: '\beta'
+    formula: '@self=1\ \Rightarrow\ \mathcal L_\beta=@vae'
+    text: 正の係数である．大きくすると事前分布からのずれを強く抑える．再構成項を特徴数で平均すると係数の相対的な意味も変わるため，集計方法をそろえて比較する．
+    keywords: regularization
+
+example:
+  torch: |
+    import torch
+
+    def loss(rec, kl, beta):  # @reconstruction @gaussianKl @vaeBeta
+        return torch.add(rec, kl, alpha=beta).mean()  # @betaVae
+  scratch: |
+    import torch
+
+    def loss(rec, kl, beta):  # @reconstruction @gaussianKl @vaeBeta
+        return (rec + beta*kl).sum() / rec.numel()  # @betaVae
+  sample: |
+    rec = torch.tensor([2., 4.])
+    kl = torch.tensor([0.5, 1.5])
+    print(torch.stack([loss(rec, kl, b) for b in (1., 4.)]))

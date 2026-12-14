@@ -1,0 +1,52 @@
+page:
+  name: 二項分布
+  english: Binomial Distribution
+  order: 10
+  root: binomial
+  legend: [combinations, trials, successes, success]
+
+formulas:
+  binomial:
+    name: 複数の試行での成功回数
+    symbol: 'P(K=k)'
+    formula: '@self=@combinations\,@success^{@successes}(1-@success)^{@trials-k}'
+    text: 独立なベルヌーイ試行を同じ成功確率でn回繰り返す．公平なコインを4回投げて表が2回出る確率は，6/16である．
+    keywords: 二項係数 binomial coefficient
+    related: [bernoulli]
+
+  combinations:
+    name: 成功する位置の選び方
+    symbol: '\binom{@trials}{@successes}'
+    formula: '@self=\frac{n!}{k!(n-k)!}'
+    text: n回のどの位置で成功するかを選ぶ組み合わせ数である．例では階乗の代わりに対数ガンマ関数を使う．
+    keywords: combination n choose k
+
+  trials:
+    name: 試行回数
+    symbol: 'n'
+    text: 独立に繰り返す回数で，非負の整数である．
+
+  successes:
+    name: 成功回数
+    symbol: 'k'
+    formula: 'k\in\{0,\ldots,n\}'
+    text: 何回成功したかを数える．例は0から4までをまとめて評価する．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Binomial
+
+    def binomial(n, k, p):  # @trials @successes @success
+        return Binomial(n, probs=p).log_prob(k).exp()  # @binomial @combinations
+  scratch: |
+    import torch
+
+    def binomial(n, k, p):  # @trials @successes @success
+        log_comb = (torch.lgamma(n + 1) - torch.lgamma(k + 1)
+                    - torch.lgamma(n - k + 1))  # @combinations
+        return log_comb.exp() * p**k * (1 - p)**(n - k)  # @binomial
+  sample: |
+    n = torch.tensor(4.)
+    k = torch.arange(5.)
+    print(binomial(n, k, torch.tensor(0.5)))

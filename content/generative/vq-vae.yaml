@@ -1,0 +1,56 @@
+page:
+  name: VQ-VAE
+  english: Vector Quantized Variational Autoencoder
+  order: 33
+  root: vq
+  legend: [codeIndex, encoded, codebook]
+  paper:
+    title: Neural Discrete Representation Learning
+    url: https://arxiv.org/abs/1711.00937
+
+formulas:
+  vq:
+    name: 最も近い潜在コードへの置換
+    symbol: 'z_q'
+    formula: '@self=@codebook{e_{@codeIndex}},\quad\allowbreak @codeIndex=\arg\min_j\lVert @encoded-@codebook{e_j}\rVert_2^2'
+    text: エンコーダの実数ベクトルを，辞書の中で最も近いベクトルに置き換える．例は各入力について辞書の行番号と置換後のベクトルを返す．
+    keywords: vector quantization VQ 離散潜在変数 ベクトル量子化
+    related: [euclidean, embedding]
+
+  codeIndex:
+    name: 最も近いコードの番号
+    symbol: 'k'
+    text: 入力と各候補の距離を比べ，最小になる列番号を選ぶ．距離を二乗しても最小の位置は変わらない．
+
+  encoded:
+    name: 量子化前の表現
+    symbol: 'z_e'
+    text: 入力からエンコーダが作る連続的なベクトルである．例のテンソルでは各行が1サンプルである．
+
+  codebook:
+    name: 辞書のベクトル
+    symbol: 'e_j'
+    formula: 'E\in\mathbb R^{K\times d}'
+    text: 候補がK個あり，それぞれd次元である．選んだ1行をデコーダへ渡す．
+    keywords: codebook embedding
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def quantize(z, table):  # @encoded @codebook
+        distances = torch.cdist(z, table)
+        k = distances.argmin(-1)  # @codeIndex
+        return k, F.embedding(k, table)  # @vq
+  scratch: |
+    import torch
+
+    def quantize(z, table):  # @encoded @codebook
+        diff = z[:, None, :] - table[None, :, :]
+        k = diff.square().sum(-1).argmin(-1)  # @codeIndex
+        return k, table[k]  # @vq
+  sample: |
+    z = torch.tensor([[0.1, 0.9], [0.8, 0.2]])
+    table = torch.tensor([[1., 0.], [0., 1.]])
+    print(quantize(z, table))

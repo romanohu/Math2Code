@@ -1,0 +1,49 @@
+page:
+  name: 行列式
+  english: Determinant
+  order: 65
+  root: determinant
+  legend: [twoMatrix, diagonalPair, offPair]
+
+formulas:
+  determinant:
+    name: 2次正方行列の行列式
+    symbol: '\det A'
+    formula: '@self{\det}@twoMatrix=@diagonalPair-@offPair'
+    text: 行列で平面を変換したときの面積の倍率が行列式の絶対値である．負なら向きも反転する．0の場合は平面が直線か点につぶれる．
+    keywords: det determinant 正則 singular
+
+  twoMatrix:
+    name: 2行2列の行列
+    short: 'A'
+    symbol: '\begin{pmatrix}a&b\\ c&d\end{pmatrix}'
+    formula: 'A=@self'
+    text: 1行目がaとb，2行目がcとdである．コードでは各行を2つのスカラーに分ける．
+
+  diagonalPair:
+    name: 主対角の積
+    symbol: 'ad'
+    text: 左上と右下の積である．対角行列ではこれが行列式になる．
+
+  offPair:
+    name: 反対角の積
+    symbol: 'bc'
+    text: 右上と左下の積である．2次の行列式では，この値を主対角の積から引く．
+
+example:
+  torch: |
+    import torch
+
+    def det2(a):  # @twoMatrix
+        return torch.linalg.det(a)  # @determinant @diagonalPair @offPair
+  scratch: |
+    import torch
+
+    def det2(matrix):
+        (a, b), (c, d) = matrix  # @twoMatrix
+        main = a * d  # @diagonalPair
+        other = b * c  # @offPair
+        return main - other  # @determinant
+  sample: |
+    a = torch.tensor([[3., 1.], [1., 2.]])
+    print(det2(a))

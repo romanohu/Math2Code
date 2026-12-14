@@ -1,0 +1,56 @@
+page:
+  name: Double DQN
+  english: Double Deep Q-Network
+  order: 15
+  root: doubleDqn
+  legend: [greedyAction, targetEval, notTerminal, gamma]
+  paper:
+    title: Deep Reinforcement Learning with Double Q-learning
+    url: https://arxiv.org/abs/1509.06461
+
+formulas:
+  doubleDqn:
+    name: 行動の選択と評価を分けた目標
+    symbol: 'y_t^{\rm DDQN}'
+    formula: '@self=@reward+@gamma @notTerminal\allowbreak @targetEval'
+    text: 次の行動を選ぶネットと，その行動に点数を付けるネットを分け，最大値を取ることで起きる過大評価を抑える．DQNの目標の部分をこの値に置き換える．
+    keywords: Double Q learning DDQN 二重Q学習
+    related: [dqn]
+
+  greedyAction:
+    name: オンラインネットの選択
+    symbol: 'a^\star'
+    formula: '@self=\arg\max_{a''}Q_\theta(s_{t+1},a'')'
+    text: 現在のネットで最大のQ値を持つ行動番号を求める．例の1行目では0番の行動を選ぶ．
+    keywords: argmax
+
+  targetEval:
+    name: 選択した行動の評価
+    short: 'Q_{\bar\theta}(s'',a^\star)'
+    symbol: 'Q_{\bar\theta}(s_{t+1},@greedyAction)'
+    text: ターゲットネットの同じ列を読む．例の1行目では最大の7を使わず，選んだ0番の値2を使う．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def double_target(online, target, r, done, gamma=0.99):  # @gamma
+        a = online.argmax(1, keepdim=True)  # @greedyAction
+        v = target.gather(1, a).squeeze(1)  # @targetEval
+        return r + gamma * v.masked_fill(done, 0.)  # @doubleDqn @reward @notTerminal
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def double_target(online, target, r, done, gamma=0.99):  # @gamma
+        a = online.max(dim=1).indices  # @greedyAction
+        i = torch.arange(len(r), device=r.device)
+        v = target[i, a]  # @targetEval
+        return r + gamma * torch.where(done, 0., v)  # @doubleDqn @reward @notTerminal
+  sample: |
+    online = torch.tensor([[3., 1.], [1., 4.]])
+    target = torch.tensor([[2., 7.], [5., 6.]])
+    r = torch.tensor([1., 1.])
+    done = torch.tensor([False, True])
+    print(double_target(online, target, r, done))

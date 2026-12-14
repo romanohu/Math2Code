@@ -1,0 +1,54 @@
+page:
+  name: DDPG
+  english: Deep Deterministic Policy Gradient
+  order: 70
+  root: ddpg
+  legend: [detAction, deterministicQ]
+  paper:
+    title: Continuous control with deep reinforcement learning
+    url: https://arxiv.org/abs/1509.02971
+
+formulas:
+  ddpg:
+    name: 決定論的方策の損失
+    symbol: 'L_\mu'
+    formula: '@self=-\frac1N\sum_i @deterministicQ{Q_\phi(s_i,@detAction)}'
+    text: アクターが出した連続値の行動をクリティックで評価する．Q値に負号を付けて平均し，損失の最小化で価値の高い行動へ近づける．
+    keywords: deterministic policy gradient 連続行動
+    related: [actorCritic, softUpdate]
+
+  detAction:
+    name: 決定論的な行動
+    symbol: '\mu_\theta(s_i)'
+    formula: '@self=@tanh(Ws_i+b)'
+    text: 同じ状態から常に同じ行動を出す．例では線形変換をtanhに通し，各成分を−1から1までに収める．
+
+  deterministicQ:
+    name: 行動を入力とするクリティック
+    symbol: 'Q_\phi(s,a)'
+    formula: '@self=-\lVert a-s\rVert_2^2'
+    text: 例では状態と同じ行動を選ぶと最大値0になる関数を使う．クリティックの係数を固定しても，行動を通してアクターに勾配を返せる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def actor_loss(s, w, b):
+        a = torch.tanh(F.linear(s, w, b))  # @detAction @tanh
+        q = -F.mse_loss(a, s, reduction="none").sum(-1)  # @deterministicQ
+        return -q.mean()  # @ddpg
+  scratch: |
+    import torch
+
+    def actor_loss(s, w, b):
+        z = s @ w.T + b
+        a = 2 * (2 * z).sigmoid() - 1  # @detAction @tanh
+        q = -(a - s).square().sum(-1)  # @deterministicQ
+        return -q.sum() / len(s)  # @ddpg
+  sample: |
+    s = torch.tensor([[0.2], [0.8]])
+    w = torch.tensor([[0.5]], requires_grad=True)
+    b = torch.zeros(1)
+    loss = actor_loss(s, w, b)
+    print(torch.autograd.grad(loss, w)[0])

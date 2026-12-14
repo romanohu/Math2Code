@@ -1,0 +1,57 @@
+page:
+  name: 埋め込み
+  english: Token Embedding
+  order: 12
+  root: embedding
+  legend: [tokenId, embedTable, oneHot]
+
+formulas:
+  embedding:
+    name: 埋め込みの参照
+    symbol: 'e_t'
+    formula: '@self=@embedTable_{@tokenId,:}=\allowbreak @oneHot^{\mathsf T}@embedTable'
+    text: 整数IDを連続値の特徴ベクトルに変換する．該当行を直接取り出す操作は，1か所だけが1のベクトルと表の積に等しくなる．
+    keywords: Embedding トークン埋め込み 単語ベクトル
+    related: [matrixProduct]
+
+  tokenId:
+    name: トークンID
+    symbol: 'i_t'
+    formula: '0\leq @self < @vocabSize'
+    text: 語彙中の項目を指す整数である．IDの差がそのまま単語の意味の近さを表すわけではない．
+
+  embedTable:
+    name: 埋め込み行列
+    symbol: 'E'
+    formula: '@self\in\mathbb R^{@vocabSize\times d}'
+    text: 語彙の各項目にd次元のベクトルを割り当てた学習可能な表である．同じIDは同じ行を参照する．
+
+  oneHot:
+    name: ワンホットベクトル
+    symbol: 'u_t'
+    formula: 'u_{tj}=\mathbf 1[j=@tokenId]'
+    text: IDに等しい位置の成分だけを1にする．語彙が大きいときはこのベクトルを明示せず，表を直接参照する方が省メモリである．
+    keywords: one hot
+
+  vocabSize:
+    name: 語彙数
+    symbol: 'V'
+    text: トークンとして選べる種類の数で，埋め込み行列の行数に等しくなる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def embed(ids, table):  # @tokenId @embedTable @vocabSize
+        return F.embedding(ids, table)  # @embedding @oneHot
+  scratch: |
+    import torch
+
+    def embed(ids, table):  # @tokenId @embedTable
+        vocab = torch.arange(len(table), device=ids.device)  # @vocabSize
+        mask = (ids[..., None] == vocab).to(table.dtype)  # @oneHot
+        return mask @ table  # @embedding
+  sample: |
+    table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(embed(torch.tensor([2, 0, 2]), table))

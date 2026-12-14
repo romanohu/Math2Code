@@ -1,0 +1,35 @@
+page:
+  name: 条件付き確率
+  english: Conditional Probability
+  order: 40
+  root: conditional
+  legend: [joint, marginal]
+
+formulas:
+  conditional:
+    name: 条件を固定したあとの確率
+    short: 'p(j\mid i)'
+    symbol: 'p_{Y\mid X}(j\mid i)'
+    formula: '@self=\frac{@joint}{@marginal},\quad p_X(i)>0'
+    text: Xがiと分かったときのYの分布である．同時確率の各行をその行の合計で割る．例の1行目では0.1と0.2が1/3と2/3になる．
+    keywords: 条件付き分布 conditional probability
+
+example:
+  torch: |
+    import torch
+
+    def conditional(p):  # @joint
+        rows = p.sum(dim=1, keepdim=True)  # @marginal
+        return torch.div(p, rows)  # @conditional
+  scratch: |
+    import torch
+
+    def conditional(p):  # @joint
+        rows = []
+        for row in p:
+            px = sum(row)  # @marginal
+            rows.append(row / px)  # @conditional
+        return torch.stack(rows)
+  sample: |
+    p = torch.tensor([[0.1, 0.2], [0.3, 0.4]])
+    print(conditional(p))

@@ -1,0 +1,52 @@
+page:
+  name: 近傍集約
+  english: Neighborhood Mean Aggregation
+  order: 15
+  root: neighborMean
+  legend: [neighborSum, nodeDegree, nodeFeatures]
+
+formulas:
+  neighborMean:
+    name: 近傍の特徴の平均
+    symbol: '\bar h_i'
+    formula: '@self=\frac{1}{@nodeDegree}@neighborSum'
+    text: 隣接する頂点から特徴を集め，辺の数で割る．例では頂点1の両隣の特徴が［1，0］と［3，2］なので，平均は［2，1］になる．次数0の行は0と定める．
+    keywords: GNN メッセージパッシング mean aggregation グラフ学習
+    related: [degreeMatrix]
+
+  neighborSum:
+    name: 近傍の特徴の和
+    short: 'm_i'
+    symbol: '\sum_{j\in@neighbors}@nodeFeatures{h_j}'
+    formula: '(@adjacency@nodeFeatures)_i=@self'
+    text: 隣接行列を左から掛けると，行ごとに隣接する頂点の特徴が足し合わされる．辺のリストからは，受け手の行に送り手の特徴を加算しても同じ結果を得る．
+    keywords: sum aggregation index_add
+    related: [matrixProduct]
+
+  nodeFeatures:
+    name: 頂点特徴
+    symbol: 'H'
+    formula: '@self\in\mathbb R^{@numNodes\times F}'
+    text: 行が頂点，列が特徴量に対応する．i行目のベクトルをhᵢと書く．例の入力は3頂点に対して各2成分．
+    keywords: ノード特徴 node features
+
+example:
+  torch: |
+    import torch
+
+    def aggregate(a, h):  # @adjacency @nodeFeatures
+        dst, src = a.nonzero(as_tuple=True)  # @neighbors
+        total = torch.zeros_like(h).index_add(0, dst, h[src])  # @neighborSum
+        d = a.sum(1, keepdim=True)  # @nodeDegree
+        return total / d.clamp_min(1)  # @neighborMean
+  scratch: |
+    import torch
+
+    def aggregate(a, h):  # @adjacency @nodeFeatures
+        total = a @ h  # @neighborSum @neighbors
+        d = a.sum(1, keepdim=True)  # @nodeDegree
+        return total / torch.where(d > 0, d, 1.)  # @neighborMean
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    print(aggregate(a, h))

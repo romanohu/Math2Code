@@ -1,0 +1,67 @@
+page:
+  name: 正規分布
+  english: Normal Distribution
+  order: 30
+  root: normalPdf
+  legend: [normalScale, normalZ, normalMean, normalStd]
+
+formulas:
+  normalPdf:
+    name: 正規分布の確率密度
+    symbol: 'p(x)'
+    formula: '@self=@normalScale\,\exp\!\left[-\frac12\left(@normalZ\right)^2\right]'
+    text: 平均のまわりに左右対称な分布である．曲線の高さは確率密度で，区間の確率はその区間で曲線の下にある面積である．PyTorchのNormalには平均と標準偏差を渡す．
+    keywords: Gaussian distribution ガウス分布 PDF 確率密度関数
+
+  normalScale:
+    name: 全体の面積を1にする係数
+    short: '\frac1{\sqrt{2\pi}\sigma}'
+    symbol: '\frac{1}{@sqrt{\sqrt{2\pi}}\,@normalStd}'
+    text: 標準偏差が大きくなると山の幅が広がるため，高さを反比例させて面積を保つ．
+
+  normalZ:
+    name: 平均からの標準化距離
+    symbol: '\frac{@normValue-@normalMean}{@normalStd}'
+    formula: 'z=@self'
+    text: 観測位置と分布の平均の差を，分布の標準偏差単位に直す．平均より小さいと負になる．
+    related: [zScore]
+
+  normValue:
+    name: 密度を評価する位置
+    symbol: 'x'
+    text: 確率密度を調べたい実数である．例では平均とその両側の位置を一度に評価する．
+
+  normalMean:
+    name: 分布の平均
+    symbol: '\mu'
+    formula: '@self=\mathbb E[X]'
+    text: 密度が最大になる山の中心である．例では0である．
+    keywords: location loc
+    related: [expectation]
+
+  normalStd:
+    name: 分布の標準偏差
+    symbol: '\sigma'
+    formula: '@self=@sqrt{\sqrt{\operatorname{Var}(X)}}>0'
+    text: 分布が広がる幅を決める．分散σ²と区別して，PyTorchのscale引数にはσを渡す．
+    keywords: scale std
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal
+
+    def density(x, mean, std):  # @normValue @normalMean @normalStd
+        dist = Normal(mean, std)
+        return dist.log_prob(x).exp()  # @normalPdf @normalScale @normalZ @sqrt
+  scratch: |
+    import torch
+
+    def density(x, mean, std):  # @normValue @normalMean @normalStd
+        z = (x - mean) / std  # @normalZ
+        scale = 1 / ((2 * torch.pi)**0.5 * std)  # @normalScale @sqrt
+        return scale * (-0.5 * z.square()).exp()  # @normalPdf
+  sample: |
+    x = torch.tensor([-1., 0., 1.])
+    print(density(x, 0., 1.))

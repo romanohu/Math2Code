@@ -1,0 +1,41 @@
+page:
+  name: 転置
+  english: Matrix Transpose
+  order: 17
+  root: transpose
+  legend: [entry, flippedEntry]
+
+formulas:
+  transpose:
+    name: 行と列の入れ替え
+    symbol: 'A^{\mathsf T}'
+    formula: '@flippedEntry{(@self)_{ji}}=@entry'
+    text: 元のi行j列の成分を，j行i列に移す．2行3列なら3行2列になる．PyTorchのtransposeは元のテンソルと記憶領域を共有する場合がある．
+    keywords: transpose 転置行列 permute
+    related: [matrixProduct, attention]
+
+  flippedEntry:
+    name: 転置後の成分
+    symbol: '(A^{\mathsf T})_{ji}'
+    formula: 'A^{\mathsf T}\in\mathbb R^{n\times m}'
+    text: 元の列が転置後の行になる．バッチをまとめて扱うときは末尾の2軸だけを入れ替える．
+
+example:
+  torch: |
+    import torch
+
+    def transpose(a):  # @entry
+        return a.transpose(-2, -1)  # @transpose @flippedEntry
+  scratch: |
+    import torch
+
+    def transpose(a):
+        m, n = a.shape
+        out = a.new_empty(n, m)
+        for i in range(m):
+            for j in range(n):
+                out[j, i] = a[i, j]  # @flippedEntry @entry
+        return out  # @transpose
+  sample: |
+    a = torch.arange(6).reshape(2, 3)
+    print(transpose(a))

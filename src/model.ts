@@ -1,5 +1,4 @@
 import catalog from 'virtual:catalog'
-import type { IconName } from './Icon'
 
 interface Part {
   symbol: string
@@ -29,7 +28,7 @@ export interface Lesson {
   id: string
   name: string
   english: string
-  paper?: { title: string, url: string, label?: '原論文' | '基礎論文' }
+  paper?: { title: string, url: string, label?: '原論文' | '基礎論文' | '原典' }
   root: string
   file: string
   legend: string[]
@@ -37,13 +36,14 @@ export interface Lesson {
 }
 
 export interface Catalog {
-  groups: { name: string, icon: IconName, lessons: Lesson[] }[]
+  groups: { name: string, divider?: boolean, lessons: Lesson[] }[]
   parts: Record<string, Part>
   examples: Record<string, Example>
 }
 
 export const { groups, parts, examples } = catalog
 export const lessons = groups.flatMap(group => group.lessons)
+const roots = new Set(lessons.map(page => page.root))
 
 export function children(lesson: Lesson, id: string) {
   return parts[id].refs.filter(key => key !== lesson.root)
@@ -67,14 +67,17 @@ export function pathTo(lesson: Lesson, id: string) {
 
 export function exampleFor(lesson: Lesson, id: string) {
   const local = examples[lesson.file]
-  const standalone = lessons.some(page => page.root === id)
-  if (!standalone && local?.torch.some(line => line.ids.includes(id))) return local
+  if (!roots.has(id) && local?.torch.some(line => line.ids.includes(id))) return local
   return examples[parts[id].example]
+}
+
+export function initialPart(lesson: Lesson) {
+  const first = lesson.legend[0]
+  return exampleFor(lesson, first) === exampleFor(lesson, lesson.root) ? first : lesson.root
 }
 
 export function relatedPages(lesson: Lesson, id: string) {
   const links: { page: Lesson, key: string }[] = []
-  const roots = new Set(lessons.map(page => page.root))
   for (const page of lessons) {
     if (page === lesson) continue
     if (page.root === id || parts[id].related.includes(page.root)) {

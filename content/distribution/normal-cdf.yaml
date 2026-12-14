@@ -1,0 +1,44 @@
+page:
+  name: 標準正規分布の累積確率
+  english: Standard Normal CDF
+  order: 40
+  root: normalCdf
+  legend: [erf, cdfPoint]
+
+formulas:
+  normalCdf:
+    name: 標準正規分布の累積分布関数
+    symbol: '\Phi'
+    formula: '@self(@cdfPoint)=\frac12\left(1+@erf\frac{x}{@sqrt{\sqrt{2}}}\right)'
+    text: 平均0，分散1の正規分布で，値がx以下になる確率である．左右対称なので0での値は0.5である．GELUではこの確率を入力に掛ける．
+    keywords: normal CDF erf 累積分布関数
+    related: [normalPdf]
+
+  erf:
+    name: 誤差関数
+    symbol: '\operatorname{erf}'
+    formula: '@self(z)=\frac{2}{@sqrt{\sqrt{\pi}}}\int_0^z e^{-t^2}\,dt'
+    text: ガウス関数を0から指定した点まで積分し，係数を掛けたものである．専用関数を使えば積分を自分で計算する必要はない．
+    keywords: error function
+    related: [trapezoid]
+
+  cdfPoint:
+    name: 累積する上端
+    symbol: 'x'
+    formula: '\Phi(x)=P(Z\le x)'
+    text: 標準正規分布のどの位置までの確率を求めるかを指定する．
+
+example:
+  torch: |
+    import torch
+
+    def cdf(x):  # @cdfPoint
+        return torch.special.ndtr(x)  # @normalCdf @erf @sqrt
+  scratch: |
+    import torch
+
+    def cdf(x):  # @cdfPoint
+        area = torch.erf(x / 2**0.5)  # @erf @sqrt
+        return (1 + area) / 2  # @normalCdf
+  sample: |
+    print(cdf(torch.tensor([-1., 0., 1.])))

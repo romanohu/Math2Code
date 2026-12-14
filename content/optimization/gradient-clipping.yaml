@@ -1,0 +1,59 @@
+page:
+  name: 勾配クリッピング
+  english: Gradient Norm Clipping
+  order: 26
+  root: gradClip
+  legend: [clipFactor, gradNorm, clipLimit, gradient]
+  paper:
+    title: On the difficulty of training Recurrent Neural Networks
+    url: https://arxiv.org/abs/1211.5063
+
+formulas:
+  gradClip:
+    name: 勾配全体の長さを制限
+    symbol: '\tilde g_t'
+    formula: '@self=@clipFactor\,@gradient'
+    text: 勾配ノルムが上限を超えたときに全成分を同じ倍率で縮める．例の勾配［3，4］は長さ5なので，上限1なら約［0.6，0.8］になる．
+    keywords: gradient clipping 勾配爆発 clip_grad_norm_
+    related: [sgd, rnn]
+
+  clipFactor:
+    name: 勾配に掛ける倍率
+    short: 'c_t'
+    symbol: '\min\!\left(1,\frac{@clipLimit}{@gradNorm+10^{-6}}\right)'
+    formula: 'c_t=@self'
+    text: 縮小率と1の小さい方を使う．PyTorchの実装に合わせて，ゼロ除算を防ぐ定数を分母に加える．
+
+  gradNorm:
+    name: 全勾配のL2ノルム
+    symbol: '\lVert g_t\rVert_2'
+    formula: '@self=@lTwo{\lVert\operatorname{vec}(g_t)\rVert_2}'
+    text: 複数のパラメータがある場合は，勾配をすべて1本に並べたベクトルの長さを使う．例は1つのパラメータの勾配．
+    related: [lTwo]
+
+  clipLimit:
+    name: 許容する長さ
+    symbol: '\tau_{\max}'
+    formula: '@self>0'
+    text: 閾値を上げるほど長い勾配をそのまま通す．例では1を指定する．
+    keywords: max_norm
+
+example:
+  torch: |
+    import torch
+
+    def clip_grad(g, limit=1.):  # @gradient @clipLimit
+        p = torch.nn.Parameter(torch.zeros_like(g))
+        p.grad = g.clone()
+        torch.nn.utils.clip_grad_norm_([p], limit)  # @gradClip @gradNorm @clipFactor @lTwo
+        return p.grad
+  scratch: |
+    import torch
+
+    def clip_grad(g, limit=1.):  # @gradient @clipLimit
+        norm = g.square().sum().sqrt()  # @gradNorm @lTwo
+        factor = (limit / (norm + 1e-6)).clamp_max(1.)  # @clipFactor
+        return g * factor  # @gradClip
+  sample: |
+    print(clip_grad(torch.tensor([3., 4.])))
+    print(clip_grad(torch.zeros(2)))

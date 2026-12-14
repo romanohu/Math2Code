@@ -1,0 +1,71 @@
+page:
+  name: 多変量正規分布
+  english: Multivariate Normal Distribution
+  order: 45
+  root: mvn
+  legend: [mahalanobis, logDet, mvMean, mvCov]
+
+formulas:
+  mvn:
+    name: 相関を含む正規分布の対数密度
+    symbol: '\log p(x)'
+    formula: '@self=-\tfrac12\big[d\log(2\pi)+@logDet\allowbreak +@mahalanobis\big]'
+    text: 複数の成分をまとめて扱う正規分布である．平均からの距離を，分散の大きさと相関を考慮して測る．例ではdが2のベクトル1個を評価する．
+    keywords: 多次元ガウス MultivariateNormal
+    related: [normalLog]
+
+  mvMean:
+    name: 平均ベクトル
+    symbol: '\mu'
+    formula: '\mu\in\mathbb R^d'
+    text: 各成分の平均を並べた，分布の中心である．
+
+  mvCov:
+    name: 分布の共分散行列
+    symbol: '\Sigma'
+    formula: '@self=@transpose{\Sigma^{\mathsf T}},\quad \Sigma\succ0'
+    text: 対角に各成分の分散，対角以外に成分間の共分散を持つ．この密度の式では正定値な行列を使う．
+    keywords: covariance
+    related: [covMatrix, cholesky]
+
+  logDet:
+    name: 対数行列式
+    symbol: '\log\det @mvCov'
+    formula: '@self=2\sum_i\log L_{ii}'
+    text: 共分散行列をLLᵀと分解すると，対角成分の対数の和から求まる．行列式を先に計算したときの桁あふれを避けられる．
+    keywords: log determinant slogdet
+    related: [cholesky, determinant]
+
+  mahalanobis:
+    name: マハラノビス距離の二乗
+    short: 'D_M^2'
+    symbol: '(x-@mvMean)^{\mathsf T}@mvCov^{-1}(x-\mu)'
+    formula: 'D_M^2=@self'
+    text: 共分散行列が単位行列なら，通常のユークリッド距離の二乗である．実装では逆行列を作らず，三角行列の連立方程式を解く．
+    keywords: Mahalanobis distance
+    related: [euclidean, solve]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import MultivariateNormal
+
+    def logp(x, mu, cov):  # @mvMean @mvCov
+        dist = MultivariateNormal(mu, covariance_matrix=cov)
+        return dist.log_prob(x)  # @mvn @logDet @mahalanobis
+  scratch: |
+    import torch
+    import math
+
+    def logp(x, mu, cov):  # @mvMean @mvCov
+        L = torch.linalg.cholesky(cov)
+        z = torch.linalg.solve_triangular(
+            L, (x - mu)[:, None], upper=False)  # @mahalanobis
+        log_det = 2 * L.diagonal().log().sum()  # @logDet
+        d = x.numel()
+        return -0.5 * (d*math.log(2*math.pi)
+                       + log_det + z.square().sum())  # @mvn @mahalanobis
+  sample: |
+    x, mu = torch.tensor([1., -1.]), torch.zeros(2)
+    cov = torch.tensor([[2., 0.5], [0.5, 1.]])
+    print(logp(x, mu, cov))

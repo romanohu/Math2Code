@@ -1,0 +1,66 @@
+page:
+  name: GANの識別器
+  english: GAN Discriminator
+  order: 40
+  root: gan
+  legend: [realTerm, fakeTerm, realScore, fakeScore]
+  paper:
+    title: Generative Adversarial Networks
+    url: https://arxiv.org/abs/1406.2661
+
+formulas:
+  gan:
+    name: 本物と生成例を見分ける損失
+    symbol: 'L_D'
+    formula: '@self=-\mathbb E_x[@realTerm]\allowbreak -\mathbb E_z[@fakeTerm]'
+    text: 本物を1，生成例を0として識別する二値分類である．コードは識別器のSigmoidを通す前のロジットを受け取る．識別器を更新するときは生成した入力をdetachしてから識別器に渡す．
+    keywords: Generative Adversarial Network 敵対的生成ネットワーク discriminator minimax
+    related: [bce, js]
+
+  realTerm:
+    name: 本物への対数確率
+    symbol: '\log @realScore'
+    formula: '-\log D(x)=@softplus(-s_{\rm real})'
+    text: 本物を本物と判定する確率が大きいほど，この項に負号を付けた損失は小さくなる．
+
+  fakeTerm:
+    name: 生成例を見抜く対数確率
+    short: '\log(1-D_G)'
+    symbol: '\log(1-@fakeScore)'
+    formula: '-\log(1-D(G(z)))=\allowbreak @softplus(s_{\rm fake})'
+    text: 生成した入力に対して本物でないと答える確率である．例では本物の項と別々に平均する．
+
+  realScore:
+    name: 本物に対する識別確率
+    symbol: 'D(x)'
+    formula: '@self=@sigmoid(s_{\rm real})'
+    text: 実データを入力したときの識別器の出力である．
+
+  fakeScore:
+    name: 生成例に対する識別確率
+    symbol: 'D(G(z))'
+    formula: '@self=@sigmoid(s_{\rm fake})'
+    text: 潜在ノイズzから生成器Gが作ったサンプルを，本物と判定する確率である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def discriminator(real, fake):
+        pos = F.binary_cross_entropy_with_logits(
+            real, torch.ones_like(real))  # @realTerm @realScore
+        neg = F.binary_cross_entropy_with_logits(
+            fake, torch.zeros_like(fake))  # @fakeTerm @fakeScore
+        return pos + neg  # @gan
+  scratch: |
+    import torch
+
+    def discriminator(real, fake):
+        pos = torch.logaddexp(-real, torch.zeros_like(real))  # @realTerm @realScore
+        neg = torch.logaddexp(fake, torch.zeros_like(fake))  # @fakeTerm @fakeScore
+        return pos.mean() + neg.mean()  # @gan
+  sample: |
+    real = torch.tensor([2., 1.])
+    fake = torch.tensor([-2., -1.])
+    print(discriminator(real, fake))

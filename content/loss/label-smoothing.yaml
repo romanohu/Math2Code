@@ -1,0 +1,47 @@
+page:
+  name: ラベル平滑化
+  english: Label Smoothing
+  order: 25
+  root: smoothing
+  legend: [indicator, smoothAmount, count]
+  paper:
+    title: Rethinking the Inception Architecture for Computer Vision
+    url: https://arxiv.org/abs/1512.00567
+
+formulas:
+  smoothing:
+    name: 正解分布に一様分布を混ぜる操作
+    symbol: 'q_i'
+    formula: '@self=(1-@smoothAmount)@indicator+\frac{\epsilon}{@count}'
+    text: 正解だけに確率1を置く代わりに，全クラスに少しずつ確率を配る．例は3クラスで割合0.3なので，正解0.8，ほかは各0.1の分布で交差エントロピーを計算する．
+    keywords: LabelSmoothing ラベルスムージング soft labels
+    related: [crossEntropy, crossDist]
+
+  smoothAmount:
+    name: 一様分布の割合
+    symbol: '\epsilon'
+    formula: '0\le @self\le1'
+    text: 0ならone-hotのままである．PyTorchのcross_entropyでは，正解も含む全クラスに一様な部分を配る．
+    keywords: label_smoothing
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def smoothed_loss(z, y, eps=0.3):  # @smoothAmount
+        return F.cross_entropy(z, y, label_smoothing=eps)  # @smoothing @indicator @count
+  scratch: |
+    import torch
+
+    def smoothed_loss(z, y, eps=0.3):  # @smoothAmount
+        k = z.size(-1)  # @count
+        classes = torch.arange(k, device=y.device)
+        one_hot = (classes == y[:, None]).to(z.dtype)  # @indicator
+        q = (1 - eps)*one_hot + eps/k  # @smoothing
+        logp = z - torch.logsumexp(z, -1, keepdim=True)
+        return -(q * logp).sum(-1).mean()
+  sample: |
+    z = torch.tensor([[0., 1., 2.], [1., 0., -1.]])
+    y = torch.tensor([2, 0])
+    print(smoothed_loss(z, y))

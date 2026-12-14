@@ -1,0 +1,58 @@
+page:
+  name: 全結合層
+  english: Fully Connected Layer
+  order: 5
+  root: affine
+  legend: [linearMap, linearWeight, linearBias, layerInput]
+
+formulas:
+  affine:
+    name: アフィン変換
+    symbol: '\operatorname{Linear}'
+    formula: '@self(@layerInput)=@linearMap+@linearBias'
+    text: 入力の各行を同じ重みで変換し，出力の特徴量ごとに定数を足す．PyTorchでは重みの行が出力に対応するので，右から掛けるときに転置する．
+    keywords: dense affine 線形層 F.linear nn.Linear
+
+  linearMap:
+    name: 線形変換
+    symbol: '@layerInput @linearWeight^{\mathsf T}'
+    formula: '(@self)_{ij}=\sum_{k=1}^d X_{ik}W_{jk}'
+    text: 出力の1成分は入力の1行と重みの1行の内積である．バッチ全体は行列積で計算できる．
+    related: [matrixProduct, dotProduct, transpose]
+
+  linearWeight:
+    name: 重み行列
+    symbol: 'W'
+    formula: '@self\in\mathbb R^{m\times d}'
+    text: 各行に入力のd個の特徴をどう組み合わせるかを持つ．mは出力の次元数である．
+
+  linearBias:
+    name: バイアス
+    symbol: 'b'
+    formula: '@self\in\mathbb R^m'
+    text: 各サンプルの出力に同じ長さmのベクトルを足す．入力が0のときの出力がバイアスである．
+
+  layerInput:
+    name: 入力行列
+    symbol: 'X'
+    formula: '@self\in\mathbb R^{N\times d}'
+    text: N個の入力を行に，d個の特徴を列に並べる．トークン列では，各行を1トークンの表現とみなせる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def linear(x, w, b):  # @layerInput @linearWeight @linearBias
+        return F.linear(x, w, b)  # @affine @linearMap
+  scratch: |
+    import torch
+
+    def linear(x, w, b):  # @layerInput @linearWeight @linearBias
+        products = x[:, None, :] * w[None, :, :]
+        out = products.sum(-1)  # @linearMap
+        return out + b  # @affine
+  sample: |
+    x = torch.tensor([[1., 2.], [-1., 0.]])
+    w = torch.tensor([[1., 2.], [3., 4.], [-1., 1.]])
+    print(linear(x, w, torch.tensor([0., 1., -1.])))

@@ -1,0 +1,50 @@
+page:
+  name: ポアソン分布
+  english: Poisson Distribution
+  order: 20
+  root: poisson
+  legend: [poissonRate, eventNumber, factorial]
+
+formulas:
+  poisson:
+    name: 一定区間の発生回数
+    symbol: 'P(N=k)'
+    formula: '@self=\frac{@poissonRate^{@eventNumber}e^{-@poissonRate}}{@factorial}'
+    text: 一定の率で独立に事象が起こるときの回数を表す．平均も分散もλである．1区間に平均2回起こる場合，0回の確率は約0.135である．
+    keywords: ポワソン分布 カウントデータ
+
+  poissonRate:
+    name: 区間あたりの期待回数
+    symbol: '\lambda'
+    formula: '@self>0'
+    text: 観測する長さに合わせた平均回数である．同じ発生率で区間を2倍にすれば，期待回数も2倍になる．
+    keywords: rate intensity
+
+  eventNumber:
+    name: 起きた回数
+    symbol: 'k'
+    formula: 'k\in\{0,1,2,\ldots\}'
+    text: 0回も含む非負の整数である．試行回数による上限はない．
+
+  factorial:
+    name: 階乗
+    symbol: 'k!'
+    formula: '@self=\Gamma(k+1)'
+    text: 1からkまでの整数を掛けた積で，0の階乗は1である．コードでは対数ガンマ関数を用いて対数のまま計算する．
+    keywords: factorial lgamma
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Poisson
+
+    def mass(rate, k):  # @poissonRate @eventNumber
+        return Poisson(rate).log_prob(k).exp()  # @poisson @factorial
+  scratch: |
+    import torch
+
+    def mass(rate, k):  # @poissonRate @eventNumber
+        log_fact = torch.lgamma(k + 1)  # @factorial
+        return (k * rate.log() - rate - log_fact).exp()  # @poisson
+  sample: |
+    print(mass(torch.tensor(2.), torch.arange(5.)))

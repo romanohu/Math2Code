@@ -1,0 +1,53 @@
+page:
+  name: Actor–Critic
+  english: Advantage Actor–Critic
+  order: 45
+  root: actorCritic
+  legend: [chosenLogProb, acAdvantage, value, nStep]
+  paper:
+    label: 基礎論文
+    title: Asynchronous Methods for Deep Reinforcement Learning
+    url: https://arxiv.org/abs/1602.01783
+
+formulas:
+  actorCritic:
+    name: アクターの方策損失
+    symbol: 'L_{\rm actor}'
+    formula: '@self=-\frac1N\sum_t @chosenLogProb\allowbreak \,@acAdvantage'
+    text: アクターが選んだ行動の対数確率に，クリティックの予想を上回った分だけ重みを掛ける．アクターを更新するときは，重みを定数として扱う．
+    keywords: A2C A3C policy gradient 方策勾配
+    related: [reinforce, ppo]
+
+  acAdvantage:
+    name: nステップの優位性
+    short: '\hat A_t^{(n)}'
+    symbol: '\big(@nStep-@value\big)'
+    formula: '\hat A_t^{(n)}=@self'
+    text: 収益から現在の価値の予測を引く．正ならその行動の確率を上げる向き，負なら下げる向きに勾配が働く．
+    keywords: baseline advantage
+    related: [adv]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical
+
+    def actor_loss(logits, actions, returns, v):  # @action @nStep @value
+        logp = Categorical(logits=logits).log_prob(actions)  # @chosenLogProb
+        adv = (returns - v).detach()  # @acAdvantage
+        return -(logp * adv).mean()  # @actorCritic
+  scratch: |
+    import torch
+
+    def actor_loss(logits, actions, returns, v):  # @action @nStep @value
+        z = logits - logits.amax(1, keepdim=True)
+        i = torch.arange(len(z), device=z.device)
+        logp = z[i, actions] - z.exp().sum(1).log()  # @chosenLogProb
+        adv = returns.detach() - v.detach()  # @acAdvantage
+        return -(logp * adv).sum() / len(v)  # @actorCritic
+  sample: |
+    logits = torch.tensor([[2., 1.], [0., 1.]])
+    actions = torch.tensor([0, 0])
+    returns = torch.tensor([3., 1.])
+    v = torch.tensor([2., 2.])
+    print(actor_loss(logits, actions, returns, v))

@@ -1,0 +1,33 @@
+page:
+  name: グラフラプラシアン
+  english: Graph Laplacian
+  order: 20
+  root: laplacian
+  legend: [degreeMatrix, adjacency]
+
+formulas:
+  laplacian:
+    name: 隣接する頂点との差を測る行列
+    symbol: 'L'
+    formula: '@self=@degreeMatrix-@adjacency'
+    text: 無向グラフの次数行列から隣接行列を引く．各行の和は0で，すべての頂点で値が同じ信号に掛けると0になる．
+    keywords: 組合せラプラシアン spectral graph
+    related: [spectral]
+
+example:
+  torch: |
+    import torch
+
+    def laplacian(a):  # @adjacency
+        d = torch.diag(a.sum(dim=1))  # @degreeMatrix
+        return torch.sub(d, a)  # @laplacian
+  scratch: |
+    import torch
+
+    def laplacian(a):  # @adjacency
+        n = a.size(0)
+        degree = a @ a.new_ones(n)  # @degreeMatrix
+        return torch.eye(n, device=a.device) * degree - a  # @laplacian
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    print(laplacian(a))

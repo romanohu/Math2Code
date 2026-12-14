@@ -1,0 +1,57 @@
+page:
+  name: SAC
+  english: Soft Actor-Critic
+  order: 80
+  root: sac
+  legend: [sacAlpha, sampledActionLog, sacQ]
+  paper:
+    title: "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor"
+    url: https://arxiv.org/abs/1801.01290
+
+formulas:
+  sac:
+    name: エントロピーを含む方策損失
+    symbol: 'J_\pi'
+    formula: '@self=\mathbb E_{s\sim\mathcal D,\,a\sim\pi(\cdot\mid s)}\big[\allowbreak @sacAlpha\,@sampledActionLog-@sacQ\big]'
+    text: 行動価値の大きさと方策の多様性を両立させる．状態は経験再生から選び，現在の方策から行動を再パラメータ化してサンプルする．例は計算済みの対数密度と2つのQ値を受け取る部分である．
+    keywords: maximum entropy RL 連続制御
+    related: [actorCritic, policyEntropy]
+
+  sacAlpha:
+    name: エントロピーの温度
+    symbol: '\alpha'
+    formula: '@self>0'
+    text: 対数密度に掛ける係数である．大きいほど，期待される行動価値に対して探索を重視する．
+
+  sampledActionLog:
+    name: サンプルした行動の対数密度
+    symbol: '\log\pi_\theta(a\mid s)'
+    text: 同じ行動を方策とクリティックの両方で使う．連続分布では対数密度が正の値になる場合もある．
+
+  sacQ:
+    name: 現在のクリティックの小さい方
+    short: '\min Q_\phi'
+    symbol: '\min_j Q_{\phi_j}(s,a)'
+    text: 2つのQ値を計算し，行動ごとに小さい方を選ぶ．方策の更新では，行動を通る勾配を残す．
+    keywords: twin critic
+    related: [td3]
+
+example:
+  torch: |
+    import torch
+
+    def actor_loss(logp, q1, q2, alpha=0.2):  # @sampledActionLog @sacAlpha
+        q = torch.minimum(q1, q2)  # @sacQ
+        return (alpha * logp - q).mean()  # @sac
+  scratch: |
+    import torch
+
+    def actor_loss(logp, q1, q2, alpha=0.2):  # @sampledActionLog @sacAlpha
+        q = torch.where(q1 <= q2, q1, q2)  # @sacQ
+        loss = alpha * logp - q
+        return loss.sum() / loss.numel()  # @sac
+  sample: |
+    lp = torch.tensor([-1.1, -0.2])
+    q1 = torch.tensor([1., 3.])
+    q2 = torch.tensor([2., 2.])
+    print(actor_loss(lp, q1, q2))

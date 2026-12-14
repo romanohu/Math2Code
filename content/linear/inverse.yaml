@@ -1,0 +1,41 @@
+page:
+  name: 逆行列
+  english: Matrix Inverse
+  order: 70
+  root: inverse
+  legend: [determinant, adjugate]
+
+formulas:
+  inverse:
+    name: 2次正方行列の逆変換
+    symbol: 'A^{-1}'
+    formula: '@self=\frac1{@determinant}@adjugate'
+    text: 行列式が0でない場合，Aとの積が単位行列になる行列が一意に存在する．ここでは2行2列の公式を使う．連立方程式を解くだけならsolveを使える．
+    keywords: inverse inv 正則行列
+
+  adjugate:
+    name: 余因子行列
+    short: '\operatorname{adj}(A)'
+    symbol: '\begin{pmatrix}d&-b\\-c&a\end{pmatrix}'
+    formula: '\operatorname{adj}(A)=@self'
+    text: 2次では，対角成分を交換し，対角以外の2成分の符号を反転する．
+    keywords: adjugate
+    related: [determinant]
+
+example:
+  torch: |
+    import torch
+
+    def inverse2(matrix):
+        return torch.linalg.inv(matrix)  # @inverse @determinant @adjugate
+  scratch: |
+    import torch
+
+    def inverse2(matrix):
+        (a, b), (c, d) = matrix
+        det = a * d - b * c  # @determinant
+        adj = torch.stack([d, -b, -c, a]).reshape(2, 2)  # @adjugate
+        return adj / det  # @inverse
+  sample: |
+    a = torch.tensor([[3., 1.], [1., 2.]])
+    print(inverse2(a))

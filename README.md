@@ -1,6 +1,6 @@
-# Math2Code
+# [Math2Code](https://romanohu.github.io/Math2Code/)
 
-機械学習の数式をクリックすると，選んだ項の意味と対応するPyTorchのコードが表示されます．
+機械学習の数式をクリックして，選んだ項の意味と対応するPyTorchのコードを確認できる．
 
 <p align="center">
   <a href="docs/desktop.gif"><img src="docs/desktop.gif" width="71%" alt="ブラウザ版でPPOのクリッピングを選び，PyTorchとスクラッチの実装を切り替える様子"></a>

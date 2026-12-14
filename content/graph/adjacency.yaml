@@ -1,0 +1,53 @@
+page:
+  name: 隣接行列
+  english: Adjacency Matrix
+  order: 5
+  root: adjacency
+  legend: [edgeSet, graphNodes]
+
+formulas:
+  adjacency:
+    name: 辺の有無を表す行列
+    symbol: 'A'
+    formula: '@self_{ij}=\mathbf 1\{(j,i)\in @edgeSet\},\quad\allowbreak i,j\in @graphNodes'
+    text: 列jから行iに情報を送る辺があれば1，なければ0とする．例は3頂点を一列に結ぶ無向グラフで，両方向の辺を登録する．
+    keywords: グラフ学習 GNN 頂点 ノード エッジ adjacency matrix
+
+  edgeSet:
+    name: 辺の集合
+    symbol: 'E'
+    formula: '@self\subseteq @graphNodes\times @graphNodes'
+    text: 各辺を「送り手，受け手」の順で記録する．実装では1行目が送り手，2行目が受け手の番号．同じ辺を複数回登録しても隣接行列の値は1のままにする．
+    keywords: edge index
+
+  graphNodes:
+    name: 頂点の集合
+    symbol: 'V'
+    formula: '@self=\{0,\ldots,@numNodes-1\}'
+    text: 各頂点に0から始まる番号を付ける．孤立した頂点にも行と列を用意するため，頂点数は辺の一覧とは別に渡す．
+
+  numNodes:
+    name: 頂点数
+    symbol: 'N'
+    formula: '@self=\lvert V\rvert'
+    text: 隣接行列の行数と列数はどちらも頂点数Nに等しい．
+
+example:
+  torch: |
+    import torch
+
+    def adjacency(edges, n):  # @edgeSet @graphNodes @numNodes
+        src, dst = edges
+        a = torch.zeros(n, n, device=edges.device)
+        return a.index_put((dst, src), torch.ones_like(src, dtype=a.dtype))  # @adjacency
+  scratch: |
+    import torch
+
+    def adjacency(edges, n):  # @edgeSet @graphNodes @numNodes
+        a = torch.zeros(n, n, device=edges.device)
+        for j, i in edges.T:
+            a[i, j] = 1  # @adjacency
+        return a
+  sample: |
+    edges = torch.tensor([[0, 1, 1, 2], [1, 0, 2, 1]])
+    print(adjacency(edges, 3))

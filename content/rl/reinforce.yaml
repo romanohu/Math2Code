@@ -1,0 +1,49 @@
+page:
+  name: REINFORCE
+  english: Monte Carlo Policy Gradient
+  order: 50
+  root: reinforce
+  legend: [chosenLogProb, discounted, policy]
+  paper:
+    title: Simple statistical gradient-following algorithms for connectionist reinforcement learning
+    url: https://link.springer.com/article/10.1007/BF00992696
+
+formulas:
+  reinforce:
+    name: 方策勾配の損失
+    symbol: '\mathcal L_{\mathrm{PG}}'
+    formula: '@self=-\frac{1}{@horizon}\sum_{t=0}^{T-1}@discounted\,@chosenLogProb'
+    text: 実際に選んだ行動の対数確率に，その後の割引収益を掛ける．この損失を下げると，正の収益を得た行動の確率が上がる．
+    keywords: 方策勾配 policy gradient リインフォース
+    related: [ppo]
+
+  chosenLogProb:
+    name: 行動の対数確率
+    short: '\log\pi_\theta'
+    symbol: '\log @policy'
+    formula: '\ell_t=\log @softmax(z_t)_{@action}'
+    text: 行動ごとのロジットから対数確率を求め，実際の行動に対応する成分だけを抜き出す．
+    keywords: log probability
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical
+
+    def reinforce(logits, actions, returns):
+        dist = Categorical(logits=logits)  # @policy
+        logp = dist.log_prob(actions)  # @chosenLogProb @action
+        return -(returns.detach() * logp).mean()  # @reinforce @discounted @horizon
+  scratch: |
+    import torch
+
+    def reinforce(logits, actions, returns):
+        z = logits - logits.amax(-1, keepdim=True)  # @policy
+        log_z = z.exp().sum(-1).log()
+        t = torch.arange(len(z), device=z.device)  # @horizon
+        logp = z[t, actions] - log_z  # @chosenLogProb @action
+        return -(returns.detach() * logp).sum() / len(t)  # @reinforce @discounted
+  sample: |
+    z = torch.tensor([[0., 2.], [1., 0.]])
+    a = torch.tensor([1, 0])
+    print(reinforce(z, a, torch.tensor([2., -1.])))

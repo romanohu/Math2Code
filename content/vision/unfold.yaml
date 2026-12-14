@@ -1,0 +1,50 @@
+page:
+  name: パッチの展開
+  english: Unfold and im2col
+  order: 42
+  root: unfold
+  legend: [patchVector, patchIndex]
+  paper: '@conv'
+
+formulas:
+  unfold:
+    name: 画像を列に並べる操作
+    symbol: 'U'
+    formula: '@self _{:, @patchIndex}=\operatorname{vec}(@patchVector)'
+    text: 画像の小領域を1列ずつ並べる．例では3行3列の画像から2行2列を切り出すため，4つの値を持つ列が4本できる．フィルタを左から掛ければ畳み込みを行列積として計算できる．
+    keywords: im2col unfold patch extraction
+    related: [conv, matrixProduct]
+
+  patchVector:
+    name: 切り出したパッチ
+    short: 'X_{ij}^{\rm patch}'
+    symbol: 'X_{i:i+k,\,j:j+k}'
+    text: 左上をi，jとし，縦横k個ずつ切り出す．例は1チャネルで，パッチ内を行から順に読む．
+
+  patchIndex:
+    name: 出力の列番号
+    symbol: '\ell'
+    formula: '@self=i(W-k+1)+j'
+    text: 左上座標を左から右へ，次に上から下へ進める．例では0始まりで，移動幅は1である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def patches(x, k):
+        image = x[None, None]
+        return F.unfold(image, kernel_size=k)[0]  # @unfold @patchVector @patchIndex
+  scratch: |
+    import torch
+
+    def patches(x, k):
+        columns = []
+        for i in range(x.size(0) - k + 1):
+            for j in range(x.size(1) - k + 1):  # @patchIndex
+                patch = x[i:i+k, j:j+k]  # @patchVector
+                columns.append(patch.flatten())
+        return torch.stack(columns, dim=1)  # @unfold
+  sample: |
+    x = torch.arange(9.).reshape(3, 3)
+    print(patches(x, 2))

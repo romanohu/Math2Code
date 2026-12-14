@@ -1,0 +1,49 @@
+page:
+  name: ヤコビ行列
+  english: Jacobian Matrix
+  order: 33
+  root: jacobian
+  legend: [jacEntry, vectorField]
+
+formulas:
+  jacobian:
+    name: 多入力・多出力の微分
+    symbol: 'J_f'
+    formula: '(@self)_{ij}=@jacEntry,\quad\allowbreak @vectorField'
+    text: 出力を行，入力を列として偏微分を並べる．例では1行目が積の微分，2行目が和と二乗の微分である．入力が2と3なら，行は順に［3，2］と［1，6］になる．
+    keywords: Jacobian jacrev jacfwd ヤコビアン
+    related: [gradVector]
+
+  jacEntry:
+    name: 出力iの入力jに対する感度
+    symbol: '\frac{\partial f_i}{\partial x_j}'
+    formula: 'J_f=\begin{pmatrix}x_2&x_1\\1&2x_2\end{pmatrix}'
+    text: 1つの入力を動かしたときの，ある出力の変化率である．j列目を読むと，その入力が全出力に与える影響が分かる．
+
+  vectorField:
+    name: 2次元のベクトル値関数
+    short: 'f(x)'
+    symbol: 'f(x)=\begin{pmatrix}x_1x_2\\x_1+x_2^2\end{pmatrix}'
+    formula: 'f:\mathbb R^2\to\mathbb R^2'
+    text: 2つの入力から2つの出力を作る．JVPとVJPでもこの関数を使う．
+
+example:
+  torch: |
+    import torch
+
+    def f(x):
+        a, b = x
+        return torch.stack([a*b, a + b**2])  # @vectorField
+
+    def jacobian(x):
+        return torch.func.jacrev(f)(x)  # @jacobian @jacEntry
+  scratch: |
+    import torch
+
+    def jacobian(x):
+        a, b = x  # @vectorField
+        row1 = torch.stack([b, a])  # @jacEntry
+        row2 = torch.stack([a.new_ones(()), 2*b])  # @jacEntry
+        return torch.stack([row1, row2])  # @jacobian
+  sample: |
+    print(jacobian(torch.tensor([2., 3.])))

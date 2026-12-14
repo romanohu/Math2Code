@@ -1,0 +1,41 @@
+page:
+  name: 正規分布の対数密度
+  english: Gaussian Log Density
+  order: 35
+  root: normalLog
+  legend: [logScale, normalZ]
+
+formulas:
+  normalLog:
+    name: 対数空間でのガウス密度
+    symbol: '\log p(x)'
+    formula: '@self=@logScale-\tfrac12\left(@normalZ\right)^2'
+    text: 密度を対数で扱うと，平均から遠く離れた観測でも数値が0に丸められるのを防げる．例の20は標準正規分布の平均から標準偏差20個分離れた点である．
+    keywords: Normal log_prob Gaussian log likelihood 対数尤度
+    related: [normalPdf]
+
+  logScale:
+    name: 正規化係数の対数
+    short: '\log C'
+    symbol: '\log @normalScale'
+    formula: '@self=-\tfrac12\log(2\pi)-\log @normalStd'
+    text: 標準偏差に依存する項である．平均だけを調整するときには定数だが，分散も学ぶ場合には省けない．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal
+
+    def log_density(x, mean, std):  # @normValue @normalMean @normalStd
+        return Normal(mean, std).log_prob(x)  # @normalLog @logScale @normalZ
+  scratch: |
+    import torch
+    import math
+
+    def log_density(x, mean, std):  # @normValue @normalMean @normalStd
+        z = (x - mean) / std  # @normalZ
+        log_c = -0.5 * math.log(2*math.pi) - std.log()  # @logScale
+        return log_c - 0.5 * z.square()  # @normalLog
+  sample: |
+    x = torch.tensor([0., 1., 20.])
+    print(log_density(x, 0., torch.tensor(1.)))

@@ -1,0 +1,58 @@
+page:
+  name: ターゲット方策の平滑化
+  english: Target Policy Smoothing
+  order: 77
+  root: td3Action
+  legend: [nextAction, actionNoise, limitAction]
+  paper: '@td3'
+
+formulas:
+  td3Action:
+    name: ノイズを加えた次の行動
+    symbol: 'a'''
+    formula: '@self=@limitAction{\operatorname{clip}}\!\big(@nextAction+@actionNoise,\allowbreak -1,1\big)'
+    text: 次状態での行動に小さなゆらぎを加え，狭い範囲だけQ値が不自然に高くなる影響を抑える．例は各行動の範囲が−1から1の場合である．
+    keywords: policy smoothing
+    related: [td3]
+
+  nextAction:
+    name: ターゲット方策の行動
+    symbol: '\mu_{\bar\theta}(s'')'
+    text: 更新を遅らせた方策の出力である．
+    keywords: target policy
+    related: [softUpdate]
+
+  actionNoise:
+    name: 制限したガウスノイズ
+    symbol: '\tilde\epsilon'
+    formula: '@self=\operatorname{clip}(\sigma z,-c,c),\quad z\sim\mathcal N(0,I)'
+    text: 標準正規分布からの標本をσ倍した後，成分ごとに大きさをc以下に抑える．例では同じ標本を両実装に渡す．
+
+  limitAction:
+    name: 行動範囲の制約
+    symbol: '\operatorname{clip}'
+    formula: '@self(u,-1,1)=\min(1,\max(-1,u))'
+    text: ノイズを足した後でも，環境が受け取れる行動の範囲を超えないようにする．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def smooth(a, z, sigma=0.2, c=0.5):  # @nextAction
+        noise = (sigma * z).clamp(-c, c)  # @actionNoise
+        return (a + noise).clamp(-1., 1.)  # @td3Action @limitAction
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def smooth(a, z, sigma=0.2, c=0.5):  # @nextAction
+        def clip(x, bound):
+            x = torch.where(x < -bound, -bound, x)
+            return torch.where(x > bound, bound, x)
+        noise = clip(sigma * z, c)  # @actionNoise
+        return clip(a + noise, 1.)  # @td3Action @limitAction
+  sample: |
+    a = torch.tensor([0.9, 0., -0.4])
+    z = torch.tensor([1., -3., 0.5])
+    print(smooth(a, z))

@@ -1,0 +1,61 @@
+page:
+  name: ViTのパッチ埋め込み
+  english: Vision Transformer Patch Embedding
+  order: 50
+  root: patchEmbed
+  legend: [imagePatch, patchWeight, patchBias]
+  paper:
+    title: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+    url: https://arxiv.org/abs/2010.11929
+
+formulas:
+  patchEmbed:
+    name: 画像をトークン列にする変換
+    symbol: 'z_i'
+    formula: '@self=@patchWeight\,\operatorname{vec}(@imagePatch)+@patchBias'
+    text: 画像を重ならないパッチに分け，同じ線形変換を各パッチに適用する．カーネル幅とストライドをともにパッチ幅にすると，Conv2dで一度に計算できる．例の出力は1枚×4パッチ×2特徴である．
+    keywords: ViT patch embedding image transformer vision transformer
+    related: [unfold, conv, selfAttention]
+
+  imagePatch:
+    name: i番目の画像パッチ
+    symbol: 'X_i'
+    formula: 'X_i\in\mathbb R^{C\times P\times P}'
+    text: 1辺P画素で全チャネルを含む．画像の高さと幅がPで割り切れる場合，パッチ数はHW/P²である．
+
+  patchWeight:
+    name: 共有する射影行列
+    symbol: 'E'
+    formula: 'E\in\mathbb R^{D\times CP^2}'
+    text: 各パッチを平らにしたベクトルをD次元に変換する．Conv2dでは各行をC×P×Pのフィルタに戻して使う．
+    related: [affine]
+
+  patchBias:
+    name: 埋め込みのバイアス
+    symbol: 'b'
+    formula: 'b\in\mathbb R^D'
+    text: すべてのパッチに共通して加えるD個の値である．パッチの位置を表す情報は別に加える．
+    related: [positional]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def embed(x, weight, bias, p):  # @imagePatch @patchBias
+        kernel = weight.reshape(-1, x.size(1), p, p)  # @patchWeight
+        z = F.conv2d(x, kernel, bias, stride=p)  # @patchEmbed
+        return z.flatten(2).transpose(1, 2)  # @patchEmbed
+  scratch: |
+    import torch
+
+    def embed(x, weight, bias, p):  # @patchWeight @patchBias
+        n, c, h, w = x.shape
+        blocks = x.reshape(n, c, h//p, p, w//p, p)
+        blocks = blocks.permute(0, 2, 4, 1, 3, 5)  # @imagePatch
+        patches = blocks.reshape(n, -1, c*p*p)
+        return patches @ weight.T + bias  # @patchEmbed
+  sample: |
+    x = torch.arange(16.).reshape(1, 1, 4, 4)
+    w = torch.tensor([[1., 0., 0., 0.], [0., 0., 0., 1.]])
+    print(embed(x, w, torch.zeros(2), p=2))

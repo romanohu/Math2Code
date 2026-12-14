@@ -1,0 +1,49 @@
+page:
+  name: 直交射影
+  english: Orthogonal Projection
+  order: 80
+  root: projection
+  legend: [projScale, directionVec, dotProduct, lTwo]
+
+formulas:
+  projection:
+    name: 直線への射影
+    symbol: '\operatorname{proj}_u(x)'
+    formula: '@self=@projScale{\frac{@dotProduct{u^{\mathsf T}x}}{@lTwo{\lVert u\rVert_2}^2}}\,@directionVec'
+    text: ゼロでない方向ベクトルuの張る直線上で，xに最も近い点を求める．元のベクトルから射影を引いた残差はuと直交する．
+    keywords: orthogonal projection 正射影
+    related: [unitVector]
+
+  projScale:
+    name: 射影の係数
+    symbol: 'c'
+    formula: '@self=\frac{u^{\mathsf T}x}{u^{\mathsf T}u}'
+    text: 方向ベクトルを何倍するかを表す．uが単位ベクトルなら内積そのものである．
+
+  directionVec:
+    name: 射影先の方向
+    symbol: 'u'
+    formula: '\lVert @self\rVert_2>0'
+    text: このベクトルを定数倍しても，0倍でなければ射影先の直線は同じである．
+
+example:
+  torch: |
+    import torch
+
+    def project(x, u):  # @directionVec
+        num = torch.dot(u, x)  # @dotProduct
+        size = torch.linalg.vector_norm(u)  # @lTwo
+        coef = num / size.square()  # @projScale
+        return coef * u  # @projection
+  scratch: |
+    import torch
+
+    def project(x, u):  # @directionVec
+        numerator = (u * x).sum()  # @dotProduct
+        denominator = u.square().sum()  # @lTwo
+        scale = numerator / denominator  # @projScale
+        return scale * u  # @projection
+  sample: |
+    x = torch.tensor([3., 1.])
+    u = torch.tensor([1., 1.])
+    print(project(x, u))

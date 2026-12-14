@@ -14,21 +14,21 @@ formulas:
     name: 多クラス分類の損失
     symbol: '\mathcal L_{\mathrm{CE}}'
     formula: '@self = @average\left(@nll\right)'
-    text: 各サンプルの正解クラスに割り当てた確率が高いほど小さくなる損失です．例では正解をクラス番号で渡します．
+    text: 各サンプルの正解クラスに割り当てた確率が高いほど小さくなる損失である．例では正解をクラス番号で渡す．
     keywords: クロスエントロピー cross_entropy CE
 
   nll:
     name: 負の対数尤度
     symbol: '-\log @prob'
     formula: '@self=\log\sum_j\exp(@classLogit)-@classLogit{z_{i,y_i}}'
-    text: 正解クラスの確率を負の自然対数に変えます．実装では，確率が0に丸められるのを避けるため，ロジットから直接対数確率を求めます．
+    text: 正解クラスの確率を負の自然対数に変える．実装では，確率が0に丸められるのを避けるため，ロジットから直接対数確率を求める．
     keywords: NLL negative log likelihood
 
   prob:
     name: 予測確率
     symbol: 'p_{i,@target}'
     formula: '@self=@softmax(@classLogit{z_{i,:}})_{@target}'
-    text: Softmaxで変換した確率のうち，正解クラスの成分です．PyTorchのcross_entropyには変換前のロジットを渡します．
+    text: Softmaxで変換した確率のうち，正解クラスの成分である．PyTorchのcross_entropyには変換前のロジットを渡す．
     keywords: softmax probability
     related: [softmax]
 
@@ -36,20 +36,20 @@ formulas:
     name: 正解ラベル
     symbol: 'y_i'
     formula: 'y_i\in\{1,\ldots,K\}'
-    text: 正解クラスの番号です．数式は1からK，実装では0からK−1までの整数を使います．
+    text: 正解クラスの番号である．数式は1からK，実装では0からK−1までの整数を使う．
     keywords: label target
 
   average:
     name: 算術平均
     symbol: '\frac{1}{N}\sum_{i=1}^N'
     formula: '@self x_i=\frac{x_1+\cdots+x_N}{N}'
-    text: N個の値を合計し，個数Nで割ります．交差エントロピーではサンプル数，平均二乗誤差では出力の全要素数がNに当たります．
+    text: N個の値を合計し，個数Nで割る．交差エントロピーではサンプル数，平均二乗誤差では出力の全要素数がNに当たる．
 
   classLogit:
     name: ロジット
     symbol: 'z_{ij}'
     formula: 'z\in\mathbb R^{N\times K}'
-    text: サンプルiのクラスjに対するモデルの出力です．各行にK個のスコアを並べます．
+    text: サンプルiのクラスjに対するモデルの出力である．各行にK個のスコアを並べる．
     keywords: logits
 
 example:

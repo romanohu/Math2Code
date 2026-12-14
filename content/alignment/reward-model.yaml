@@ -1,0 +1,63 @@
+page:
+  name: 報酬モデル
+  english: Reward Modeling
+  order: 10
+  root: rewardModel
+  legend: [preference, gap, preferred, rejected]
+  paper:
+    title: Training language models to follow instructions with human feedback
+    url: https://arxiv.org/abs/2203.02155
+
+formulas:
+  rewardModel:
+    name: 選好ペアの損失
+    symbol: '\mathcal L_{\mathrm{RM}}'
+    formula: '@self=-\log @preference{@sigmoid(@gap)}'
+    text: 同じ質問への回答を2つ比べ，人が選んだ方に高いスコアを付けるよう学習する．両方のスコアに同じ値を足しても，損失は変わらない．
+    keywords: Bradley Terry preference ranking reward model InstructGPT RLHF
+
+  preference:
+    name: 選ばれる確率
+    symbol: 'P(y_w\succ y_l\mid x)'
+    formula: '@self=@sigmoid(@gap)'
+    text: スコア差が0のときは0.5である．差が大きくなるほど1に近づく．
+    keywords: Bradley–Terry
+
+  gap:
+    name: 報酬の差
+    short: '\Delta r'
+    symbol: '@preferred-@rejected'
+    formula: '\Delta r=@self'
+    text: より好まれた回答から，もう一方の回答のスコアを引く．
+
+  preferred:
+    name: 選ばれた回答のスコア
+    symbol: 'r_\phi(x,y_w)'
+    text: プロンプトxと人が選んだ回答の組に対する報酬モデルの出力である．
+    keywords: chosen winner
+
+  rejected:
+    name: 比較対象のスコア
+    symbol: 'r_\phi(x,y_l)'
+    text: 同じプロンプトに対して選ばれなかった回答のスコアである．
+    keywords: rejected loser
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def reward_loss(chosen, rejected):  # @preferred @rejected
+        gap = chosen - rejected  # @gap
+        return -F.logsigmoid(gap)  # @rewardModel @preference @sigmoid
+  scratch: |
+    import torch
+
+    def reward_loss(chosen, rejected):  # @preferred @rejected
+        gap = chosen - rejected  # @gap
+        zero = torch.zeros_like(gap)
+        return torch.logaddexp(zero, -gap)  # @rewardModel @preference @sigmoid
+  sample: |
+    win = torch.tensor([2., 1., 0.])
+    lose = torch.ones(3)
+    print(reward_loss(win, lose))

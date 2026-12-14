@@ -1,0 +1,63 @@
+page:
+  name: WGAN-GP
+  english: Wasserstein GAN with Gradient Penalty
+  order: 55
+  root: wganGp
+  legend: [gradPenalty, interpolated, criticGrad, lTwo]
+  paper:
+    title: Improved Training of Wasserstein GANs
+    url: https://arxiv.org/abs/1704.00028
+
+formulas:
+  wganGp:
+    name: クリティックへの勾配ペナルティ
+    symbol: 'L_{\rm GP}'
+    formula: '@self=@gradPenalty\,\mathbb E_{@interpolated}\!\left[\big(@lTwo{\lVert @criticGrad\rVert_2}-1\big)^2\right]'
+    text: 本物と生成例の間で，入力に関する勾配の長さを1に近づける．この値をWGANのクリティック損失に加える．例では手で微分できる二次関数をクリティックに使う．
+    keywords: gradient penalty Lipschitz 勾配ペナルティ
+    related: [wgan]
+
+  gradPenalty:
+    name: 正則化の強さ
+    symbol: '\lambda'
+    text: 勾配の長さが1から外れたときの損失を何倍するか指定する．例では10である．
+
+  interpolated:
+    name: 実例と生成例の補間点
+    symbol: '\hat x'
+    formula: '@self=u x+(1-u)G(z),\quad u\sim U(0,1)'
+    text: 1組のサンプルに対し1つの係数を選び，全特徴で共有する．例では係数を固定して2通りの計算を比較する．
+
+  criticGrad:
+    name: 入力に対する勾配
+    short: '\nabla C'
+    symbol: '\nabla_{\hat x}C(\hat x)'
+    formula: 'C(x)=\tfrac12\lVert x\rVert_2^2\ \Rightarrow\ @self=\hat x'
+    text: 例のクリティックなら入力がそのまま勾配である．学習するネットではペナルティをさらに重みで微分するため，create_graphを有効にする．
+    related: [gradVector]
+
+example:
+  torch: |
+    import torch
+
+    def penalty(x, fake, u, weight=10.):  # @gradPenalty
+        mid = torch.lerp(fake.detach(), x, u)  # @interpolated
+        mid.requires_grad_()
+        scores = 0.5 * mid.square().sum(1)
+        g = torch.autograd.grad(
+            scores.sum(), mid, create_graph=True)[0]  # @criticGrad
+        norm = torch.linalg.vector_norm(g, dim=1)  # @lTwo
+        return weight * (norm - 1).square().mean()  # @wganGp
+  scratch: |
+    import torch
+
+    def penalty(x, fake, u, weight=10.):  # @gradPenalty
+        mid = u*x + (1 - u)*fake.detach()  # @interpolated
+        g = mid  # @criticGrad
+        norm = g.square().sum(1).sqrt()  # @lTwo
+        return weight * ((norm - 1)**2).sum() / len(g)  # @wganGp
+  sample: |
+    x = torch.tensor([[2., 0.], [0., 2.]])
+    fake = torch.zeros_like(x)
+    u = torch.tensor([[0.5], [0.25]])
+    print(penalty(x, fake, u))

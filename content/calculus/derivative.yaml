@@ -1,0 +1,50 @@
+page:
+  name: 微分係数
+  english: Derivative
+  order: 10
+  root: derivative
+  legend: [increment, diffQuot]
+
+formulas:
+  derivative:
+    name: ある点での傾き
+    symbol: 'f''(x)'
+    formula: '@self=\lim_{@increment\to0}@diffQuot'
+    text: xをわずかに変えたとき，関数の値がどの速さで変化するかを表す．例では3次関数をxが2の点で調べる．有限の間隔での傾きと，間隔を0に近づけたときの微分係数12を順に返す．
+    keywords: derivative 微分 autograd 接線
+
+  increment:
+    name: 入力の変化量
+    symbol: 'h'
+    text: 近くの2点の間隔である．0を直接代入すると割り算ができないので，極限を考える．
+
+  diffQuot:
+    name: 差商
+    symbol: '\frac{f(x+h)-f(x)}{h}'
+    formula: '@cubic{f(x)=x^3}\ \Rightarrow\ \allowbreak @self=3x^2+3xh+h^2'
+    text: 2点を結んだ直線の傾きである．例ではhを0に近づけると，hを含む項が消えて3x²になる．
+    keywords: difference quotient
+
+  cubic:
+    name: 3次関数
+    symbol: 'f(x)=x^3'
+    formula: 'f''(x)=3x^2'
+    text: 微分を試すための関数である．xが2のとき関数値は8で，傾きは12である．
+
+example:
+  torch: |
+    import torch
+
+    def derivative(x, h=0.1):  # @increment
+        x = x.detach().requires_grad_()
+        y = x**3  # @cubic
+        slope = ((x + h)**3 - y) / h  # @diffQuot
+        return slope, torch.autograd.grad(y, x)[0]  # @derivative
+  scratch: |
+    import torch
+
+    def derivative(x, h=0.1):  # @increment
+        slope = 3*x**2 + 3*x*h + h**2  # @diffQuot @cubic
+        return slope, 3*x**2  # @derivative
+  sample: |
+    print(derivative(torch.tensor(2., dtype=torch.float64)))

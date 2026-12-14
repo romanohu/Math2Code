@@ -1,0 +1,46 @@
+page:
+  name: VJP
+  english: Vector–Jacobian Product
+  order: 50
+  root: vjp
+  legend: [jacobian, cotangent, vectorField]
+
+formulas:
+  vjp:
+    name: 出力側から入力側へ伝わる勾配
+    symbol: 'J_f^{\mathsf T}u'
+    formula: '@jacobian^{\mathsf T}@cotangent=\nabla_x\!\left(u^{\mathsf T}@vectorField{f(x)}\right)'
+    text: 複数の出力をuで重み付けしたときの入力勾配である．列ベクトルで表すと，転置したヤコビ行列を左から掛ける形になる．JVPと同じ数値でも，結果は［2，−4］になる．
+    keywords: reverse mode 逆モード 自動微分 pullback
+    related: [jvp, backprop]
+
+  cotangent:
+    name: 出力側の重み
+    symbol: 'u'
+    formula: '@self=(u_1,u_2)^{\mathsf T}'
+    text: 出力と同じ形のベクトルである．ヤコビ行列の行をこの成分で重み付けして足す．
+    keywords: cotangent
+
+example:
+  torch: |
+    import torch
+
+    def f(x):
+        a, b = x
+        return torch.stack([a*b, a + b**2])  # @vectorField
+
+    def vjp(x, u):  # @cotangent
+        _, pullback = torch.func.vjp(f, x)  # @jacobian
+        return pullback(u)[0]  # @vjp
+  scratch: |
+    import torch
+
+    def vjp(x, u):  # @cotangent
+        a, b = x  # @vectorField
+        s, t = u
+        dx1 = b*s + t  # @jacobian
+        dx2 = a*s + 2*b*t  # @jacobian
+        return torch.stack([dx1, dx2])  # @vjp
+  sample: |
+    x = torch.tensor([2., 3.])
+    print(vjp(x, torch.tensor([1., -1.])))

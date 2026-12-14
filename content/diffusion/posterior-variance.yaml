@@ -1,0 +1,44 @@
+page:
+  name: 逆過程の分散
+  english: DDPM Posterior Variance
+  order: 35
+  root: posteriorVar
+  legend: [prevAlphaBar, alphaBar, noiseSchedule]
+  paper: '@noiseSchedule'
+
+formulas:
+  posteriorVar:
+    name: 元データが既知のときの条件付き分散
+    symbol: '\tilde\beta_t'
+    formula: '@self=\frac{1-@prevAlphaBar}{1-@alphaBar}\,@noiseSchedule'
+    text: 元データと時刻tの状態を固定したときの，1時刻前の条件付き分散である．DDPMの逆過程で分散を固定する選択肢の1つである．最初の成分が0になることを例で確かめる．
+    keywords: posterior variance fixed small DDPM
+
+  prevAlphaBar:
+    name: 1時刻前の残存率
+    symbol: '\bar\alpha_{t-1}'
+    formula: '\bar\alpha_0=1,\quad @self=@alphaBar/@alphaStep'
+    text: 時刻0では元の信号がすべて残っている．累積積を1つずらし，先頭に1を入れて全時刻の値を作る．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def variance(beta):  # @noiseSchedule
+        abar = torch.cumprod(1 - beta, 0)  # @alphaBar
+        prev = F.pad(abar[:-1], (1, 0), value=1.)  # @prevAlphaBar
+        return beta * (1 - prev) / (1 - abar)  # @posteriorVar
+  scratch: |
+    import torch
+
+    def variance(beta):  # @noiseSchedule
+        prev = beta.new_ones(())  # @prevAlphaBar
+        out = []
+        for b in beta:
+            abar = prev * (1 - b)  # @alphaBar
+            out.append((1 - prev) * b / (1 - abar))  # @posteriorVar
+            prev = abar  # @prevAlphaBar
+        return torch.stack(out)
+  sample: |
+    print(variance(torch.tensor([0.1, 0.2, 0.3])))

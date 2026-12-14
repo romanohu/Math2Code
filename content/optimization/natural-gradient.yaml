@@ -1,0 +1,45 @@
+page:
+  name: 自然勾配
+  english: Natural Gradient
+  order: 60
+  root: naturalGrad
+  legend: [fisher, objectiveGrad]
+  paper:
+    title: Natural Gradient Works Efficiently in Learning
+    url: https://doi.org/10.1162/089976698300017746
+
+formulas:
+  naturalGrad:
+    name: 分布の変化を考慮した勾配
+    symbol: 'd'
+    formula: '@fisher @self=@objectiveGrad\quad\Longrightarrow\quad\allowbreak @self=F^{-1}g'
+    text: フィッシャー情報行列を使って通常の勾配を補正する．同じ勾配でも分布が大きく変わる方向への移動を抑える．ここではFが正定値の場合に，目的関数を増やす方向を求める．
+    keywords: 情報幾何 自然勾配法 natural policy gradient NPG
+    related: [solve, cg]
+
+  objectiveGrad:
+    name: 目的関数の勾配
+    symbol: 'g'
+    formula: '@self=\nabla_\theta L(\theta)'
+    text: 各パラメータに対して，目的関数が増える向きと変化の速さを表す．例の勾配は［0.125，−0.08］で，補正後の方向は［0.5，−0.5］になる．
+    related: [gradVector]
+
+example:
+  torch: |
+    import torch
+
+    def natural(f, g):  # @fisher @objectiveGrad
+        return torch.linalg.solve(f, g)  # @naturalGrad
+  scratch: |
+    import torch
+
+    def natural(f, g):  # @fisher @objectiveGrad
+        a, b = f[0]
+        c, d = f[1]
+        u, v = g
+        num = torch.stack([d*u - b*v, a*v - c*u])
+        return num / (a*d - b*c)  # @naturalGrad
+  sample: |
+    f = torch.diag(torch.tensor([0.25, 0.16]))
+    g = torch.tensor([0.125, -0.08])
+    print(natural(f, g))

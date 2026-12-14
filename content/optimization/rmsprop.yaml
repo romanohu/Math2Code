@@ -1,0 +1,64 @@
+page:
+  name: RMSProp
+  english: Root Mean Square Propagation
+  order: 16
+  root: rmsprop
+  legend: [rmsAverage, rmsGrad, gradient, adamEps]
+  paper:
+    label: 原典
+    title: "Neural Networks for Machine Learning，Lecture 6e，RMSProp"
+    url: https://www.cs.toronto.edu/~tijmen/csc321/slides/lecture_slides_lec6.pdf#page=29
+
+formulas:
+  rmsprop:
+    name: 二乗勾配の移動平均による更新
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-\frac{@learningRate\,@gradient}{@rmsGrad+@adamEps}'
+    text: 二乗勾配を指数移動平均し，最近の勾配の大きさに合わせて各成分の更新幅を調整する．例では中心化とモメンタムを使わない．
+    keywords: RMSprop 適応的学習率
+    related: [adagrad]
+
+  rmsAverage:
+    name: 二乗勾配の指数移動平均
+    symbol: 'v_t'
+    formula: '@self=@squareDecay v_{t-1}+(1-@squareDecay)@gradient^2'
+    text: 過去の勾配の影響が徐々に小さくなる．AdaGradの累積値と異なり，小さな勾配が続くと値が下がる．
+
+  rmsGrad:
+    name: 勾配の二乗平均平方根
+    symbol: '\sqrt{@rmsAverage}'
+    formula: 'r_t=@self'
+    text: 移動平均の平方根を取ってから安定化項を加える．平均を引かないため，勾配の標準偏差とは一般に異なる．
+    keywords: sqrt
+
+  squareDecay:
+    name: 二乗勾配の減衰率
+    symbol: '\rho'
+    formula: '0\le @self<1'
+    text: 直前の移動平均を残す割合．PyTorchのRMSpropでは引数alphaに対応し，例では0.9を使う．
+
+example:
+  torch: |
+    import torch
+
+    def rmsprop(w, grads, lr=0.01):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.RMSprop([p], lr=lr, alpha=0.9, eps=1e-8)  # @squareDecay @adamEps
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @rmsprop @rmsAverage @rmsGrad
+        return p.detach()
+  scratch: |
+    import torch
+
+    def rmsprop(w, grads, lr=0.01):  # @parameter @learningRate
+        v = torch.zeros_like(w)
+        for g in grads:  # @gradient
+            v = 0.9 * v + 0.1 * g.square()  # @rmsAverage @squareDecay
+            scale = v.sqrt()  # @rmsGrad
+            w = w - lr * g / (scale + 1e-8)  # @rmsprop @adamEps
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(rmsprop(w, grads))

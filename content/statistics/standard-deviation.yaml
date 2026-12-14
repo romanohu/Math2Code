@@ -1,0 +1,37 @@
+page:
+  name: 標準偏差
+  english: Standard Deviation
+  order: 20
+  root: stdDev
+  legend: [sampleVar, correction]
+
+formulas:
+  stdDev:
+    name: 分散を元の単位に戻す量
+    symbol: 's_c'
+    formula: '@self=@sqrt{\sqrt{@sampleVar}},\quad @correction\in\{0,1\}'
+    text: 分散の非負の平方根を取る．入力を2倍にすると分散は4倍だが，標準偏差は2倍である．例では分母をnにして計算する．
+    keywords: std 標準偏差
+
+  sqrt:
+    name: 平方根
+    symbol: '\sqrt{x}'
+    formula: 'y=@self\iff y\ge 0,\quad y^2=x'
+    text: 二乗するとxになる非負の数を返す．例えば分散が9なら，平方根を取った標準偏差は3である．テンソルでは各要素に適用する．
+    keywords: ルート square root torch.sqrt
+
+example:
+  torch: |
+    import torch
+
+    def std(x, c=0):  # @correction
+        return torch.std(x, correction=c)  # @stdDev @sampleVar @sqrt
+  scratch: |
+    import torch
+
+    def std(x, c=0):  # @correction
+        ss = (x - x.mean()).square().sum()
+        var = ss / (x.numel() - c)  # @sampleVar
+        return var.sqrt()  # @stdDev @sqrt
+  sample: |
+    print(std(torch.tensor([1., 2., 3.])))

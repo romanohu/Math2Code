@@ -1,0 +1,48 @@
+page:
+  name: Pre-LN
+  english: Pre-Layer Normalization
+  order: 50
+  root: preNorm
+  legend: [layerNorm, residualBlock, layerInput]
+  paper:
+    label: 基礎論文
+    title: On Layer Normalization in the Transformer Architecture
+    url: https://arxiv.org/abs/2002.04745
+
+formulas:
+  preNorm:
+    name: 正規化を先に行う残差ブロック
+    symbol: 'Y'
+    formula: '@self=@layerInput+@residualBlock\!\left(@layerNorm{\operatorname{LN}}(X)\right)'
+    text: 入力を正規化してから分岐に通し，元の入力に加える．例では分岐を1つの線形変換に絞り，LayerNormの倍率を1，バイアスを0に固定する．
+    keywords: PreNorm pre layernorm
+    related: [residual]
+
+  residualBlock:
+    name: 変換部分
+    symbol: 'F'
+    formula: '@self(X)=@matrixProduct{XW^\mathsf T}'
+    text: Transformerでは注意機構やFFNが入る位置である．残差を足すために，出力と入力の形を同じにする．
+    related: [multiHead, ffn]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def pre_norm(x, w):  # @layerInput
+        z = F.layer_norm(x, (x.size(-1),))  # @layerNorm
+        branch = F.linear(z, w)  # @residualBlock @matrixProduct
+        return x + branch  # @preNorm
+  scratch: |
+    import torch
+
+    def pre_norm(x, w):  # @layerInput
+        c = x - x.mean(-1, keepdim=True)
+        var = c.square().mean(-1, keepdim=True)
+        z = c / (var + 1e-5).sqrt()  # @layerNorm
+        branch = z @ w.T  # @residualBlock @matrixProduct
+        return x + branch  # @preNorm
+  sample: |
+    x = torch.tensor([[1., 2., 4.]])
+    print(pre_norm(x, torch.eye(3)))

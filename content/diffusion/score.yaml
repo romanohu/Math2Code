@@ -1,0 +1,44 @@
+page:
+  name: スコア関数
+  english: Score of the Noised Distribution
+  order: 65
+  root: diffusionScore
+  legend: [scoreGrad, noisePred, noiseCoeff]
+  paper:
+    label: 基礎論文
+    title: Generative Modeling by Estimating Gradients of the Data Distribution
+    url: https://arxiv.org/abs/1907.05600
+
+formulas:
+  diffusionScore:
+    name: ノイズ予測からスコアへの変換
+    symbol: 's_\theta(x_t,t)'
+    formula: '@self=-\frac{@noisePred}{@noiseCoeff}\allowbreak \approx @scoreGrad'
+    text: ガウスノイズを加えたデータに対して，予測ノイズの符号を反転し，ノイズの標準偏差で割る．ノイズ予測が条件付き平均に一致すると，この値は周辺分布のスコアになる．
+    keywords: score matching スコアマッチング denoising
+    related: [noisePredLoss]
+
+  scoreGrad:
+    name: 対数密度の入力勾配
+    short: '\nabla\log p_t'
+    symbol: '\nabla_{x_t}\log p_t(x_t)'
+    formula: '@self=\frac{\nabla_{x_t}p_t(x_t)}{p_t(x_t)}'
+    text: モデルの重みを固定して，データをどちらに動かすと対数密度が増えるかを測る．コードではノイズ予測からこの勾配を推定する．
+    related: [gradVector]
+
+example:
+  torch: |
+    import torch
+
+    def score(pred, abar):  # @noisePred @alphaBar
+        inv_std = torch.rsqrt(1 - abar)  # @noiseCoeff
+        return torch.neg(pred) * inv_std  # @diffusionScore @scoreGrad
+  scratch: |
+    import torch
+
+    def score(pred, abar):  # @noisePred @alphaBar
+        std = (1 - abar).sqrt()  # @noiseCoeff
+        return -pred / std  # @diffusionScore @scoreGrad
+  sample: |
+    pred = torch.tensor([0.5, 0.2])
+    print(score(pred, torch.tensor(0.64)))

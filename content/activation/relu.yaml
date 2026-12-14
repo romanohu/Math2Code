@@ -1,0 +1,45 @@
+page:
+  name: ReLU
+  english: Rectified Linear Unit
+  order: 10
+  root: relu
+  legend: [positivePart, actX]
+  paper:
+    label: 基礎論文
+    title: Rectified Linear Units Improve Restricted Boltzmann Machines
+    url: https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf
+
+formulas:
+  relu:
+    name: 正規化線形関数
+    symbol: '\operatorname{ReLU}'
+    formula: '@self(@actX)=@positivePart'
+    text: 正の入力をそのまま通し，負の入力を0にする．負の領域では勾配も0になるので，出力が常に0のユニットは学習が進みにくくなる．
+    keywords: 活性化関数 ランプ関数
+
+  actX:
+    name: 活性化前の入力
+    symbol: 'x'
+    text: 線形変換などが出力した実数である．要素ごとの活性化関数では，テンソルの各成分を独立に変換し，形状を保つ．
+
+  positivePart:
+    name: 正の部分
+    symbol: '\max(0,@actX)'
+    formula: 'x_+=\begin{cases}x&x>0\\0&x\leq 0\end{cases}'
+    text: 0を境に場合分けする．原点では左右の傾きが異なり，PyTorchのReLUは逆伝播で0を使う．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def relu(x):  # @actX
+        return F.relu(x)  # @relu @positivePart
+  scratch: |
+    import torch
+
+    def relu(x):  # @actX
+        return torch.where(x > 0, x, 0.)  # @relu @positivePart
+  sample: |
+    x = torch.tensor([-2., 0., 1.5])
+    print(relu(x))

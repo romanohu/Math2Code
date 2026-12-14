@@ -1,0 +1,45 @@
+page:
+  name: 外積（テンソル積）
+  english: Outer Product
+  order: 12
+  root: outerProduct
+  legend: [outerLeft, outerRight]
+
+formulas:
+  outerProduct:
+    name: 2つのベクトルから作る行列
+    symbol: '\mathbf x\mathbf y^{\mathsf T}'
+    formula: '(@self)_{ij}=@outerLeft\,@outerRight'
+    text: 左ベクトルの各成分に右ベクトル全体を掛け，すべての組み合わせを行列にする．長さ2と長さ3なら出力は2行3列である．3次元のベクトル積とは異なる演算である．
+    keywords: 直積 ダイアド積 torch.outer tensor product
+    related: [dotProduct, matrixProduct]
+
+  outerLeft:
+    name: 行方向に並べる成分
+    symbol: 'x_i'
+    formula: '\mathbf x\in\mathbb R^m'
+    text: 列ベクトルとみなし，コードでは長さmのテンソルの末尾に大きさ1の軸を足す．
+
+  outerRight:
+    name: 列方向に並べる成分
+    symbol: 'y_j'
+    formula: '\mathbf y\in\mathbb R^n'
+    text: 行ベクトルとみなし，先頭に軸を足す．2つの長さは異なっていても構わない．
+
+example:
+  torch: |
+    import torch
+
+    def outer(x, y):  # @outerLeft @outerRight
+        return torch.outer(x, y)  # @outerProduct
+  scratch: |
+    import torch
+
+    def outer(x, y):
+        column = x[:, None]  # @outerLeft
+        row = y[None, :]  # @outerRight
+        return column * row  # @outerProduct
+  sample: |
+    x = torch.tensor([1., 2.])
+    y = torch.tensor([3., -1., 4.])
+    print(outer(x, y))

@@ -1,0 +1,65 @@
+page:
+  name: 位置符号化
+  english: Sinusoidal Positional Encoding
+  order: 40
+  root: positional
+  legend: [phase, position, angularFreq]
+  paper: '@attention'
+
+formulas:
+  positional:
+    name: 正弦波による位置符号化
+    symbol: '\mathrm{PE}'
+    formula: '@self(@position,2i)=\sin(@phase),\allowbreak\quad @self(p,2i+1)=\cos(@phase)'
+    text: 各位置を周期の異なる波で表し，トークンの埋め込みに足す．例では偶数の次元数を使い，正弦と余弦を交互に並べる．
+    keywords: PE positional encoding サイン コサイン 位置エンコーディング
+    related: [embedding]
+
+  position:
+    name: 位置番号
+    symbol: 'p'
+    formula: '@self\in\{0,\ldots,L-1\}'
+    text: 系列の先頭を0とした整数である．同じトークンが異なる位置に現れたときも，位置番号は異なる．
+
+  phase:
+    name: 位相
+    symbol: '@position\,@angularFreq'
+    formula: '\phi_{pi}=@self'
+    text: 位置番号と角周波数の積である．同じ成分対で位置が1つ進むと，位相が角周波数だけ進む．
+
+  angularFreq:
+    name: 角周波数
+    symbol: '\omega_i'
+    formula: '@self=10000^{-2i/@modelWidth}'
+    text: 成分対の番号iが大きいほど，1トークン進んだときの角度の変化が小さくなる．例では底を10000に固定する．
+    keywords: inverse frequency
+
+  modelWidth:
+    name: 表現の次元数
+    symbol: 'd'
+    text: 位置を表現するベクトルの幅である．2成分ずつ組にして使うため，ここでは正の偶数を想定する．
+
+example:
+  torch: |
+    import torch
+
+    def positions(length, d):  # @modelWidth
+        p = torch.arange(length)[:, None]  # @position
+        freq = 10000. ** (-torch.arange(0, d, 2) / d)  # @angularFreq
+        angle = p * freq  # @phase
+        pair = torch.stack((angle.sin(), angle.cos()), -1)  # @positional
+        return pair.flatten(1)
+  scratch: |
+    import torch
+
+    def positions(length, d):  # @modelWidth
+        out = torch.empty(length, d)
+        for i in range(d // 2):
+            freq = 10000. ** (-2 * i / d)  # @angularFreq
+            p = torch.arange(length)  # @position
+            angle = p * freq  # @phase
+            out[:, 2*i] = angle.sin()  # @positional
+            out[:, 2*i+1] = angle.cos()  # @positional
+        return out
+  sample: |
+    print(positions(3, 4))

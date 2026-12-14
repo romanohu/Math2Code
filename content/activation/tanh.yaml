@@ -1,0 +1,45 @@
+page:
+  name: Tanh
+  english: Hyperbolic Tangent
+  order: 7
+  root: tanh
+  legend: [tanhNumerator, tanhDenominator, actX]
+
+formulas:
+  tanh:
+    name: 双曲線正接
+    symbol: '\tanh'
+    formula: '@self(@actX)=\frac{@tanhNumerator}{@tanhDenominator}'
+    text: 入力を−1と1の間に収める奇関数である．入力0での傾きは1である．絶対値の大きい入力では飽和し，勾配が小さくなる．
+    keywords: ハイパボリックタンジェント 双曲線関数
+    related: [sigmoid]
+
+  tanhNumerator:
+    name: 指数の差
+    symbol: 'e^{@actX}-e^{-@actX}'
+    formula: '@self=2\sinh x'
+    text: 符号を反転すると差も反転する．0付近では指数どうしの差が小さくなるので，実装ではexpm1を使う．
+
+  tanhDenominator:
+    name: 指数の和
+    symbol: 'e^{@actX}+e^{-@actX}'
+    formula: '@self=2\cosh x'
+    text: 常に正の値である．分子と分母を大きい方の指数で割れば，指数のオーバーフローを防げる．
+
+example:
+  torch: |
+    import torch
+
+    def tanh(x):  # @actX
+        return torch.tanh(x)  # @tanh @tanhNumerator @tanhDenominator
+  scratch: |
+    import torch
+
+    def tanh(x):  # @actX
+        u = torch.where(x >= 0, -2 * x, 2 * x)
+        diff = -torch.expm1(u)  # @tanhNumerator
+        total = 1 + u.exp()  # @tanhDenominator
+        return torch.where(x >= 0, diff, -diff) / total  # @tanh
+  sample: |
+    x = torch.tensor([-3., 0., 0.25, 3.])
+    print(tanh(x))

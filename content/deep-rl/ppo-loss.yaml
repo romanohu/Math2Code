@@ -1,0 +1,62 @@
+page:
+  name: PPOの総損失
+  english: PPO Total Loss
+  order: 60
+  root: ppoTotal
+  legend: [ppo, criticLoss, entropyBonus, policyEntropy]
+  paper: '@ppo'
+
+formulas:
+  ppoTotal:
+    name: 方策と価値の同時学習
+    symbol: '\mathcal L_{\mathrm{PPO}}'
+    formula: '@self=-@ppo+@criticLoss\allowbreak -@entropyBonus'
+    text: 方策の利得を大きくし，価値の誤差を小さくしながら，行動の多様性も保つ損失である．実装のpolicy_lossには，PPOのページが返す符号反転済みの値を渡す．
+    keywords: PPO loss value loss actor critic
+
+  criticLoss:
+    name: 価値損失の寄与
+    symbol: 'c_v @mse{L^{\rm VF}}'
+    formula: '@self=c_v\hat{\mathbb E}_t[(@value-@returnTarget)^2]'
+    text: 価値の予測と固定した目標との差を二乗して平均する．係数を上げるほど価値の精度を重視する．
+
+  returnTarget:
+    name: 価値の学習目標
+    symbol: '\hat V_t'
+    formula: '@self=@adv+V_{\rm old}(s_t)'
+    text: GAEを使う場合は，収集時の状態価値に推定アドバンテージを加える．現在の予測を更新しても，目標の側は固定する．
+    keywords: value target lambda return
+
+  entropyBonus:
+    name: 探索のボーナス
+    short: 'c_e\bar{\mathcal H}'
+    symbol: 'c_e\hat{\mathbb E}_t[@policyEntropy]'
+    formula: '@self=\frac{c_e}{N}\sum_{t=1}^N @policyEntropy'
+    text: エントロピーの平均に掛ける係数で探索の強さを決める．損失から引くため，この項は行動の多様性を高める．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def total(policy_loss, v, old_v, adv, entropy,  # @ppo @value @policyEntropy
+              cv=0.5, ce=0.01):
+        target = (old_v + adv).detach()  # @returnTarget @adv
+        critic = cv * F.mse_loss(v, target)  # @criticLoss @mse
+        bonus = ce * entropy.mean()  # @entropyBonus
+        return policy_loss + critic - bonus  # @ppoTotal
+  scratch: |
+    import torch
+
+    def total(policy_loss, v, old_v, adv, entropy,  # @ppo @value @policyEntropy
+              cv=0.5, ce=0.01):
+        target = old_v.detach() + adv.detach()  # @returnTarget @adv
+        critic = cv * (v - target).square().mean()  # @criticLoss @mse
+        bonus = ce * entropy.sum() / entropy.numel()  # @entropyBonus
+        return policy_loss + critic - bonus  # @ppoTotal
+  sample: |
+    v = torch.tensor([1., 2.])
+    old_v = torch.tensor([1.1, 1.8])
+    adv = torch.tensor([0.4, -0.1])
+    h = torch.tensor([0.6, 0.3])
+    print(total(-0.12, v, old_v, adv, h))

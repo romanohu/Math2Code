@@ -1,0 +1,58 @@
+page:
+  name: Top-k
+  english: Top-k Sampling
+  order: 22
+  root: topK
+  legend: [topSet, keepCount, truncated]
+  paper:
+    label: 基礎論文
+    title: Hierarchical Neural Story Generation
+    url: https://arxiv.org/abs/1805.04833
+
+formulas:
+  topK:
+    name: 上位k個に絞った分布
+    symbol: 'p_i^{(k)}'
+    formula: '@topSet=\operatorname{Top}_{@keepCount}(p),\allowbreak\quad @self=@truncated(@topSet)'
+    text: 確率が高い順にk個の候補だけを残す．例は抽選前の確率分布を返す．同点があると，境界でどのIDを残すかは並べ方に依存する．
+    keywords: topk top k 上位k サンプリング
+    related: [tempered]
+
+  topSet:
+    name: 残す候補の集合
+    symbol: 'S_k'
+    formula: '@self=\{i_1,\ldots,i_{@keepCount}\}'
+    text: 確率を降順に並べたときの先頭k個のIDである．元の語彙の位置に値を書き戻し，除外したIDの確率を0にする．
+
+  keepCount:
+    name: 候補数
+    symbol: 'k'
+    formula: '1\leq @self\leq @vocabSize'
+    text: 1にすると最も確率の高い候補だけが残る．語彙数と同じにすると候補を削らない．
+
+  truncated:
+    name: 再正規化
+    symbol: '\widetilde p_i'
+    formula: '@self(S)=\frac{@probability\,\mathbf1[i\in S]}{\sum_{j\in S}p_j}'
+    text: 残った確率の合計で割り，候補の確率の比を保ったまま総和を1に戻す．候補に少なくとも1つ正の確率が必要である．
+    keywords: renormalize
+
+example:
+  torch: |
+    import torch
+
+    def top_k(p, k):  # @probability @keepCount
+        weights, ids = torch.topk(p, k)  # @topSet
+        weights = weights / weights.sum()  # @truncated
+        return torch.zeros_like(p).scatter(0, ids, weights)  # @topK
+  scratch: |
+    import torch
+
+    def top_k(p, k):  # @probability @keepCount
+        ids = p.argsort(descending=True)[:k]  # @topSet
+        out = torch.zeros_like(p)
+        out[ids] = p[ids]  # @topK
+        return out / out.sum()  # @truncated
+  sample: |
+    p = torch.tensor([0.1, 0.25, 0.5, 0.15])
+    print(top_k(p, 2))

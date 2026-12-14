@@ -1,0 +1,7 @@
+page:
+  name: 適格度トレース
+  english: Accumulating Eligibility Trace
+  order: 45
+  root: eligibility
+  legend: [traceCarry, visitIndicator, gamma, lambda]
+  paper: '@sarsaLambda'

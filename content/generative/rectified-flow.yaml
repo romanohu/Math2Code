@@ -1,0 +1,51 @@
+page:
+  name: 直線補間
+  english: Rectified Flow Interpolation
+  order: 70
+  root: flowPath
+  legend: [flowStart, flowEnd, flowTime]
+  paper:
+    title: "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow"
+    url: https://arxiv.org/abs/2209.03003
+
+formulas:
+  flowPath:
+    name: ノイズからデータへの直線経路
+    symbol: 'x_t'
+    formula: '@self=(1-@flowTime)@flowStart+@flowTime @flowEnd'
+    text: 始点のノイズと終点のデータを直線で結ぶ．このページでは時刻0がノイズ，1がデータで，DDPMの順方向とは時間の向きが逆である．
+    keywords: rectified flow linear interpolation straight path
+    related: [ddpm]
+
+  flowStart:
+    name: 出発点のノイズ
+    symbol: 'x_0'
+    text: 標準正規分布などから取り出す入力である．例では2次元の出発点を固定する．
+
+  flowEnd:
+    name: 到達先のデータ
+    symbol: 'x_1'
+    text: 学習データから取り出したサンプルである．出発点と同じ次元を持つ．
+
+  flowTime:
+    name: 経路上の時刻
+    symbol: 't'
+    formula: '0\le @self\le1'
+    text: 0なら始点，1なら終点，0.5なら両者の中点である．ここでは連続値を使う．
+
+example:
+  torch: |
+    import torch
+
+    def path(noise, data, t):  # @flowStart @flowEnd @flowTime
+        return torch.lerp(noise, data, t)  # @flowPath
+  scratch: |
+    import torch
+
+    def path(noise, data, t):  # @flowStart @flowEnd @flowTime
+        return (1 - t)*noise + t*data  # @flowPath
+  sample: |
+    noise = torch.tensor([-1., 1.])
+    data = torch.tensor([3., 0.])
+    t = torch.tensor([[0.], [0.5], [1.]])
+    print(path(noise, data, t))

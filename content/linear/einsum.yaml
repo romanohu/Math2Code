@@ -1,0 +1,44 @@
+page:
+  name: アインシュタインの縮約
+  english: Einstein Summation
+  order: 95
+  root: einsum
+  legend: [contract, keepAxes]
+
+formulas:
+  einsum:
+    name: 添字で表す縮約
+    symbol: 'S_{bij}'
+    formula: '@self=\sum_{@contract{k}}@keepAxes{Q_{bik}K_{bjk}}'
+    text: 出力に残す添字を指定し，消える添字の方向に積を足す．例ではクエリとキーの全組み合わせの内積を，バッチごとに求める．
+    keywords: einsum 総和規約 テンソル縮約
+    related: [batchedProduct, attention]
+
+  contract:
+    name: 和を取る軸
+    symbol: 'k'
+    formula: 'k=1,\ldots,d'
+    text: 入力の両方にあり，出力には現れない特徴次元である．例の式ではkだけが縮約される．
+
+  keepAxes:
+    name: 出力に残す軸
+    symbol: 'b,i,j'
+    formula: '(B,L,d)\,,\ (B,S,d)\to(B,L,S)'
+    text: 順にバッチ番号，クエリの位置，キーの位置である．入力系列の長さLとSは同じでなくても構わない．
+
+example:
+  torch: |
+    import torch
+
+    def scores(q, k):
+        return torch.einsum("bik,bjk->bij", q, k)  # @einsum @contract @keepAxes
+  scratch: |
+    import torch
+
+    def scores(q, k):
+        pairs = q[:, :, None, :] * k[:, None, :, :]  # @keepAxes
+        return pairs.sum(dim=-1)  # @einsum @contract
+  sample: |
+    q = torch.tensor([[[1., 0.], [0., 1.]]])
+    k = torch.tensor([[[1., 2.], [3., 4.], [5., 6.]]])
+    print(scores(q, k))

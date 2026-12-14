@@ -1,0 +1,48 @@
+page:
+  name: 連立一次方程式
+  english: Linear System
+  order: 75
+  root: solve
+  legend: [coeffMatrix, rhs, determinant]
+
+formulas:
+  solve:
+    name: 2元連立方程式の解
+    symbol: 'x'
+    formula: '@coeffMatrix @self=@rhs\quad\Rightarrow\quad\allowbreak @self _i=\frac{\det A_i}{@determinant}'
+    text: 係数行列が正則なときの解を求める．スクラッチ版ではクラメルの公式を使い，Aの第i列を右辺に取り替えた行列をAᵢとする．
+    keywords: solve クラメル Cramer Ax=b
+    related: [inverse]
+
+  coeffMatrix:
+    name: 係数行列
+    symbol: 'A'
+    formula: 'A=@twoMatrix,\quad @determinant\ne0'
+    text: 各行が1本の方程式を表す．例では行列式が5なので解は一意である．
+
+  rhs:
+    name: 右辺のベクトル
+    symbol: 'b'
+    formula: '@self=(b_1,b_2)^{\mathsf T}'
+    text: 実装例では左から係数行列を掛けた結果がこのベクトルになるように，未知数を求める．
+    keywords: right hand side
+
+example:
+  torch: |
+    import torch
+
+    def solve2(a, rhs):  # @coeffMatrix @rhs
+        return torch.linalg.solve(a, rhs)  # @solve @determinant
+  scratch: |
+    import torch
+
+    def solve2(matrix, rhs):
+        (a, b), (c, d) = matrix  # @coeffMatrix
+        u, v = rhs  # @rhs
+        det = a * d - b * c  # @determinant
+        numer = torch.stack([u*d - b*v, a*v - u*c])
+        return numer / det  # @solve
+  sample: |
+    a = torch.tensor([[3., 1.], [1., 2.]])
+    b = torch.tensor([5., 5.])
+    print(solve2(a, b))

@@ -1,0 +1,42 @@
+page:
+  name: 指数分布
+  english: Exponential Distribution
+  order: 25
+  root: exponential
+  legend: [arrivalRate, waitTime]
+
+formulas:
+  exponential:
+    name: 次の事象までの待ち時間
+    symbol: 'f(t)'
+    formula: '@self=@arrivalRate e^{-@arrivalRate @waitTime},\quad t\ge0'
+    text: 一定の率で独立に事象が起こるとき，次に起こるまでの時間を表す．単位時間に平均2回なら，平均待ち時間は0.5である．
+    keywords: 待ち時間 無記憶性 Exponential
+    related: [poisson]
+
+  arrivalRate:
+    name: 単位時間あたりの率
+    symbol: '\lambda'
+    formula: '\mathbb E[T]=1/@self'
+    text: 正の値で，大きいほど待ち時間の平均は短くなる．PyTorchのrateには平均の逆数を渡す．
+
+  waitTime:
+    name: 待ち時間
+    symbol: 't'
+    text: 時間の原点から測った非負の値である．例は指定した時間での確率密度を返す．
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Exponential
+
+    def density(rate, t):  # @arrivalRate @waitTime
+        return Exponential(rate).log_prob(t).exp()  # @exponential
+  scratch: |
+    import torch
+
+    def density(rate, t):  # @arrivalRate @waitTime
+        return rate * (-rate * t).exp()  # @exponential
+  sample: |
+    t = torch.tensor([0., 0.5, 1.])
+    print(density(torch.tensor(2.), t))

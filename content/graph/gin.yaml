@@ -1,0 +1,55 @@
+page:
+  name: GIN
+  english: Graph Isomorphism Network
+  order: 55
+  root: gin
+  legend: [selfFactor, neighborSum, mlp]
+  paper:
+    title: How Powerful are Graph Neural Networks?
+    url: https://arxiv.org/abs/1810.00826
+
+formulas:
+  gin:
+    name: 近傍和を使う頂点の更新
+    symbol: 'h''_i'
+    formula: '@self=@mlp{\operatorname{MLP}}\!\Big(@selfFactor @nodeFeatures{h_i}\allowbreak +@neighborSum\Big)'
+    text: 自分の特徴に係数を掛け，隣の頂点の特徴を足してMLPに渡す．同じ特徴の隣接頂点が1個の場合と2個の場合，平均は同じでも和は変わり得る．
+    keywords: GNN グラフ同型ネットワーク 多重集合
+    related: [graphSage]
+
+  selfFactor:
+    name: 自分の特徴の係数
+    short: '(1+\epsilon)'
+    symbol: '(1+@ginEps)'
+    formula: 'c=@self'
+    text: εが0のとき，自分の特徴を隣の頂点1個分と同じ重みで和に含める．
+
+  ginEps:
+    name: 自己特徴の重みの調整
+    symbol: '\epsilon'
+    text: 自分の寄与を変えるスカラー．固定する方法と，学習で決める方法がある．例では0.5に固定する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gin(a, h, w1, w2, eps=0.5):  # @adjacency @nodeFeatures @ginEps
+        total = torch.mm(a, h)  # @neighborSum
+        x = torch.add(total, h, alpha=1 + eps)  # @selfFactor
+        hidden = F.relu(F.linear(x, w1.T))
+        return F.linear(hidden, w2.T)  # @gin @mlp
+  scratch: |
+    import torch
+
+    def gin(a, h, w1, w2, eps=0.5):  # @adjacency @nodeFeatures @ginEps
+        own = (1 + eps) * h  # @selfFactor
+        total = a @ h  # @neighborSum
+        hidden = ((own + total) @ w1).clamp_min(0)
+        return hidden @ w2  # @gin @mlp
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    w1 = torch.tensor([[1., -1.], [0., 2.]])
+    w2 = torch.tensor([[0.5], [1.]])
+    print(gin(a, h, w1, w2))

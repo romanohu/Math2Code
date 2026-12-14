@@ -1,0 +1,85 @@
+page:
+  name: LSTM
+  english: Long Short-Term Memory
+  order: 15
+  root: lstm
+  legend: [cellState, forgetGate, inputGate, outputGate]
+  paper:
+    label: 基礎論文
+    title: Long Short-Term Memory
+    url: https://doi.org/10.1162/neco.1997.9.8.1735
+
+formulas:
+  lstm:
+    name: 記憶と出力を分けた状態更新
+    symbol: 'h_t'
+    formula: '@cellState=@forgetGate\odot @oldCell+@inputGate\odot @newCell,\quad\allowbreak @self=@outputGate\odot @tanh(c_t)'
+    text: 記憶を保持するセル状態と，次に渡す隠れ状態を分ける．例はPyTorchのLSTMCellに合わせた忘却ゲート付きの形である．バイアスは省き，入力，忘却，候補，出力の順に重みを並べる．
+    keywords: LSTMCell 長短期記憶
+    related: [gru, rnn]
+
+  cellState:
+    name: 更新したセル状態
+    symbol: 'c_t'
+    text: 過去から残す値と新しく書き込む値を足した記憶である．PyTorchの返り値では隠れ状態の次に来る．
+
+  oldCell:
+    name: 更新前のセル状態
+    symbol: 'c_{t-1}'
+    text: 前の時刻から持ち越した記憶である．隠れ状態とは別に受け取る．
+
+  forgetGate:
+    name: 忘却ゲート
+    symbol: 'f_t'
+    formula: '@self=@sigmoid(W_f @seqInput+U_f @hiddenPrev)'
+    text: 古い記憶をどれだけ残すか決める．1に近いほど記憶を保つ．
+    keywords: forget gate
+
+  inputGate:
+    name: 入力ゲート
+    symbol: 'i_t'
+    formula: '@self=@sigmoid(W_i @seqInput+U_i @hiddenPrev)'
+    text: 新しい候補のうち，どの成分をセル状態に書き込むか決める．
+    keywords: input gate
+
+  newCell:
+    name: セルの候補
+    symbol: 'g_t'
+    formula: '@self=@tanh(W_g @seqInput+U_g @hiddenPrev)'
+    text: 現在の入力と前の隠れ状態から作る新しい情報である．tanhを通すため負の値も取れる．
+
+  outputGate:
+    name: 出力ゲート
+    symbol: 'o_t'
+    formula: '@self=@sigmoid(W_o @seqInput+U_o @hiddenPrev)'
+    text: 更新後の記憶をtanhに通した値に掛け，隠れ状態として外に出す量を決める．
+    keywords: output gate
+
+example:
+  torch: |
+    import torch
+
+    def step(x, h, c, wx, wh):  # @seqInput @hiddenPrev @oldCell
+        cell = torch.nn.LSTMCell(x.size(-1), h.size(-1),
+                                 bias=False).to(x)
+        with torch.no_grad():
+            cell.weight_ih.copy_(wx)  # @inputGate @forgetGate @newCell @outputGate
+            cell.weight_hh.copy_(wh)
+        return cell(x, (h, c))  # @lstm @cellState
+  scratch: |
+    import torch
+
+    def step(x, h, c, wx, wh):  # @seqInput @hiddenPrev @oldCell
+        gates = x @ wx.T + h @ wh.T
+        i, f, g, o = gates.chunk(4, dim=-1)
+        keep = f.sigmoid() * c  # @forgetGate
+        write = i.sigmoid() * g.tanh()  # @inputGate @newCell
+        c = keep + write  # @cellState
+        h = o.sigmoid() * c.tanh()  # @lstm @outputGate
+        return h, c
+  sample: |
+    x = torch.tensor([[1., -1.]])
+    h = torch.tensor([[0.5, 0.2]])
+    c = torch.zeros_like(h)
+    wx = torch.arange(16.).reshape(8, 2) / 10
+    print(step(x, h, c, wx, wx.flip(0)))

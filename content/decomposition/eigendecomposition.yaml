@@ -1,0 +1,54 @@
+page:
+  name: 固有値分解
+  english: Spectral Decomposition
+  order: 15
+  root: spectral
+  legend: [eigen, basisVector, symMatrix, dyad]
+
+formulas:
+  spectral:
+    name: 実対称行列の直交分解
+    symbol: 'Q\Lambda Q^{\mathsf T}'
+    formula: '@symMatrix=@self=\sum_i @eigen{\lambda_i}\,@dyad'
+    text: 実対称行列を，互いに直交する方向への射影とその倍率に分ける．実装では各方向が行列に寄与する成分を別々に返す．全成分を足すと元の行列に戻る．
+    keywords: eigh 固有分解 スペクトル分解
+
+  basisVector:
+    name: 単位固有ベクトル
+    symbol: 'q_i'
+    formula: '@symMatrix @self=@eigen{\lambda_i}@self,\quad @lTwo{\lVert q_i\rVert_2}=1'
+    keywords: eigenvector
+    text: Qの第i列である．実装例の2次行列では，回転角を使って最大の固有値に対応する方向と，直交する方向を作れる．
+
+  dyad:
+    name: 固有方向への射影行列
+    symbol: '@basisVector @basisVector^{\mathsf T}'
+    formula: 'P_i=@self'
+    text: 単位固有ベクトルと転置の外積である．ベクトル全体の符号が逆でも射影行列は変わらない．
+    related: [outerProduct, projection]
+
+example:
+  torch: |
+    import torch
+
+    def components(a):  # @symMatrix
+        values, q = torch.linalg.eigh(a)  # @eigen @basisVector
+        proj = torch.einsum("ik,jk->kij", q, q)  # @dyad
+        return values[:, None, None] * proj  # @spectral
+  scratch: |
+    import torch
+
+    def components(matrix):
+        (a, b), (_, d) = matrix  # @symMatrix
+        angle = torch.atan2(2*b, a - d) / 2
+        c, s = angle.cos(), angle.sin()
+        vectors = torch.stack([-s, c, c, s]).view(2, 2)  # @basisVector
+        terms = []
+        for v in vectors:
+            value = v @ matrix @ v  # @eigen
+            proj = v[:, None] * v[None, :]  # @dyad
+            terms.append(value * proj)  # @spectral
+        return torch.stack(terms)
+  sample: |
+    a = torch.tensor([[2., 1.], [1., 2.]])
+    print(components(a))

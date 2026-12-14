@@ -14,35 +14,35 @@ formulas:
     name: パラメータの更新
     symbol: '\theta_{t+1}'
     formula: '@self = @parameter - @step'
-    text: ミニバッチの損失が小さくなる方向にパラメータを動かします．例ではモメンタムや重み減衰を使わず，1回分の更新を行います．
+    text: ミニバッチの損失が小さくなる方向にパラメータを動かす．例ではモメンタムや重み減衰を使わず，1回分の更新を行う．
     keywords: SGD 勾配降下法 最急降下法
 
   gradient:
     name: 勾配
     symbol: 'g_t'
     formula: '@self=\nabla_{\theta}\mathcal L_{\mathcal B_t}(@parameter)'
-    text: ミニバッチの損失を各パラメータで偏微分し，並べたものです．実行例では逆伝播で求めた勾配を更新関数に渡します．
+    text: ミニバッチの損失を各パラメータで偏微分し，並べたものである．実行例では逆伝播で求めた勾配を更新関数に渡す．
     keywords: gradient backward 微分
-    related: [mse]
+    related: [mse, gradVector]
 
   learningRate:
     name: 学習率
     symbol: '\eta'
     formula: '@self>0'
-    text: 1回の更新で動く量を調整する係数です．勾配が同じなら，学習率を2倍にすると更新量も2倍になります．
+    text: 1回の更新で動く量を調整する係数である．勾配が同じなら，学習率を2倍にすると更新量も2倍になる．
     keywords: learning rate lr
 
   parameter:
     name: パラメータ
     symbol: '\theta_t'
-    text: 更新前の学習対象です．勾配と同じ形状のテンソルとして表します．
+    text: 更新前の学習対象である．勾配と同じ形状のテンソルとして表す．
     keywords: parameter weights
 
   step:
     name: 更新量
     symbol: '@learningRate\,@gradient'
     formula: '\Delta\theta_t=-@self'
-    text: 勾配に学習率を掛け，符号を反転させたものが，現在のパラメータに加える差分です．
+    text: 勾配に学習率を掛け，符号を反転させたものが，現在のパラメータに加える差分である．
 
 example:
   torch: |

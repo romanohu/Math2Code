@@ -1,0 +1,61 @@
+page:
+  name: 自己注意
+  english: Self-Attention
+  order: 10
+  root: selfAttention
+  legend: [queryProjection, keyProjection, valueProjection, attention]
+  paper: '@attention'
+
+formulas:
+  selfAttention:
+    name: 自己注意
+    symbol: '\operatorname{SelfAttn}'
+    formula: '@self(@layerInput)=\allowbreak @attention(@queryProjection,@keyProjection,@valueProjection)'
+    text: 同じ系列からクエリ，キー，バリューを別々の重みで作る．各位置の出力は，同じ系列の全位置から集めた情報になる．
+    keywords: 自己注意 QKV projection
+
+  queryProjection:
+    name: クエリへの射影
+    symbol: '@layerInput W_Q'
+    formula: '@query=@self'
+    text: 何を探すかを表す特徴を各位置から作る．出力次元はキーと同じにする．
+    related: [affine]
+
+  keyProjection:
+    name: キーへの射影
+    symbol: '@layerInput W_K'
+    formula: '@key=@self'
+    text: 検索される側の特徴を作る．クエリと同じ入力から作っても，重みを変えることで異なる表現を得る．
+    related: [affine]
+
+  valueProjection:
+    name: バリューへの射影
+    symbol: '@layerInput W_V'
+    formula: '@attnValue=@self'
+    text: 注意の重みに従って混ぜる情報を取り出す．バリューの特徴数は1ヘッドの出力次元になる．
+    related: [affine]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def self_attention(x, wq, wk, wv):  # @layerInput
+        q = x @ wq  # @queryProjection @query
+        k = x @ wk  # @keyProjection @key
+        v = x @ wv  # @valueProjection @attnValue
+        return F.scaled_dot_product_attention(q, k, v)  # @selfAttention @attention
+  scratch: |
+    import torch
+
+    def self_attention(x, wq, wk, wv):  # @layerInput
+        q = x @ wq  # @queryProjection @query
+        k = x @ wk  # @keyProjection @key
+        v = x @ wv  # @valueProjection @attnValue
+        s = (q @ k.T) / k.size(-1)**0.5  # @attention
+        w = (s - s.amax(-1, keepdim=True)).exp()
+        return (w / w.sum(-1, keepdim=True)) @ v  # @selfAttention @attention
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])
+    w = torch.eye(2)
+    print(self_attention(x, w, w.flip(0), 2 * w))

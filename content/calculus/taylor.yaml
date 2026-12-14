@@ -1,0 +1,47 @@
+page:
+  name: テイラー展開
+  english: Second-Order Taylor Approximation
+  order: 75
+  root: taylor
+  legend: [firstTerm, secondTerm, increment]
+
+formulas:
+  taylor:
+    name: 2次までの局所近似
+    symbol: 'f(x+h)'
+    formula: '@self\approx f(x)+@firstTerm\allowbreak+@secondTerm'
+    text: 関数の値に，傾きと曲がり方から求めた補正を加える．例では指数関数をxが0のまわりで近似し，hが0.1のときに1.105を得る．
+    keywords: Taylor polynomial テイラー近似 マクローリン
+
+  firstTerm:
+    name: 1次の項
+    symbol: '@derivative @increment'
+    text: 傾きに入力の変化量を掛けた値である．この項までを残すと接線による近似である．
+    keywords: linear approximation
+
+  secondTerm:
+    name: 2次の項
+    symbol: '\tfrac12 f''''(x)@increment^2'
+    formula: 'f(x)=e^x\ \Rightarrow\ f''''(x)=e^x'
+    text: 2階微分で曲がり方を補正する．刻み幅を半分にすると，この項は4分の1になる．
+    related: [hessian]
+
+example:
+  torch: |
+    import torch
+
+    def taylor(x, h):  # @increment
+        grad = torch.func.grad(torch.exp)
+        slope = grad(x)  # @firstTerm
+        curvature = torch.func.grad(grad)(x)  # @secondTerm
+        return x.exp() + slope*h + curvature*h*h/2  # @taylor
+  scratch: |
+    import torch
+
+    def taylor(x, h):  # @increment
+        base = x.exp()
+        linear = base * h  # @firstTerm
+        quadratic = base * h**2 / 2  # @secondTerm
+        return base + linear + quadratic  # @taylor
+  sample: |
+    print(taylor(torch.tensor(0.), 0.1))

@@ -1,0 +1,61 @@
+page:
+  name: λ収益
+  english: Lambda Return
+  order: 25
+  root: lambdaReturn
+  legend: [lambdaMix, finalReturn, lambda, nStep]
+  paper: '@delta'
+
+formulas:
+  lambdaReturn:
+    name: 長さの異なる収益の加重平均
+    symbol: 'G_t^\lambda'
+    formula: '@self=@lambdaMix\allowbreak +@finalReturn'
+    text: 1ステップ先から終端までのnステップ収益を混ぜる．λが0なら最初の1ステップだけ，1なら終端までの報酬をすべて使う．例では先読みの長さ順に収益を渡す．
+    keywords: ラムダリターン TD lambda TD(λ) λ-return
+    related: [discounted, adv]
+
+  lambdaMix:
+    name: 途中で推定値に切り替える項
+    short: 'B_t'
+    symbol: '(1-@lambda)\sum_{n=1}^{@remaining-1}@lambda^{n-1}@nStep'
+    formula: 'w_n=(1-@lambda)@lambda^{n-1},\quad n<@remaining'
+    text: 先読みを1ステップ延ばすごとに重みにλを掛ける．終端に届かないnステップ収益には，その先の価値の予測が含まれる．
+
+  remaining:
+    name: 終端までのステップ数
+    symbol: 'm'
+    formula: '@self=@horizon-t'
+    text: 使える報酬の個数に等しい．残り1ステップなら途中の項はなく，最後の収益だけを使う．
+
+  finalReturn:
+    name: 終端までの収益の寄与
+    short: '\lambda^{m-1}G_t^{(m)}'
+    symbol: '@lambda^{@remaining-1}@nStep{G_t^{(m)}}'
+    formula: 'w_m=@lambda^{@remaining-1}'
+    text: 終端まで進んだ場合には残った重みをすべて割り当て，重みの和を1にする．終端でのブートストラップ値は0．
+    related: [discounted]
+
+example:
+  torch: |
+    import torch
+
+    def lambda_return(returns, lam=0.8):  # @nStep @lambda
+        m = len(returns)  # @remaining
+        k = torch.arange(m, device=returns.device)
+        w = (1 - lam) * lam**k  # @lambdaMix
+        w[-1] = lam**(m-1)  # @finalReturn
+        return torch.dot(w, returns)  # @lambdaReturn
+  scratch: |
+    import torch
+
+    def lambda_return(returns, lam=0.8):  # @nStep @lambda
+        m = len(returns)  # @remaining
+        total = returns[-1]  # @finalReturn
+        for k in reversed(range(m-1)):
+            total = (1 - lam) * returns[k] + lam * total  # @lambdaMix
+        return total  # @lambdaReturn
+  sample: |
+    print(lambda_return(torch.tensor([1., 2., 4.]), 0.))
+    print(lambda_return(torch.tensor([1., 2., 4.])))
+    print(lambda_return(torch.tensor([1., 2., 4.]), 1.))

@@ -1,0 +1,38 @@
+page:
+  name: Sigmoidの微分
+  english: Sigmoid Derivative
+  order: 25
+  root: sigmoidGrad
+  legend: [sigmoid, sigmoidComplement, actX]
+
+formulas:
+  sigmoidGrad:
+    name: 出力から計算できる傾き
+    symbol: '\sigma'''
+    formula: '@self(@actX)=@sigmoid(@actX)\,@sigmoidComplement'
+    text: 出力をsとすると傾きはsと1−sの積である．入力0で最大の0.25になり，出力が0や1に近づくと小さくなる．
+    keywords: シグモイド 微分 勾配消失
+    related: [derivative]
+
+  sigmoidComplement:
+    name: 出力の補数
+    symbol: '\big(1-@sigmoid(@actX)\big)'
+    formula: '1-\sigma(x)=\sigma(-x)'
+    text: 入力の符号を反転したときのシグモイド出力に等しくなる．順伝播で求めた出力を1から引けば再計算を省ける．
+
+example:
+  torch: |
+    import torch
+
+    def slopes(x):  # @actX
+        x = x.detach().requires_grad_()
+        s = torch.sigmoid(x)  # @sigmoid
+        return torch.autograd.grad(s.sum(), x)[0]  # @sigmoidGrad @sigmoidComplement
+  scratch: |
+    import torch
+
+    def slopes(x):  # @actX
+        s = 1 / (1 + (-x).exp())  # @sigmoid
+        return s * (1 - s)  # @sigmoidGrad @sigmoidComplement
+  sample: |
+    print(slopes(torch.tensor([-4., 0., 4.])))

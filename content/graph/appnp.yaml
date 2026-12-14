@@ -1,0 +1,58 @@
+page:
+  name: APPNP
+  english: Approximate Personalized Propagation of Neural Predictions
+  order: 60
+  root: appnp
+  legend: [restart, nodePrediction, normAdj, propagated]
+  paper:
+    title: "Predict then Propagate: Graph Neural Networks meet Personalized PageRank"
+    url: https://arxiv.org/abs/1810.05997
+
+formulas:
+  appnp:
+    name: 元の予測を残しながら伝播
+    symbol: 'Z^{(k+1)}'
+    formula: '@self=(1-@restart)@normAdj @propagated\allowbreak +@restart @nodePrediction'
+    text: 各頂点の予測を近傍に伝えつつ，毎回一定の割合で最初の予測を加える．深い伝播でも，頂点ごとの元の情報を残せる．例は1ステップ分．
+    keywords: PPNP ページランク PageRank テレポート
+    related: [gcn]
+
+  restart:
+    name: 元の値に戻る割合
+    symbol: '\alpha'
+    formula: '@self=0.1,\quad 1-@self=0.9'
+    text: αは0より大きく1以下とする．αが1なら伝播を何回行っても最初の予測になる．例では元の予測を10%混ぜる．
+
+  nodePrediction:
+    name: 最初の頂点ごとの予測
+    symbol: 'Z^{(0)}'
+    formula: '@self=@mlp{\operatorname{MLP}}(@nodeFeatures)'
+    text: グラフ構造を使う前に全頂点へ同じネットワークを適用した出力．例では計算済みの2成分の値を入力する．
+
+  propagated:
+    name: 直前の伝播結果
+    symbol: 'Z^{(k)}'
+    formula: 'Z^{(1)}=(1-@restart)@normAdj @nodePrediction\allowbreak +@restart @nodePrediction'
+    text: k回の伝播を終えた値．kが0ならまだ近傍情報を取り込んでいない．
+
+example:
+  torch: |
+    import torch
+
+    def appnp(s, z, initial, alpha=0.1):  # @normAdj @propagated @nodePrediction @restart
+        return torch.addmm(initial, s, z,
+                           beta=alpha, alpha=1-alpha)  # @appnp
+  scratch: |
+    import torch
+
+    def appnp(s, z, initial, alpha=0.1):  # @normAdj @propagated @nodePrediction @restart
+        nearby = s @ z
+        return (1 - alpha) * nearby + alpha * initial  # @appnp
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    loop = a + torch.eye(len(a))
+    scale = loop.sum(1).rsqrt()
+    s = scale[:, None] * loop * scale[None, :]
+    z = appnp(s, h, h)
+    print(appnp(s, z, h))

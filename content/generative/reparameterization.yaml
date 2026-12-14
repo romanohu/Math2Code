@@ -1,0 +1,65 @@
+page:
+  name: 再パラメータ化
+  english: Reparameterization Trick
+  order: 2
+  root: reparam
+  legend: [latentMean, latentStd, latentNoise]
+  paper:
+    title: Auto-Encoding Variational Bayes
+    url: https://arxiv.org/abs/1312.6114
+
+formulas:
+  reparam:
+    name: 微分できる正規分布のサンプリング
+    symbol: 'z'
+    formula: '@self=@latentMean+@latentStd\odot @latentNoise'
+    text: 乱数を標準正規分布から取り，平均と標準偏差を使って変換する．乱数を固定するとパラメータに関して微分でき，サンプルを通してエンコーダを更新できる．
+    keywords: rsample reparameterization trick 再パラメータ化トリック
+    related: [normalPdf, hadamard]
+
+  latentMean:
+    name: 潜在変数の平均
+    symbol: '\mu'
+    text: エンコーダが各潜在次元に対して出力する中心位置である．
+    keywords: encoder mean
+
+  latentStd:
+    name: 潜在変数の標準偏差
+    symbol: '\sigma'
+    formula: '@self=\exp\!\left(\tfrac12 @latentLogVar\right)'
+    text: 対数分散を半分にして指数を取る．分散をそのまま掛けると，ノイズの大きさが変わってしまう．
+
+  latentLogVar:
+    name: 対数分散
+    symbol: '\ell'
+    formula: '@self=\log\sigma^2'
+    text: エンコーダが実数として出力する．指数関数で変換すると分散を正に保てる．
+    keywords: logvar log variance
+
+  latentNoise:
+    name: 標準正規ノイズ
+    symbol: '\epsilon'
+    formula: '@self\sim\mathcal N(0,I)'
+    text: 潜在変数と同じ形の独立な標準正規乱数である．例では乱数シードをそろえている．
+    keywords: noise randn
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Normal
+
+    def sample(mu, logvar):  # @latentMean @latentLogVar
+        std = (0.5 * logvar).exp()  # @latentStd
+        return Normal(mu, std).rsample()  # @reparam @latentNoise
+  scratch: |
+    import torch
+
+    def sample(mu, logvar):  # @latentMean @latentLogVar
+        std = (logvar / 2).exp()  # @latentStd
+        eps = torch.randn_like(mu)  # @latentNoise
+        return mu + std * eps  # @reparam
+  sample: |
+    torch.manual_seed(7)
+    mu = torch.tensor([0., 1.])
+    logvar = torch.tensor([0., -1.])
+    print(sample(mu, logvar))

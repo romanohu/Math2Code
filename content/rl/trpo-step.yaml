@@ -1,0 +1,73 @@
+page:
+  name: TRPOの更新幅
+  english: Trust Region Step
+  order: 58
+  root: trpoStep
+  legend: [trustScale, naturalGrad, klLimit, trustCurve]
+  paper: '@trpo'
+
+formulas:
+  trpoStep:
+    name: KLの二次近似による更新候補
+    symbol: '\Delta\theta'
+    formula: '@self=@trustScale\,@naturalGrad'
+    text: 代理目的関数を一次，平均KLを二次で近似する．自然勾配に係数を掛け，近似したKLがちょうど上限になる更新幅を求める．例の更新量は約［0.221，−0.221］．
+    keywords: TRPO ステップサイズ trust region step
+    related: [trpo, naturalGrad]
+
+  trustScale:
+    name: 自然勾配に掛ける係数
+    short: 'c'
+    symbol: '\sqrt{\frac{2@klLimit}{@trustCurve}}'
+    formula: '\tfrac12 c^2\,@trustCurve=@klLimit\quad\Rightarrow\quad\allowbreak c=@self'
+    text: 自然勾配に沿って進む距離を決める．この式は曲率が正の場合に使い，勾配が0なら更新しない．平方根を取るので，許容するKLを4倍にすると幅は2倍になる．
+    keywords: sqrt ルート 平方根
+    related: [taylor]
+
+  trustCurve:
+    name: 更新方向の曲率
+    short: 'd^\top Fd'
+    symbol: '@naturalGrad^\top @fisherProduct'
+    formula: '@self=@naturalGrad^\top @objectiveGrad'
+    text: 自然勾配dがFd=gを満たすとき，曲率はdとgの内積でも求められる．大きなモデルでは，共役勾配法でFd=gを近似的に解く．
+    related: [cg, dotProduct]
+
+  fisherProduct:
+    name: フィッシャー行列と方向の積
+    symbol: '@fisher @naturalGrad'
+    formula: '@self=\left.\nabla^2_\theta @policyKl\right\vert_{\theta_{\mathrm{old}}}d'
+    text: 平均KLを更新前の点で二階微分すると，通常の正則条件の下で方策のフィッシャー情報行列になる．行列全体を作らずにHVPで積を求めることもできる．
+    keywords: Fisher vector product FVP
+    related: [hvp, fisher]
+
+example:
+  torch: |
+    import torch
+
+    def step(f, g, limit=0.01):  # @fisher @objectiveGrad @klLimit
+        d = torch.linalg.solve(f, g)  # @naturalGrad
+        fd = torch.mv(f, d)  # @fisherProduct
+        curve = torch.dot(d, fd)  # @trustCurve
+        if curve <= 0:
+            return torch.zeros_like(g)
+        scale = torch.sqrt(2 * limit / curve)  # @trustScale
+        return scale * d  # @trpoStep
+  scratch: |
+    import torch
+
+    def step(f, g, limit=0.01):  # @fisher @objectiveGrad @klLimit
+        a, b = f[0]
+        c, d = f[1]
+        u, v = g
+        z = torch.stack([d*u - b*v, a*v - c*u])
+        direction = z / (a*d - b*c)  # @naturalGrad
+        fd = (f * direction).sum(1)  # @fisherProduct
+        curve = (direction * fd).sum()  # @trustCurve
+        if curve <= 0:
+            return torch.zeros_like(g)
+        scale = (2 * limit / curve)**0.5  # @trustScale
+        return scale * direction  # @trpoStep
+  sample: |
+    f = torch.diag(torch.tensor([0.25, 0.16]))
+    g = torch.tensor([0.125, -0.08])
+    print(step(f, g))

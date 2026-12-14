@@ -1,0 +1,36 @@
+page:
+  name: v予測からの復元
+  english: Clean Sample from Velocity
+  order: 62
+  root: vToX
+  legend: [signalCoeff, ddpm, noiseCoeff, velocity]
+  paper: '@velocity'
+
+formulas:
+  vToX:
+    name: 逆回転によるデータ復元
+    symbol: '\hat x_0'
+    formula: '@self=@signalCoeff\,@ddpm\allowbreak -@noiseCoeff\,@velocity{\hat v_t}'
+    text: ノイズを含む状態とvの予測を逆向きに回転して，元のデータを求める．信号の係数で割る操作がなく，係数が小さな時刻にも適用できる．
+    keywords: v prediction x0 conversion
+    related: [predictClean]
+
+example:
+  torch: |
+    import torch
+
+    def restore(xt, v, abar):  # @ddpm @velocity @alphaBar
+        signal = torch.sqrt(abar) * xt  # @signalCoeff
+        noise = torch.sqrt(1 - abar)  # @noiseCoeff
+        return torch.addcmul(signal, noise, v, value=-1)  # @vToX
+  scratch: |
+    import torch
+
+    def restore(xt, v, abar):  # @ddpm @velocity @alphaBar
+        a = abar**0.5  # @signalCoeff
+        b = (1 - abar)**0.5  # @noiseCoeff
+        return a*xt - b*v  # @vToX
+  sample: |
+    xt = torch.tensor([1.1, -0.68])
+    v = torch.tensor([-0.2, 0.76])
+    print(restore(xt, v, torch.tensor(0.64)))

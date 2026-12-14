@@ -4,7 +4,7 @@ formulas:
     short: '\pi_\theta'
     symbol: '\pi_\theta(@action\mid @state)'
     formula: '@self = @softmax(@state @theta)_{@action}'
-    text: 状態から各行動の確率を出力します．ここでは線形モデルとSoftmaxで離散行動の分布を作り，実際に選んだ行動の対数確率を求めます．
+    text: 状態から各行動の確率を出力する．ここでは線形モデルとSoftmaxで離散行動の分布を作り，実際に選んだ行動の対数確率を求める．
     keywords: policy Categorical softmax
 
   old:
@@ -12,35 +12,35 @@ formulas:
     short: '\pi_{\theta_{\mathrm{old}}}'
     symbol: '\pi_{\theta_{\mathrm{old}}}(@action\mid @state)'
     formula: '@self = @softmax(@state @oldTheta)_{@action}'
-    text: データ収集時の方策です．更新の間は固定し，この確率には勾配を流しません．
+    text: データ収集時の方策である．更新の間は固定し，この確率には勾配を流さない．
     keywords: old policy
 
   action:
     name: 行動
     symbol: 'a_t'
     formula: 'a_t\in\{0,\ldots,K-1\}'
-    text: 時刻tで実際に選んだ行動です．離散行動の例では，バッチ内の各サンプルに整数の行動番号が1つあります．
+    text: 時刻tで実際に選んだ行動である．離散行動の例では，バッチ内の各サンプルに整数の行動番号が1つある．
     keywords: action
 
   state:
     name: 状態
     symbol: 's_t'
     formula: 's_t\in\mathbb R^d'
-    text: 時刻tに方策へ入力する特徴量のベクトルです．例では1行に1つの状態を並べます．
+    text: 時刻tに方策へ入力する特徴量のベクトルである．例では1行に1つの状態を並べる．
     keywords: state
 
   theta:
     name: 方策パラメータ
     symbol: '\theta'
     formula: '\theta\in\mathbb R^{d\times K}'
-    text: 学習で更新する重みです．例の線形モデルでは入力次元d，行動数Kの行列です．
+    text: 学習で更新する重みである．例の線形モデルでは入力次元d，行動数Kの行列である．
     keywords: parameter weight
 
   oldTheta:
     name: 更新前のパラメータ
     symbol: '\theta_{\mathrm{old}}'
     formula: '\theta_{\mathrm{old}}\in\mathbb R^{d\times K}'
-    text: データを集めた時点で保存した重みです．現在の重みとは別に保持します．
+    text: データを集めた時点で保存した重みである．現在の重みとは別に保持する．
 
 example:
   torch: |

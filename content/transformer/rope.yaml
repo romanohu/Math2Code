@@ -1,0 +1,63 @@
+page:
+  name: RoPE
+  english: Rotary Position Embedding
+  order: 60
+  root: rope
+  legend: [rotation, phase, channelPair, position]
+  paper:
+    title: "RoFormer: Enhanced Transformer with Rotary Position Embedding"
+    url: https://arxiv.org/abs/2104.09864
+
+formulas:
+  rope:
+    name: 回転位置埋め込み
+    symbol: '\widetilde x_{p,i}'
+    formula: '@self=@rotation(@phase)\,@channelPair'
+    text: クエリとキーを隣り合う2成分ずつに分けて回転する．同じ周波数を使うと，内積には2つの位置の角度差が現れる．例では1ヘッド分を扱う．
+    keywords: RoFormer 回転位置エンコーディング rotary
+    related: [selfAttention, positional]
+
+  rotation:
+    name: 回転行列
+    symbol: 'R'
+    formula: '@self(\phi)=\begin{pmatrix}\cos\phi&-\sin\phi\\\sin\phi&\cos\phi\end{pmatrix}'
+    text: 2次元ベクトルの長さを保って反時計回りに回す．複素数では単位円上の数を掛ける操作と同じである．
+    keywords: rotation matrix
+    related: [matrixProduct]
+
+  channelPair:
+    name: 成分の組
+    symbol: 'x_{p,i}'
+    formula: '@self=(x_{p,2i},x_{p,2i+1})^\mathsf T'
+    text: 各トークンの特徴を2成分ずつ組にする．例では偶数番目を実部，奇数番目を虚部に対応させる．
+
+example:
+  torch: |
+    import torch
+
+    def rope(x):
+        n, d = x.shape  # @modelWidth
+        pair = x.reshape(n, d // 2, 2).contiguous()  # @channelPair
+        z = torch.view_as_complex(pair)
+        k = torch.arange(0, d, 2, device=x.device)
+        freq = 10000. ** (-k.to(x.dtype) / d)  # @angularFreq
+        p = torch.arange(n, device=x.device)[:, None]  # @position
+        angle = p * freq  # @phase
+        rot = torch.polar(torch.ones_like(angle), angle)  # @rotation
+        return torch.view_as_real(z * rot).flatten(1)  # @rope
+  scratch: |
+    import torch
+
+    def rope(x):
+        n, d = x.shape  # @modelWidth
+        a, b = x[:, ::2], x[:, 1::2]  # @channelPair
+        i = torch.arange(d // 2, device=x.device)
+        freq = 10000. ** (-2 * i.to(x.dtype) / d)  # @angularFreq
+        p = torch.arange(n, device=x.device)  # @position
+        angle = p[:, None] * freq  # @phase
+        c, s = angle.cos(), angle.sin()  # @rotation
+        out = torch.stack((a*c - b*s, a*s + b*c), -1)  # @rope
+        return out.flatten(1)
+  sample: |
+    x = torch.tensor([[1., 0., 1., 0.]]).repeat(3, 1)
+    print(rope(x))

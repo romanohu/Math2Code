@@ -1,0 +1,54 @@
+page:
+  name: Huber損失
+  english: Huber Loss
+  order: 22
+  root: huber
+  legend: [huberSmall, huberLarge, huberDelta, error]
+  paper:
+    title: Robust Estimation of a Location Parameter
+    url: https://doi.org/10.1214/aoms/1177703732
+
+formulas:
+  huber:
+    name: 誤差に応じた損失の切り替え
+    symbol: '\ell_\delta'
+    formula: '@self(@error{e})=\begin{cases}@huberSmall&\lvert e\rvert\le @huberDelta\\ @huberLarge&\lvert e\rvert>\delta\end{cases}'
+    text: 誤差eが小さい範囲では滑らかな二乗損失を使い，しきい値を超えた後は傾きの大きさを一定にする．例では各要素の損失を返す．
+    keywords: フーバー ロバスト回帰 robust loss
+    related: [mae, mse, dqn]
+
+  huberSmall:
+    name: 二乗の領域
+    symbol: '\tfrac12 e^2'
+    text: 微分するとeになる．誤差が0に近づくほど勾配が小さくなる．
+
+  huberLarge:
+    name: 線形の領域
+    short: '\delta(\lvert e\rvert-\delta/2)'
+    symbol: '\delta(\lvert e\rvert-\tfrac12\delta)'
+    text: しきい値で値と傾きが連続になるよう，定数を引く．外れ値でも勾配の絶対値はδである．
+
+  huberDelta:
+    name: 境界となる誤差
+    symbol: '\delta'
+    text: 正の値を指定する．例では2なので，誤差の絶対値が2を超えたところから損失が直線的に増える．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def huber(pred, target, delta=2.):  # @huberDelta
+        return F.huber_loss(pred, target, delta=delta,
+                            reduction="none")  # @huber @error @huberSmall @huberLarge
+  scratch: |
+    import torch
+
+    def huber(pred, target, delta=2.):  # @huberDelta
+        e = pred - target  # @error
+        small = e.square() / 2  # @huberSmall
+        large = delta * (e.abs() - delta/2)  # @huberLarge
+        return torch.where(e.abs() <= delta, small, large)  # @huber
+  sample: |
+    pred = torch.tensor([1., 2., 5.])
+    print(huber(pred, torch.zeros_like(pred)))

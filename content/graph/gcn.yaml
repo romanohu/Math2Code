@@ -1,0 +1,60 @@
+page:
+  name: GCN
+  english: Graph Convolutional Network
+  order: 40
+  root: gcn
+  legend: [nodeProjection, normAdj, relu]
+  paper:
+    title: Semi-Supervised Classification with Graph Convolutional Networks
+    url: https://arxiv.org/abs/1609.02907
+
+formulas:
+  gcn:
+    name: グラフ畳み込み層
+    symbol: 'H'''
+    formula: '@self=@relu\!\left(@normAdj\,@nodeProjection\right)'
+    text: 頂点ごとに同じ線形変換を使い，正規化した隣接行列で近傍と自分の情報を混ぜる．最後にReLUを適用する．実装はバイアスを省いた1層分．
+    keywords: GNN グラフ畳み込み グラフニューラルネット グラフ学習
+    related: [mpnn]
+
+  nodeProjection:
+    name: 頂点特徴の線形変換
+    short: 'Z'
+    symbol: '@nodeFeatures@graphWeight'
+    formula: 'Z=@self'
+    text: 頂点の数を変えずに特徴数を変える．例では3行2列の頂点特徴を，3行3列の行列に変換する．
+    related: [affine]
+
+  graphWeight:
+    name: 全頂点で共有する重み
+    symbol: 'W'
+    formula: '@self\in\mathbb R^{F_\mathrm{in}\times F_\mathrm{out}}'
+    text: 入力特徴数と出力特徴数を軸とする行列．F.linearの重みの形は出力数と入力数の順なので，転置して渡す．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gcn(a, h, w):  # @nodeFeatures @graphWeight
+        loop = a + torch.eye(len(a), device=a.device)  # @selfEdges
+        inv = loop.sum(1).rsqrt()  # @invDegree @augmentedDegree @sqrt
+        s = inv[:, None] * loop * inv[None, :]  # @normAdj
+        z = F.linear(h, w.T)  # @nodeProjection
+        return F.relu(torch.mm(s, z))  # @gcn @relu
+  scratch: |
+    import torch
+
+    def gcn(a, h, w):  # @nodeFeatures @graphWeight
+        loop = a.clone()
+        loop.diagonal().add_(1)  # @selfEdges
+        d = loop.sum(1)  # @augmentedDegree
+        scale = 1 / d.sqrt()  # @invDegree @sqrt
+        s = scale[:, None] * loop * scale[None, :]  # @normAdj
+        z = h @ w  # @nodeProjection
+        return (s @ z).clamp_min(0)  # @gcn @relu
+  sample: |
+    a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
+    h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
+    w = torch.tensor([[1., -1., 0.], [0., 2., 1.]])
+    print(gcn(a, h, w))

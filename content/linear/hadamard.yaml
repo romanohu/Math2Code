@@ -1,0 +1,47 @@
+page:
+  name: 要素積
+  english: Hadamard Product
+  order: 15
+  root: hadamard
+  legend: [entry, matchingEntry]
+
+formulas:
+  hadamard:
+    name: 同じ位置どうしの積
+    symbol: 'A\odot B'
+    formula: '(@self)_{ij}=@entry\,@matchingEntry'
+    text: 同じ形の2つの行列を要素ごとに掛ける．行列積のように列と行に沿って足し合わせる処理はなく，形は変わらない．
+    keywords: アダマール積 elementwise multiplication torch.mul
+    related: [matrixProduct, glu]
+
+  entry:
+    name: 行列の成分
+    symbol: 'A_{ij}'
+    formula: 'A\in\mathbb R^{m\times n}'
+    text: iが行，jが列を表す．数式の添字は1から，コードのインデックスは0から数える．
+
+  matchingEntry:
+    name: 対応する成分
+    symbol: 'B_{ij}'
+    formula: 'B\in\mathbb R^{m\times n}'
+    text: 例では0と1のマスクを使い，1の位置の値だけを残す．
+
+example:
+  torch: |
+    import torch
+
+    def hadamard(a, b):  # @entry @matchingEntry
+        return torch.mul(a, b)  # @hadamard
+  scratch: |
+    import torch
+
+    def hadamard(a, b):
+        out = torch.empty_like(a)
+        for i in range(a.size(0)):
+            for j in range(a.size(1)):
+                out[i, j] = a[i, j] * b[i, j]  # @entry @matchingEntry @hadamard
+        return out
+  sample: |
+    a = torch.tensor([[1., 2.], [3., 4.]])
+    b = torch.tensor([[1., 0.], [0., 1.]])
+    print(hadamard(a, b))

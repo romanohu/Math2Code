@@ -1,0 +1,82 @@
+page:
+  name: AdaDelta
+  english: Adaptive Delta
+  order: 18
+  root: adadelta
+  legend: [deltaScale, deltaGrad, gradient, learningRate]
+  paper:
+    title: "ADADELTA: An Adaptive Learning Rate Method"
+    url: https://arxiv.org/abs/1212.5701
+
+formulas:
+  adadelta:
+    name: 勾配と更新量の二乗平均を使う最適化
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-@learningRate\frac{@deltaScale}{@deltaGrad}@gradient'
+    text: 勾配と更新量それぞれの最近の大きさを比べて，成分ごとに倍率を調整する．例では学習率を1にして，直前までの更新量の履歴を使う．
+    keywords: ADADELTA AdaDelta torch.optim.Adadelta
+    related: [rmsprop]
+
+  deltaScale:
+    name: 過去の更新量の大きさ
+    short: 'u_{t-1}'
+    symbol: '\sqrt{@updateAvg+@deltaEps}'
+    formula: 'u_{t-1}=@self'
+    text: 今の更新量を求める前なので，1ステップ前までの二乗平均を使う．初回はεによって分子が0になるのを防ぐ．
+    keywords: 平方根 sqrt
+
+  updateAvg:
+    name: 更新量の二乗の移動平均
+    symbol: 's_{t-1}'
+    formula: 's_t=@squareDecay @self+(1-@squareDecay)@unscaledDelta^2'
+    text: 学習率を掛ける前の更新量を二乗し，移動平均を更新する．PyTorchではこの値を状態変数acc_deltaに保持する．
+
+  unscaledDelta:
+    name: 学習率を掛ける前の更新量
+    symbol: 'd_t'
+    formula: '@self=\frac{@deltaScale}{@deltaGrad}@gradient'
+    text: 更新に使ったあと，次のステップのために大きさを記録する．
+
+  deltaGrad:
+    name: 現在の勾配の大きさ
+    short: 'u^g_t'
+    symbol: '\sqrt{@rmsAverage+@deltaEps}'
+    formula: 'u^g_t=@self'
+    text: 分母には現在の勾配まで含めた移動平均を使う．RMSPropと異なり，ここではεを足してから平方根を取る．
+    keywords: 平方根 sqrt
+
+  deltaEps:
+    name: 二乗平均に加える定数
+    symbol: '\epsilon'
+    formula: '@self=10^{-6}'
+    text: 分子と分母の両方で平方根の内側に加える．
+
+example:
+  torch: |
+    import torch
+
+    def adadelta(w, grads, lr=1.0):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.Adadelta([p], lr=lr, rho=0.9, eps=1e-6)  # @squareDecay @deltaEps
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @adadelta @deltaScale @deltaGrad @updateAvg @rmsAverage @unscaledDelta
+        return p.detach()
+  scratch: |
+    import torch
+
+    def adadelta(w, grads, lr=1.):  # @learningRate @parameter
+        v, s = torch.zeros_like(w), torch.zeros_like(w)
+        rho = 0.9  # @squareDecay
+        for g in grads:  # @gradient
+            v = rho*v + (1-rho)*g.square()  # @rmsAverage
+            num = (s + 1e-6).sqrt()  # @deltaScale @deltaEps
+            den = (v + 1e-6).sqrt()  # @deltaGrad @deltaEps
+            d = num / den * g  # @unscaledDelta
+            s = rho*s + (1-rho)*d.square()  # @updateAvg
+            w = w - lr*d  # @adadelta
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(adadelta(w, grads))

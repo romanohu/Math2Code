@@ -1,0 +1,65 @@
+page:
+  name: InstanceNorm
+  english: Instance Normalization
+  order: 35
+  root: instanceNorm
+  legend: [instanceMean, instanceVar, pixel, instanceScale]
+  paper:
+    title: "Instance Normalization: The Missing Ingredient for Fast Stylization"
+    url: https://arxiv.org/abs/1607.08022
+
+formulas:
+  instanceNorm:
+    name: 画像ごと・チャネルごとの正規化
+    symbol: 'y_{nchw}'
+    formula: '@self=\frac{@pixel-@instanceMean}{@instanceScale}'
+    text: 1枚の画像の1チャネルにつき，高さと幅の方向だけで統計量を求める．例では学習可能な倍率とバイアスを使わず，現在の入力で正規化する．
+    keywords: インスタンス正規化 instance_norm
+    related: [batchNorm]
+
+  pixel:
+    name: 画像の画素値
+    symbol: 'x_{nchw}'
+    formula: 'X\in\mathbb R^{N\times C\times H\times W}'
+    text: 軸の順にバッチ，チャネル，高さ，幅を表す．例の各チャネルには2行2列の値がある．
+    keywords: NCHW
+
+  instanceMean:
+    name: 空間方向の平均
+    symbol: '\mu_{nc}'
+    formula: '@self=\frac1{HW}\sum_{h,w}@pixel'
+    text: 同じサンプル，同じチャネルの画素だけを平均する．出力を元の形に戻すため，平均した軸は大きさ1で残す．
+
+  instanceVar:
+    name: 空間方向の分散
+    symbol: '\sigma_{nc}^2'
+    formula: '@self=\frac1{HW}\sum_{h,w}(@pixel-@instanceMean)^2'
+    text: 各画素からチャネル内の平均を引き，二乗して空間方向に平均する．
+
+  instanceScale:
+    name: 正規化の分母
+    short: 's_{nc}'
+    symbol: '\sqrt{@instanceVar+@epsilon}'
+    formula: 's_{nc}=@self'
+    text: 1枚の画像の1チャネルに共通の分母である．画素の分散にεを加え，平方根を取る．
+    keywords: 平方根 sqrt
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def normalize(x, eps=1e-5):  # @pixel @epsilon
+        return F.instance_norm(x, eps=eps)  # @instanceNorm @instanceMean @instanceVar @instanceScale
+  scratch: |
+    import torch
+
+    def normalize(x, eps=1e-5):  # @pixel @epsilon
+        avg = x.mean((2, 3), keepdim=True)  # @instanceMean
+        var = (x - avg).square().mean((2, 3), keepdim=True)  # @instanceVar
+        denom = (var + eps).sqrt()  # @instanceScale @epsilon
+        return (x - avg) / denom  # @instanceNorm
+  sample: |
+    x = torch.arange(8.).reshape(1, 2, 2, 2)
+    print(normalize(x))

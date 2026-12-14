@@ -1,0 +1,90 @@
+page:
+  name: Muon
+  english: MomentUm Orthogonalized by Newton–Schulz
+  order: 30
+  root: muon
+  legend: [orthoUpdate, muonMix, muonLr, weightShrink]
+  paper:
+    label: 原典
+    title: "Muon: An optimizer for hidden layers in neural networks"
+    url: https://kellerjordan.github.io/posts/muon/
+
+formulas:
+  muon:
+    name: 行列の更新方向を直交化する最適化
+    symbol: 'W_{t+1}'
+    formula: '@self=@weightShrink @parameter{W_t}\allowbreak -@muonLr\,@orthoUpdate'
+    text: モメンタムを含む更新行列の特異値を近づけ，行列の形で調整した学習率を掛ける．例はPyTorchのMuonで2次元の重みを2回更新する．バイアスなどの1次元の重みにはAdamWなどを使う．
+    keywords: Muon optimizer 直交化 ミューオン torch.optim.Muon
+    related: [adamW, nesterov]
+
+  orthoUpdate:
+    name: 直交化後の更新行列
+    short: 'O_t'
+    symbol: '@newtonSchulz{\operatorname{NS}}_{@nsSteps}(@muonMix)'
+    formula: 'O_t=@self'
+    text: Newton–Schulz反復を使って極分解の直交因子を近似する．PyTorchの実装に合わせ，この部分だけbfloat16に変換する．
+    related: [polar]
+
+  muonMix:
+    name: 先読みを含む行列
+    symbol: 'M_t'
+    formula: '@self=(1-@momentumRate)@gradient{G_t}+@momentumRate @muonBuffer'
+    text: PyTorchでnesterovを有効にした場合，今の勾配と更新済みの移動平均を混ぜる．無効なら移動平均をそのまま使う．
+    related: [momentum]
+
+  muonBuffer:
+    name: 勾配行列の移動平均
+    symbol: 'B_t'
+    formula: '@self=@momentumRate B_{t-1}+(1-@momentumRate)@gradient{G_t}'
+    text: ゼロ行列から始め，過去の平均を95%，新しい勾配を5%使う．この行列は次の更新まで保持する．
+
+  nsSteps:
+    name: 反復回数
+    symbol: 'K'
+    formula: '@self=5'
+    text: 1回のオプティマイザ更新で多項式を適用する回数．反復のたびに2次元の行列積を計算する．
+    keywords: ns_steps
+
+example:
+  torch: |
+    import torch
+
+    def muon(w, grads, lr=0.02, decay=0.01):  # @learningRate @weightDecay
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.Muon(
+            [p], lr=lr, weight_decay=decay,  # @weightShrink
+            momentum=0.95, nesterov=True,  # @momentumRate @muonMix
+            ns_steps=5, adjust_lr_fn="original",  # @nsSteps @muonLr @shapeFactor
+        )
+        for g in grads:
+            p.grad = g  # @gradient
+            opt.step()  # @muon @muonBuffer @orthoUpdate @newtonSchulz @nsGram @nsState @nsCoeffs @nsEps @frobenius
+        return p.detach()
+  scratch: |
+    import torch
+
+    def muon(w, grads, lr=0.02, decay=0.01):  # @parameter @learningRate @weightDecay
+        m, n = w.shape
+        eta = lr * max(1, m / n)**0.5  # @muonLr @shapeFactor
+        mu = 0.95  # @momentumRate
+        buf = torch.zeros_like(w)
+        a, b, c = 3.4445, -4.775, 2.0315  # @nsCoeffs
+        for g in grads:  # @gradient
+            buf = mu*buf + (1-mu)*g  # @muonBuffer
+            update = (1-mu)*g + mu*buf  # @muonMix
+            x = (update.T if m > n else update).bfloat16()
+            x = x / x.norm().clamp_min(1e-7)  # @nsState @nsEps @frobenius
+            for _ in range(5):  # @nsSteps
+                gram = x @ x.T  # @nsGram
+                poly = torch.addmm(gram, gram, gram, beta=b, alpha=c)
+                x = torch.addmm(x, poly, x, beta=a)  # @newtonSchulz
+            direction = x.T if m > n else x  # @orthoUpdate
+            w = w * (1 - lr*decay)  # @weightShrink
+            w = torch.add(w, direction, alpha=-eta)  # @muon
+        return w
+  sample: |
+    w = torch.eye(3, 2)
+    g = torch.tensor([[0.2, 0.1], [0., -0.3], [-0.1, 0.2]])
+    print(muon(w, [g, g.flip(0)]))
+    print(muon(w.T, [g.T, g.flip(0).T]))

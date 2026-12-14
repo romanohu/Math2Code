@@ -1,0 +1,64 @@
+page:
+  name: MHA
+  english: Multi-Head Attention
+  order: 20
+  root: multiHead
+  legend: [head, concat, outputProjection, heads]
+  paper: '@attention'
+
+formulas:
+  multiHead:
+    name: マルチヘッド注意
+    symbol: '\operatorname{MHA}'
+    formula: '@self=\allowbreak @concat\,@outputProjection'
+    text: 特徴を複数のヘッドに分け，ヘッドごとに異なる注意の重みを計算する．例では既に射影したQ，K，Vをヘッド数×系列長×特徴数の形で渡す．
+    keywords: MHA マルチヘッド
+    related: [selfAttention]
+
+  concat:
+    name: ヘッドの連結
+    short: 'C'
+    symbol: '\operatorname{Concat}(@head,\ldots,@head{H_{@heads}})'
+    formula: 'C_{t,(i-1)d_v+j}=(H_i)_{tj}'
+    text: 同じ位置のヘッド出力を特徴方向に並べる．実装では系列長の軸を先頭に移動してから，後ろの2軸をまとめる．
+
+  head:
+    name: 各ヘッドの出力
+    symbol: 'H_1'
+    formula: 'H_i=@attention(@query{Q_i},@key{K_i},@attnValue{V_i})'
+    text: 1つのヘッドでスケールド内積注意を実行する．実装の先頭軸を使うと複数のヘッドを同時に処理できる．
+
+  heads:
+    name: ヘッド数
+    symbol: 'h'
+    text: 並列に計算する注意の個数である．各ヘッドのバリューの次元が同じなら，連結後の幅はその次元のh倍である．
+
+  outputProjection:
+    name: 出力射影
+    symbol: 'W_O'
+    formula: '@self\in\mathbb R^{(@heads d_v)\times d_{\mathrm{model}}}'
+    text: 連結した特徴を線形変換し，別々のヘッドから得た情報を混ぜる．
+    related: [matrixProduct]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def mha(q, k, v, wo):  # @query @key @attnValue
+        h = F.scaled_dot_product_attention(q, k, v)  # @head @heads @attention
+        joined = h.transpose(0, 1).flatten(1)  # @concat
+        return joined @ wo  # @multiHead @outputProjection
+  scratch: |
+    import torch
+
+    def mha(q, k, v, wo):  # @query @key @attnValue
+        outputs = []
+        for i in range(q.size(0)):  # @heads
+            s = q[i] @ k[i].T / k.size(-1)**0.5  # @attention
+            outputs.append(s.softmax(-1) @ v[i])  # @head
+        joined = torch.cat(outputs, dim=-1)  # @concat
+        return joined @ wo  # @multiHead @outputProjection
+  sample: |
+    x = torch.arange(8.).view(2, 2, 2) / 4
+    print(mha(x, x, x, torch.eye(4)))

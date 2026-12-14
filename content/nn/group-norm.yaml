@@ -1,0 +1,67 @@
+page:
+  name: GroupNorm
+  english: Group Normalization
+  order: 40
+  root: groupNorm
+  legend: [normGroup, grpMean, grpVariance, grpScale]
+  paper:
+    title: Group Normalization
+    url: https://arxiv.org/abs/1803.08494
+
+formulas:
+  groupNorm:
+    name: チャネルをグループに分ける正規化
+    symbol: 'y_{nchw}'
+    formula: '@self=\frac{@pixel-@grpMean}{@grpScale},\quad\allowbreak g=@normGroup'
+    text: 1サンプル内でチャネルをG組に分け，各組の全画素で標準化する．Gをチャネル数と同じにすると，倍率とバイアスを省いたこの例ではInstanceNormに一致する．
+    keywords: グループ正規化 group_norm
+    related: [instanceNorm, layerNorm]
+
+  normGroup:
+    name: 所属するグループ
+    short: 'g'
+    symbol: '\left\lfloor\frac{c}{C/G}\right\rfloor'
+    formula: 'G\mid C'
+    text: チャネル番号cは0から始める．チャネル数Cはグループ数Gで割り切れる必要がある．例は4チャネルを2組に分ける．
+
+  grpMean:
+    name: 組ごとの平均
+    symbol: '\mu_{ng}'
+    formula: '@self=\frac1M\sum_{c\in g,h,w}@pixel'
+    text: チャネルをグループに分けた後，グループ内のすべての値を平均する．1組に含まれる要素数Mはチャネル数をGで割った値と高さと幅の積である．
+
+  grpVariance:
+    name: 組ごとの分散
+    symbol: '\sigma_{ng}^2'
+    formula: '@self=\frac1M\sum_{c\in g,h,w}(@pixel-@grpMean)^2'
+    text: 同じ組の平均との差を二乗して集計する．ほかのサンプルの値は参照しない．
+
+  grpScale:
+    name: 正規化の分母
+    short: 's_{ng}'
+    symbol: '\sqrt{@grpVariance+@epsilon}'
+    formula: 's_{ng}=@self'
+    text: 同じサンプル・同じグループの画素に共通の分母である．グループ内の分散にεを加え，平方根を取る．
+    keywords: 平方根 sqrt
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def group_norm(x, groups, eps=1e-5):  # @pixel @normGroup @epsilon
+        return F.group_norm(x, groups, eps=eps)  # @groupNorm @grpMean @grpVariance @grpScale
+  scratch: |
+    import torch
+
+    def group_norm(x, groups, eps=1e-5):  # @pixel @epsilon
+        z = x.reshape(x.size(0), groups, -1)  # @normGroup
+        avg = z.mean(-1, keepdim=True)  # @grpMean
+        var = (z - avg).square().mean(-1, keepdim=True)  # @grpVariance
+        denom = (var + eps).sqrt()  # @grpScale @epsilon
+        y = (z - avg) / denom
+        return y.reshape_as(x)  # @groupNorm
+  sample: |
+    x = torch.arange(16.).reshape(1, 4, 2, 2)
+    print(group_norm(x, 2))

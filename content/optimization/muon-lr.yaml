@@ -1,0 +1,57 @@
+page:
+  name: Muonの学習率補正
+  english: Muon Learning Rate Adjustment
+  order: 32
+  root: muonLr
+  legend: [shapeFactor, matchRms, learningRate]
+  paper:
+    title: Muon is Scalable for LLM Training
+    url: https://arxiv.org/abs/2502.16982
+
+formulas:
+  muonLr:
+    name: 形状に応じた学習率
+    symbol: '\eta_{\mathrm{eff}}'
+    formula: '@self=\begin{cases}@learningRate\,@shapeFactor & \text{original}\\[4pt]@learningRate\,@matchRms & \text{RMS}\end{cases}'
+    text: PyTorchのMuonで使える2通りの補正を比べる．行数をm，列数をnとする．実装はそれぞれの補正後の学習率を返す．重み減衰には補正前の学習率を使う．
+    keywords: adjust_lr_fn Muon original match_rms_adamw
+    related: [adamW]
+
+  shapeFactor:
+    name: 標準の補正係数
+    short: 'r'
+    symbol: '\sqrt{\max(1,@rowCount/@colCount)}'
+    formula: 'r=@self'
+    text: PyTorchでadjust_lr_fnを指定しない場合の係数．横長または正方なら学習率を変えず，縦長なら行数と列数の比の平方根を掛ける．
+    keywords: original 縦横比
+
+  matchRms:
+    name: AdamWの更新量に合わせる係数
+    short: 'r_{\mathrm{RMS}}'
+    symbol: '0.2\,@sqrt{\sqrt{\max(@rowCount,@colCount)}}'
+    formula: 'r_{\mathrm{RMS}}=@self'
+    text: adjust_lr_fnにmatch_rms_adamwを指定した場合の係数．直交化後の各要素の二乗平均平方根を，AdamWで観測された約0.2に合わせるための近似．
+    keywords: RMS scaling
+
+example:
+  torch: |
+    import torch
+
+    def rates(w, lr=0.02):  # @learningRate
+        m, n = w.shape  # @rowCount @colCount
+        sizes = w.new_tensor([m, n])
+        original = (sizes[0] / sizes[1]).clamp_min(1).sqrt()  # @shapeFactor
+        matched = 0.2 * torch.sqrt(sizes.max())  # @matchRms @sqrt
+        return lr * torch.stack([original, matched])  # @muonLr
+  scratch: |
+    import torch
+
+    def rates(w, lr=0.02):  # @learningRate
+        m, n = w.shape  # @rowCount @colCount
+        original = max(1, m / n)**0.5  # @shapeFactor
+        matched = 0.2 * max(m, n)**0.5  # @matchRms @sqrt
+        return w.new_tensor([lr*original, lr*matched])  # @muonLr
+  sample: |
+    w = torch.zeros(8, 2)
+    print(rates(w))
+    print(rates(w.T))

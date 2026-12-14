@@ -1,0 +1,41 @@
+page:
+  name: ノイズ予測損失
+  english: DDPM Noise Prediction Loss
+  order: 25
+  root: noisePredLoss
+  legend: [noisePred, diffusionNoise, mse]
+  paper: '@noiseSchedule'
+
+formulas:
+  noisePredLoss:
+    name: 加えたノイズを予測する学習
+    symbol: '\mathcal L_{\rm simple}'
+    formula: '@self=\mathbb E_{x_0,t,\epsilon}\big[\allowbreak @mse{\operatorname{MSE}}(@diffusionNoise,@noisePred)\big]'
+    text: 元データから時刻tの入力を作り，実際に使った乱数をネットに当てさせる．例は計算済みの予測を受け取り，全サンプルと全成分で平均した二乗誤差を返す．
+    keywords: epsilon prediction denoising DDPM training
+    related: [ddpm]
+
+  noisePred:
+    name: モデルのノイズ予測
+    symbol: '\epsilon_\theta(x_t,t)'
+    formula: '@self=f_\theta(@ddpm,@diffusionTime)'
+    text: ノイズを含む入力と時刻を受け取り，入力と同じ形でノイズを予測する．学習時には予測側にだけ勾配を流す．
+    keywords: noise predictor U-Net denoiser
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def noise_loss(pred, eps):  # @noisePred @diffusionNoise
+        return F.mse_loss(pred, eps.detach())  # @noisePredLoss @mse
+  scratch: |
+    import torch
+
+    def noise_loss(pred, eps):  # @noisePred @diffusionNoise
+        diff = pred - eps.detach()
+        return diff.square().sum() / diff.numel()  # @noisePredLoss @mse
+  sample: |
+    eps = torch.tensor([0.5, 0.2])
+    pred = torch.tensor([0.4, 0.5])
+    print(noise_loss(pred, eps))

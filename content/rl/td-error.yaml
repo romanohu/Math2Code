@@ -1,0 +1,9 @@
+page:
+  name: TD誤差
+  english: Temporal Difference Error
+  order: 15
+  root: delta
+  legend: [reward, gamma, value]
+  paper:
+    title: Learning to predict by the methods of temporal differences
+    url: https://link.springer.com/article/10.1007/BF00115009

@@ -1,0 +1,47 @@
+page:
+  name: 標本分散と不偏分散
+  english: Sample Variance
+  order: 15
+  root: sampleVar
+  legend: [residualObs, correction, sampleMean, numSamples]
+
+formulas:
+  sampleVar:
+    name: 分母を選べる分散
+    symbol: 's_c^2'
+    formula: '@self=\frac{1}{@numSamples-@correction}\sum_{i=1}^n(@residualObs)^2'
+    text: 標本平均からのずれを二乗して足し，nまたはn−1で割る．例の3点では，nで割ると2/3，n−1で割ると1になる．
+    keywords: 分散 variance Bessel correction torch.var
+    related: [variance]
+
+  residualObs:
+    name: 標本平均からのずれ
+    symbol: '@observation-@sampleMean'
+    formula: 'd_i=@self'
+    text: 各観測値から同じ標本平均を引く．この偏差の和は必ず0になる．
+    keywords: centering 中心化
+
+  correction:
+    name: 自由度の補正
+    symbol: 'c'
+    formula: 'c\in\{0,1\},\quad n>c'
+    text: 0なら標本そのもののばらつきである．同じ分布から独立に観測したデータで母分散の不偏推定量を求めるときは1にする．
+    keywords: correction ddof 不偏分散
+
+example:
+  torch: |
+    import torch
+
+    def variance(x, correction):  # @observation @correction
+        return torch.var(x, correction=correction)  # @sampleVar @residualObs @sampleMean @numSamples
+  scratch: |
+    import torch
+
+    def variance(x, correction):  # @observation @correction
+        n = x.numel()  # @numSamples
+        mean = x.sum() / n  # @sampleMean
+        diff = x - mean  # @residualObs
+        return diff.square().sum() / (n - correction)  # @sampleVar
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    print(torch.stack([variance(x, c) for c in (0, 1)]))

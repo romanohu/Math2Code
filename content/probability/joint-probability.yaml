@@ -1,0 +1,44 @@
+page:
+  name: 同時確率
+  english: Joint Probability
+  order: 30
+  root: joint
+  legend: [eventCount, populationSize]
+
+formulas:
+  joint:
+    name: 2つの事象の同時分布
+    symbol: 'p_{ij}'
+    formula: '@self=P(X=i,Y=j)=\frac{@eventCount}{@populationSize}'
+    text: XとYが同時に指定した値を取る確率を，観測回数の割合で推定する．表の行がX，列がYである．全セルの合計は1になる．
+    keywords: 同時分布 結合分布 joint distribution
+
+  eventCount:
+    name: 組み合わせの観測回数
+    symbol: 'n_{ij}'
+    text: 2つの値が同時に現れた件数である．例では1行目の2列目が2回で，全10件に対して0.2になる．
+    keywords: 度数 分割表
+
+  populationSize:
+    name: 観測総数
+    symbol: 'N'
+    formula: '@self=\sum_{i,j}@eventCount'
+    text: 表の行と列の両方について件数を足す．少なくとも1件の観測が必要である．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def joint(counts):  # @eventCount
+        flat = F.normalize(counts.flatten(), p=1, dim=0)  # @populationSize
+        return flat.reshape_as(counts)  # @joint
+  scratch: |
+    import torch
+
+    def joint(counts):  # @eventCount
+        n = counts.sum()  # @populationSize
+        return counts / n  # @joint
+  sample: |
+    counts = torch.tensor([[1., 2.], [3., 4.]])
+    print(joint(counts))

@@ -1,0 +1,67 @@
+page:
+  name: GRU
+  english: Gated Recurrent Unit
+  order: 20
+  root: gru
+  legend: [updateGate, gruCandidate, hiddenPrev]
+  paper:
+    title: Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation
+    url: https://arxiv.org/abs/1406.1078
+
+formulas:
+  gru:
+    name: ゲートを使った状態の更新
+    symbol: 'h_t'
+    formula: '@self=(1-@updateGate)\odot @gruCandidate\allowbreak +@updateGate\odot @hiddenPrev'
+    text: 更新ゲートで，新しい候補と前の隠れ状態を混ぜる．PyTorchのGRUCellに合わせ，リセット，更新，候補の順に重みを積み，バイアスは省く．
+    keywords: GRUCell ゲート付き回帰型ニューラルネットワーク
+    related: [rnn, hadamard]
+
+  updateGate:
+    name: 更新ゲート
+    symbol: 'z_t'
+    formula: '@self=@sigmoid(W_z@seqInput+U_z @hiddenPrev)'
+    text: 値が1に近い成分ほど前の隠れ状態を残し，0に近い成分ほど新しい候補に置き換える．
+    keywords: update gate
+
+  gruCandidate:
+    name: 新しい状態の候補
+    symbol: 'n_t'
+    formula: '@self=@tanh(W_n @seqInput\allowbreak +@resetGate\odot(U_n @hiddenPrev))'
+    text: PyTorchでは隠れ状態を行列で変換した後にリセットゲートを掛ける．原論文のように先に掛ける場合とは，重みが対角でなければ結果が異なることがある．
+    keywords: new gate
+
+  resetGate:
+    name: リセットゲート
+    symbol: 'r_t'
+    formula: '@self=@sigmoid(W_r @seqInput+U_r @hiddenPrev)'
+    text: 過去の情報を新しい状態の候補にどれだけ含めるかを成分ごとに決める．
+    keywords: reset gate
+
+example:
+  torch: |
+    import torch
+
+    def step(x, h, wx, wh):  # @seqInput @hiddenPrev
+        cell = torch.nn.GRUCell(x.size(-1), h.size(-1),
+                                bias=False).to(x)
+        with torch.no_grad():
+            cell.weight_ih.copy_(wx)
+            cell.weight_hh.copy_(wh)
+        return cell(x, h)  # @gru @resetGate @updateGate @gruCandidate
+  scratch: |
+    import torch
+
+    def step(x, h, wx, wh):  # @seqInput @hiddenPrev
+        xr, xz, xn = (x @ wx.T).chunk(3, -1)
+        hr, hz, hn = (h @ wh.T).chunk(3, -1)
+        r = (xr + hr).sigmoid()  # @resetGate
+        z = (xz + hz).sigmoid()  # @updateGate
+        n = (xn + r * hn).tanh()  # @gruCandidate
+        return (1 - z) * n + z * h  # @gru
+  sample: |
+    x = torch.tensor([[1., -1.]])
+    h = torch.tensor([[0.5, 0.2]])
+    wx = torch.arange(12.).reshape(6, 2) / 10
+    wh = wx.flip(0)
+    print(step(x, h, wx, wh))

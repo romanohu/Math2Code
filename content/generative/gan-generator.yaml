@@ -1,0 +1,44 @@
+page:
+  name: GANの生成器
+  english: Non-Saturating GAN Loss
+  order: 45
+  root: ganGenerator
+  legend: [fakeScore, genSlope]
+  paper: '@gan'
+
+formulas:
+  ganGenerator:
+    name: 生成器の非飽和損失
+    symbol: 'L_G'
+    formula: '@self=-\mathbb E_z[\log @fakeScore],\quad\allowbreak @genSlope'
+    text: 生成例を本物と判定させる方向に，生成器を更新する．生成器の更新時は生成例をdetachせず，識別器の入力まで勾配を戻す．例では損失と各ロジットに対する平均前の微分を返す．
+    keywords: non saturating generator loss GAN
+    related: [gan, ceGrad]
+
+  genSlope:
+    name: 生成例のロジットに対する勾配
+    short: '\partial_s\ell_G'
+    symbol: '\frac{\partial \ell_G}{\partial s}=D(G(z))-1'
+    formula: '\ell_G(s)=-\log @sigmoid(s)'
+    text: 識別器が生成例を確信を持って偽物と判定すると，勾配は−1に近づく．このため学習初期にも大きな更新信号が残る．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def generator(fake):  # @fakeScore
+        loss = F.binary_cross_entropy_with_logits(
+            fake, torch.ones_like(fake), reduction="none")  # @ganGenerator
+        grad = torch.autograd.grad(loss.sum(), fake)[0]  # @genSlope
+        return loss.mean(), grad
+  scratch: |
+    import torch
+
+    def generator(fake):  # @fakeScore
+        loss = torch.logaddexp(-fake, torch.zeros_like(fake))  # @ganGenerator
+        grad = fake.sigmoid() - 1  # @genSlope
+        return loss.mean(), grad
+  sample: |
+    fake = torch.tensor([-6., 0., 6.], requires_grad=True)
+    print(generator(fake))

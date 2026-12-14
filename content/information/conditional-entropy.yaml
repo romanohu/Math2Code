@@ -1,0 +1,40 @@
+page:
+  name: 条件付きエントロピー
+  english: Conditional Entropy
+  order: 15
+  root: conditionalEntropy
+  legend: [marginal, rowEntropy, conditional, entropy]
+  paper: '@entropy'
+
+formulas:
+  conditionalEntropy:
+    name: 観測後に残る不確実性
+    symbol: 'H(Y\mid X)'
+    formula: '@self=\sum_i @marginal\,@rowEntropy{@entropy{H}(@conditional{p_{Y\mid X=i}})}'
+    text: Xが分かった後に残るYの不確実性を，Xの出現確率で平均する．例では1行目のYは確定し，2行目だけ2通りが等確率なので，結果はlog 2の半分である．
+    keywords: conditional entropy 条件付き情報量
+
+  rowEntropy:
+    name: 条件ごとのエントロピー
+    symbol: 'H_i'
+    formula: '@self=-\sum_j p(j\mid i)\log p(j\mid i)'
+    text: Xをある値に固定したときのYのエントロピーである．例では条件ごとの確率分布を1行ずつ与える．
+
+example:
+  torch: |
+    import torch
+
+    def conditional_entropy(px, given):  # @marginal @conditional
+        h = torch.special.entr(given).sum(-1)  # @rowEntropy @entropy
+        return torch.dot(px, h)  # @conditionalEntropy
+  scratch: |
+    import torch
+
+    def conditional_entropy(px, given):  # @marginal @conditional
+        logp = torch.where(given > 0, given, 1.).log()
+        h = -(given * logp).sum(-1)  # @rowEntropy @entropy
+        return (px * h).sum()  # @conditionalEntropy
+  sample: |
+    px = torch.tensor([0.5, 0.5])
+    given = torch.tensor([[1., 0.], [0.5, 0.5]])
+    print(conditional_entropy(px, given))

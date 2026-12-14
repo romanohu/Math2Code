@@ -1,0 +1,61 @@
+page:
+  name: GRPO
+  english: Group Relative Policy Optimization
+  order: 30
+  root: grpo
+  legend: [groupReward, groupMean, groupStd]
+  paper:
+    title: "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models"
+    url: https://arxiv.org/abs/2402.03300
+
+formulas:
+  grpo:
+    name: グループ内のアドバンテージ
+    symbol: '\hat A_i^{\rm group}'
+    formula: '@self=\frac{@groupReward-@groupMean}{@groupStd}'
+    text: 同じ質問への複数の回答を比較し，平均をどれだけ上回ったかを標準偏差単位で測る．ここでは最終報酬を使う場合の推定部分を扱う．各回答の全トークンにこの値を使い，PPOと同様に確率比をクリップする．
+    keywords: DeepSeekMath group relative policy optimization グループ相対方策最適化
+    related: [ppo, rlhfReward]
+
+  groupReward:
+    name: 回答ごとの報酬
+    symbol: 'r_i'
+    text: 行が質問，列が同じ質問から生成した回答である．標準化は行ごとに独立に行う．
+    keywords: outcome reward
+
+  groupMean:
+    name: 質問ごとの平均報酬
+    related: [sampleMean]
+    symbol: '\bar r'
+    formula: '@self=\frac1G\sum_{j=1}^G @groupReward{r_j}'
+    text: 同じ質問へのG個の報酬だけで基準値を計算する．難易度の異なる質問の報酬は混ぜない．
+
+  groupStd:
+    name: 報酬の標準偏差
+    symbol: 's_r'
+    formula: '@self=@sqrt{\sqrt{\frac1G\sum_{j=1}^G(@groupReward{r_j}-@groupMean)^2}}'
+    text: 例ではGで割る標準偏差を用う．全回答が同じ報酬なら分母を1に置き換え，優劣がないグループの結果をすべて0にする．
+    keywords: correction population std
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def group_advantage(r):  # @groupReward
+        std, mean = torch.std_mean(
+            r, dim=-1, correction=0, keepdim=True)  # @groupMean @groupStd @sqrt
+        return (r - mean) / std.masked_fill(std == 0, 1)  # @grpo
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def group_advantage(r):  # @groupReward
+        mean = r.sum(-1, keepdim=True) / r.size(-1)  # @groupMean
+        diff = r - mean
+        std = diff.square().mean(-1, keepdim=True).sqrt()  # @groupStd @sqrt
+        return diff / torch.where(std > 0, std, 1.)  # @grpo
+  sample: |
+    r = torch.tensor([[0., 1., 2.], [3., 3., 3.]])
+    print(group_advantage(r))

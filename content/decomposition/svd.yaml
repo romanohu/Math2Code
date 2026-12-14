@@ -1,0 +1,57 @@
+page:
+  name: 特異値分解
+  english: Singular Value Decomposition
+  order: 20
+  root: svd
+  legend: [leftBasis, singularValues, rightBasis]
+  paper:
+    label: 基礎論文
+    title: Calculating the Singular Values and Pseudo-Inverse of a Matrix
+    url: https://doi.org/10.1137/0702016
+
+formulas:
+  svd:
+    name: 行列を直交変換と伸縮に分ける分解
+    symbol: 'A'
+    formula: '@self=@leftBasis\,@singularValues\,@rightBasis'
+    text: 長方形の行列にも使える分解である．入力の方向をそろえ，各軸を伸縮し，出力側の向きに変換する．例では列が一次独立な縦長の行列を薄いSVDで分解し，降順の特異値と復元した行列を返す．
+    keywords: SVD torch.linalg.svd reduced SVD
+
+  leftBasis:
+    name: 左特異ベクトル
+    symbol: 'U'
+    formula: '@self^{\mathsf T}U=I_k'
+    text: 出力側の互いに直交する単位ベクトルを列に並べる．薄い分解ではkは行数と列数の小さい方である．
+
+  singularValues:
+    name: 特異値の対角行列
+    symbol: '\Sigma'
+    formula: '\sigma_i=@sqrt{\sqrt{@eigen{\lambda_i}(@gramMatrix)}}'
+    text: 特異値はすべて非負である．列数が行数以下なら，グラム行列の固有値の平方根から求められる．小さな特異値の精度が必要なら直接SVDを使う．
+    keywords: singular values svdvals
+
+  rightBasis:
+    name: 右特異ベクトルの転置
+    symbol: 'V^{\mathsf T}'
+    formula: 'V^{\mathsf T}V=I_k'
+    text: 入力側の方向を行ごとに並べた行列である．PyTorchのsvdが3番目に返すVhは，実数では転置済みである．
+
+example:
+  torch: |
+    import torch
+
+    def decompose(a):  # @svd
+        u, s, vh = torch.linalg.svd(a, full_matrices=False)  # @leftBasis @singularValues @rightBasis @sqrt
+        return s, (u * s) @ vh  # @svd
+  scratch: |
+    import torch
+
+    def decompose(a):  # @svd
+        eig, vectors = torch.linalg.eigh(a.T @ a)
+        v = vectors.flip(1)  # @rightBasis
+        s = eig.flip(0).sqrt()  # @singularValues @sqrt
+        u = (a @ v) / s  # @leftBasis
+        return s, u @ torch.diag(s) @ v.T  # @svd
+  sample: |
+    a = torch.tensor([[3., 1.], [1., 3.], [0., 0.]])
+    print(decompose(a))

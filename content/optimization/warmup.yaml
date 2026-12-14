@@ -1,0 +1,67 @@
+page:
+  name: 線形ウォームアップ
+  english: Linear Learning Rate Warmup
+  order: 40
+  root: warmup
+  legend: [startRatio, schedStep, scheduleLength, peakRate]
+  paper:
+    label: 基礎論文
+    title: "Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour"
+    url: https://arxiv.org/abs/1706.02677
+
+formulas:
+  warmup:
+    name: 学習率を直線的に引き上げる操作
+    symbol: '\eta_t'
+    formula: '@self=@peakRate\left[@startRatio+(1-@startRatio)\frac{@schedStep}{@scheduleLength}\right]'
+    text: 学習の初期に小さな学習率から始め，決めた回数で基準値に達するように増やす．例では0.02から0.1まで4回かけて増やす．
+    keywords: lr_scheduler LinearLR ウォームアップ 学習率スケジューラ
+    related: [sgd]
+
+  startRatio:
+    name: 初期学習率の割合
+    symbol: 'r'
+    formula: '@self=\eta_0/@peakRate'
+    text: 基準の学習率の何倍から始めるかを指定する．例の0.2は20%から開始する設定．
+
+  schedStep:
+    name: スケジューラの進行位置
+    symbol: 't'
+    formula: '@self\in\{0,1,\ldots,@scheduleLength\}'
+    text: 最初の更新に使う学習率がt=0に対応する．オプティマイザで更新した後にスケジューラを1回進める．
+    keywords: scheduler step
+
+  scheduleLength:
+    name: 学習率を変える回数
+    symbol: 'T'
+    text: 開始値から終了値へ移るまでのステップ数．開始値を含めると記録される学習率はT＋1個になる．
+
+  peakRate:
+    name: 基準となる学習率
+    symbol: '\eta_{\max}'
+    text: この区間で使う最大の学習率．実装ではオプティマイザの作成時に渡す．
+    keywords: base learning rate
+
+example:
+  torch: |
+    import torch
+
+    def warmup(lr=0.1, steps=4, start=0.2):  # @peakRate
+        p = torch.nn.Parameter(torch.zeros(1))
+        opt = torch.optim.SGD([p], lr=lr)
+        sched = torch.optim.lr_scheduler.LinearLR(
+            opt, start_factor=start, total_iters=steps)  # @startRatio @scheduleLength
+        rates = [sched.get_last_lr()[0]]
+        for _ in range(steps):
+            opt.step()
+            sched.step()  # @schedStep
+            rates.append(sched.get_last_lr()[0])  # @warmup
+        return torch.tensor(rates)
+  scratch: |
+    import torch
+
+    def warmup(lr=0.1, steps=4, start=0.2):  # @peakRate @scheduleLength @startRatio
+        t = torch.arange(steps+1)  # @schedStep
+        return lr * (start + (1-start)*t/steps)  # @warmup
+  sample: |
+    print(warmup())

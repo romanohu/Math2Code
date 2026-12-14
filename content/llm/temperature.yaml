@@ -1,0 +1,45 @@
+page:
+  name: 温度付きSoftmax
+  english: Temperature Scaling
+  order: 20
+  root: tempered
+  legend: [temperature, scaledLogits, softmax]
+
+formulas:
+  tempered:
+    name: 温度を使った分布
+    symbol: 'p_i'
+    formula: '@self=@softmax\!\left(@scaledLogits\right)_i'
+    text: ロジット全体を正の温度で割ってからSoftmaxに渡す．温度を下げると上位の候補に確率が集中し，上げると一様分布に近づく．
+    keywords: temperature sampling サンプリング 温度パラメータ
+
+  temperature:
+    name: 温度
+    symbol: '\tau'
+    formula: '@self>0'
+    text: 1なら通常のSoftmaxである．0では割れないので，最大の候補を決定的に選ぶときはargmaxを使う．
+
+  scaledLogits:
+    name: 調整後のロジット
+    symbol: '\frac{z}{@temperature}'
+    formula: 'u_i=\frac{@logit}{@temperature}'
+    text: 正の定数で割るため候補の順位は保たれる．候補間の点数差は温度の逆数倍になる．
+
+example:
+  torch: |
+    import torch
+
+    def probabilities(logits, temperature):  # @temperature @logit
+        scaled = logits / temperature  # @scaledLogits
+        return torch.softmax(scaled, -1)  # @tempered @softmax
+  scratch: |
+    import torch
+
+    def probabilities(logits, temperature):  # @temperature @logit
+        z = (logits - logits.amax(-1, keepdim=True))
+        weights = (z / temperature).exp()  # @scaledLogits
+        return weights / weights.sum(-1, keepdim=True)  # @tempered @softmax
+  sample: |
+    z = torch.tensor([0., 1., 2.])
+    print(probabilities(z, 0.5))
+    print(probabilities(z, 2.0))

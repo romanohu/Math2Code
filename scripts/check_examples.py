@@ -12,7 +12,7 @@ def run(example, mode, filename):
     torch.manual_seed(0)
     exec(compile(program, f"{filename} ({mode})", "exec"), {"print": outputs.append})
     if not outputs:
-        raise ValueError(f"{filename} — sample に print が必要です")
+        raise ValueError(f"{filename} — sample に print が必要")
     return outputs
 
 

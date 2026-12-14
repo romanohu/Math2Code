@@ -12,57 +12,72 @@ formulas:
   adam:
     name: Adamの更新式
     symbol: '\theta_{t+1}'
-    formula: '@self = @parameter - @learningRate\,\frac{@firstHat}{\sqrt{@secondHat}+@adamEps}'
-    text: 勾配の移動平均を，勾配の二乗の移動平均でスケーリングして更新します．例では同じパラメータに対し，勾配を順に渡して内部状態を引き継ぎます．
-    related: [sgd]
+    formula: '@self = @parameter - @adamStep'
+    text: 勾配の移動平均を，勾配の二乗の移動平均でスケーリングして更新する．例では同じパラメータに対し，勾配を順に渡して内部状態を引き継ぐ．
+    related: [momentum, rmsprop]
+
+  adamStep:
+    name: Adamの更新量
+    short: '\Delta_t'
+    symbol: '@learningRate\,\frac{@firstHat}{@adamScale+@adamEps}'
+    formula: '\Delta_t=@self'
+    text: 各成分で一次モーメントを勾配の大きさに応じて割り，学習率を掛ける．この量をパラメータから引く．
+    related: [adam, adamW]
+
+  adamScale:
+    name: 二次モーメントの平方根
+    symbol: '\sqrt{@secondHat}'
+    formula: 's_t=@self'
+    text: 勾配の二乗平均を元の単位に戻す．値が大きい成分ほど，分子が同じでも更新幅が小さくなる．Adamでは平方根を取った後にεを足す．
+    keywords: sqrt
 
   firstHat:
     name: 補正後の一次モーメント
     symbol: '\hat m_t'
     formula: '@self=\frac{@first}{1-@betaOne^{@iteration}}'
-    text: 移動平均を0から始めると，学習初期の値は0に偏ります．これまでの重みの合計で割り，偏りを補正します．
+    text: 移動平均を0から始めると，学習初期の値は0に偏る．これまでの重みの合計で割り，偏りを補正する．
 
   secondHat:
     name: 補正後の二次モーメント
     symbol: '\hat v_t'
     formula: '@self=\frac{@second}{1-@betaTwo^{@iteration}}'
-    text: 勾配の二乗の移動平均に対して初期値の偏りを補正します．平方根を取ると勾配の典型的な大きさが得られます．
+    text: 勾配の二乗の移動平均に対して初期値の偏りを補正する．平方根を取ると勾配の典型的な大きさが得られる．
 
   first:
     name: 一次モーメント
     symbol: 'm_t'
     formula: '@self=@betaOne m_{t-1}+(1-@betaOne)@gradient'
-    text: 勾配を指数移動平均した値です．直近の勾配の方向を平滑化します．
+    text: 勾配を指数移動平均した値である．直近の勾配の方向を平滑化する．
 
   second:
     name: 二次モーメント
     symbol: 'v_t'
     formula: '@self=@betaTwo v_{t-1}+(1-@betaTwo)@gradient^2'
-    text: 勾配を成分ごとに二乗し，指数移動平均した値です．中心化せずに計算します．
+    text: 勾配を成分ごとに二乗し，指数移動平均した値である．中心化せずに計算する．
 
   betaOne:
     name: 一次の減衰率
     symbol: '\beta_1'
     formula: '@self=0.9'
-    text: 前回の一次モーメントを残す割合です．例では過去の値を90%，今の勾配を10%使います．
+    text: 前回の一次モーメントを残す割合である．例では過去の値を90%，今の勾配を10%使う．
 
   betaTwo:
     name: 二次の減衰率
     symbol: '\beta_2'
     formula: '@self=0.999'
-    text: 前回の二次モーメントを残す割合です．1に近いほど長い期間の勾配の大きさを反映します．
+    text: 前回の二次モーメントを残す割合である．1に近いほど長い期間の勾配の大きさを反映する．
 
   iteration:
     name: 更新回数
     symbol: 't'
     formula: '@self=1,2,\ldots'
-    text: 1から始まる更新の通し番号です．値が大きくなると偏りの補正係数は1に近づきます．
+    text: 1から始まる更新の通し番号である．値が大きくなると偏りの補正係数は1に近づく．
 
   adamEps:
     name: 安定化項
     symbol: '\epsilon'
     formula: '@self=10^{-8}'
-    text: 0に近い値による除算を避けるため，平方根を取った後に加える小さな定数です．
+    text: 0に近い値による除算を避ける定数．Adamでは平方根を取った後，AdaMaxでは最大値を取る前に加える．
 
 example:
   torch: |
@@ -75,7 +90,7 @@ example:
         )
         for grad in grads:  # @iteration
             p.grad = grad  # @gradient
-            opt.step()  # @adam @firstHat @secondHat @first @second
+            opt.step()  # @adam @adamStep @adamScale @firstHat @secondHat @first @second
         return p.detach()
   scratch: |
     import torch
@@ -89,7 +104,9 @@ example:
             v = b2 * v + (1 - b2) * g.square()  # @second
             m_hat = m / (1 - b1**t)  # @firstHat
             v_hat = v / (1 - b2**t)  # @secondHat
-            w = w - lr * m_hat / (v_hat.sqrt() + 1e-8)  # @adam @adamEps
+            scale = v_hat.sqrt()  # @adamScale
+            step = lr * m_hat / (scale + 1e-8)  # @adamStep @adamEps
+            w = w - step  # @adam
         return w
   sample: |
     w = torch.tensor([1., 2.])

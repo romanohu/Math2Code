@@ -9,15 +9,15 @@ export function Copy({ value, label, text, icon = 'copy' }: {
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
-      setState('コピーしました')
+      setState('コピー完了')
     } catch {
-      setState('コピーできませんでした')
+      setState('コピーに失敗')
     }
     setTimeout(() => setState(''), 1600)
   }
 
   return <button className="icon-btn copy" aria-label={label} title={label} onClick={copy}>
-    <Icon name={state === 'コピーしました' ? 'check' : icon} size={text ? 16 : 18} />
+    <Icon name={state === 'コピー完了' ? 'check' : icon} size={text ? 16 : 18} />
     {text}
     <span role="status">{state}</span>
   </button>

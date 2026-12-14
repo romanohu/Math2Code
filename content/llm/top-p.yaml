@@ -1,0 +1,63 @@
+page:
+  name: Top-p
+  english: Nucleus Sampling
+  order: 24
+  root: topP
+  legend: [prefixMass, nucleusSize, cutoff, truncated]
+  paper:
+    title: The Curious Case of Neural Text Degeneration
+    url: https://arxiv.org/abs/1904.09751
+
+formulas:
+  topP:
+    name: 累積確率で絞った分布
+    symbol: 'p_i^{(\rho)}'
+    formula: '@nucleusSize=\min\{k:@prefixMass\geq @cutoff\},\allowbreak\quad @self=@truncated(@topSet{S_{k^*}})'
+    text: 確率の高い候補から順に足し，指定した質量に初めて達する候補まで残す．分布が鋭いときは候補が少なく，平らなときは多くなる．
+    keywords: top p nucleus sampling 核サンプリング
+    related: [topK, tempered]
+
+  prefixMass:
+    name: 上位の確率の和
+    symbol: 'C_k'
+    formula: '@self=\sum_{j=1}^k @probability{p_{i_j}}'
+    text: 降順に並べた確率の累積和である．候補を足す直前の値がしきい値未満なら，その候補は必要である．
+    keywords: cumsum
+
+  nucleusSize:
+    name: 必要な候補数
+    symbol: 'k^*'
+    formula: 'C_{k^*-1}<@cutoff\leq C_{k^*}'
+    text: しきい値を超える最初の候補も含めるのがポイントである．1番目の候補だけで十分なら，候補数は1である．
+
+  cutoff:
+    name: 累積確率のしきい値
+    symbol: '\rho'
+    formula: '0<@self\leq1'
+    text: 候補全体で維持したい確率の下限である．例の0.8では，上位2つの合計が0.75なので，3つ目まで残す．
+
+example:
+  torch: |
+    import torch
+
+    def top_p(p, cutoff=0.8):  # @probability @cutoff
+        weights, ids = p.sort(descending=True)
+        mass = weights.cumsum(0)  # @prefixMass
+        keep = torch.cat((mass.new_zeros(1), mass[:-1])) < cutoff  # @nucleusSize
+        out = torch.zeros_like(p).scatter(0, ids, weights * keep)  # @topSet @topP
+        return out / out.sum()  # @truncated
+  scratch: |
+    import torch
+
+    def top_p(p, cutoff=0.8):  # @probability @cutoff
+        out = torch.zeros_like(p)
+        total = p.new_zeros(())
+        for i in p.argsort(descending=True):  # @topSet
+            out[i] = p[i]  # @topP
+            total = total + p[i]  # @prefixMass
+            if total >= cutoff:  # @nucleusSize
+                break
+        return out / total  # @truncated
+  sample: |
+    p = torch.tensor([0.1, 0.25, 0.5, 0.15])
+    print(top_p(p))

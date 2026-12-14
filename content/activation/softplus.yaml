@@ -1,0 +1,44 @@
+page:
+  name: Softplus
+  english: Smooth Rectifier
+  order: 24
+  root: softplus
+  legend: [softplusTail, positivePart, actX]
+  paper:
+    label: 基礎論文
+    title: Incorporating Second-Order Functional Knowledge for Better Option Pricing
+    url: https://papers.nips.cc/paper/2000/hash/44968aece94f667e4095002d140b5896-Abstract.html
+
+formulas:
+  softplus:
+    name: 滑らかな整流関数
+    symbol: '\operatorname{softplus}'
+    formula: '@self(@actX)=\log(1+e^x)\allowbreak =@positivePart+@softplusTail'
+    text: ReLUの角を滑らかにした関数である．微分するとSigmoidになる．右端の式を使うと，指数関数に正の大きな値を入れずに計算できる．
+    keywords: ソフトプラス log1p
+    related: [relu, sigmoid]
+
+  softplusTail:
+    name: 滑らかにする補正項
+    short: 'c(x)'
+    symbol: '\log(1+e^{-\lvert @actX\rvert})'
+    text: 原点ではlog 2で，原点から遠ざかるほど0に近づく．小さい補正を保つためにlog1pを使う．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def softplus(x):  # @actX
+        return F.softplus(x)  # @softplus @positivePart @softplusTail
+  scratch: |
+    import torch
+
+    def softplus(x):  # @actX
+        pos = torch.where(x >= 0, x, 0.)  # @positivePart
+        exponent = torch.where(x >= 0, -x, x)
+        tail = torch.log1p(exponent.exp())  # @softplusTail
+        return pos + tail  # @softplus
+  sample: |
+    x = torch.tensor([-5., 0., 3., 100.])
+    print(softplus(x))

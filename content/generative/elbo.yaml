@@ -1,0 +1,63 @@
+page:
+  name: 変分下限
+  english: Evidence Lower Bound
+  order: 5
+  root: elbo
+  legend: [expectedLogLike, posteriorKl, latentPosterior, decoder]
+  paper: '@reparam'
+
+formulas:
+  elbo:
+    name: 対数周辺尤度の下限
+    symbol: '\mathcal L_{\mathrm{ELBO}}'
+    formula: '@self=@expectedLogLike\allowbreak -@posteriorKl'
+    text: 直接計算しにくいlog p(x)を下から近似する．真の事後分布と近似事後分布が一致すると等号が成り立つ．例では1データにつき複数の潜在標本で期待値を推定し，KLには計算済みの値を使う．
+    keywords: ELBO evidence lower bound 変分推論 変分下限
+
+  expectedLogLike:
+    name: 再構成の対数尤度の期待値
+    short: '\mathbb E_q[\log p]'
+    symbol: '\mathbb E_{@latentPosterior}[\log @decoder]'
+    formula: '@self\approx\frac1K\sum_{k=1}^K\log p_\theta(x\mid z_k)'
+    text: 近似事後分布からK個の潜在変数を取り出し，元の入力に割り当てた対数尤度を平均する．例では行がデータ，列が潜在標本である．
+    related: [expectation]
+
+  latentPosterior:
+    name: 近似事後分布
+    symbol: 'q_\phi(z\mid x)'
+    text: 入力ごとにエンコーダが出力する潜在変数の分布である．正規分布なら再パラメータ化を使える．
+    keywords: variational posterior encoder
+    related: [reparam]
+
+  decoder:
+    name: デコーダの分布
+    symbol: 'p_\theta(x\mid z)'
+    text: 潜在変数zを与えたときのデータ分布である．二値データならベルヌーイ分布で表せる．
+    keywords: decoder likelihood
+    related: [bernoulli]
+
+  posteriorKl:
+    name: 事前分布へのKL
+    short: 'D_{\mathrm{KL}}(q\parallel p)'
+    symbol: '@kl(@latentPosterior\parallel p(z))'
+    formula: '@self=\mathbb E_q\!\left[\log\frac{q_\phi(z\mid x)}{p(z)}\right]'
+    text: 潜在表現が事前分布から離れるほど，下限が小さくなる．近似事後分布を基準にしたKLなので，分布の順に注意する．
+    related: [gaussianKl]
+
+example:
+  torch: |
+    import torch
+
+    def elbo(logp, kl):  # @latentPosterior @decoder @posteriorKl
+        reconstruction = torch.mean(logp, dim=-1)  # @expectedLogLike
+        return reconstruction - kl  # @elbo
+  scratch: |
+    import torch
+
+    def elbo(logp, kl):  # @latentPosterior @decoder @posteriorKl
+        reconstruction = logp.sum(-1) / logp.size(-1)  # @expectedLogLike
+        return reconstruction - kl  # @elbo
+  sample: |
+    logp = torch.tensor([[-2., -4.], [-1., -2.]])
+    kl = torch.tensor([0.5, 0.2])
+    print(elbo(logp, kl))

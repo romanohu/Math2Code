@@ -1,0 +1,52 @@
+page:
+  name: Dueling DQN
+  english: Dueling Network Architecture
+  order: 20
+  root: dueling
+  legend: [valueStream, advantageStream, meanAction]
+  paper:
+    title: Dueling Network Architectures for Deep Reinforcement Learning
+    url: https://arxiv.org/abs/1511.06581
+
+formulas:
+  dueling:
+    name: 状態と行動の2つの出力の合成
+    symbol: 'Q(s,a)'
+    formula: '@self=@valueStream+@advantageStream-@meanAction'
+    text: 状態だけで決まる基準値と，行動による違いを別々に学習する．行動方向の平均を差し引くので，出力したQ値を行動間で平均すると基準値に戻る．
+    keywords: dueling network デュエリング
+    related: [dqn]
+
+  valueStream:
+    name: 状態ごとの基準値
+    symbol: 'V(s)'
+    text: 各状態に対して1個だけ出力する．形をバッチ数×1にすると，全行動に同じ値を足せる．
+
+  advantageStream:
+    name: 行動別スコア
+    symbol: 'A(s,a)'
+    text: 行動数と同じ数だけ出力する比較用スコアである．全スコアに同じ定数を加えても，合成したQ値は変わらない．
+
+  meanAction:
+    name: 行動間の平均
+    symbol: '\bar A(s)'
+    formula: '@self=\frac1K\sum_{a''=1}^K @advantageStream{A(s,a'')}'
+    text: 同じ状態のK個のスコアを平均する．バッチ方向には平均しない．
+
+example:
+  torch: |
+    import torch
+
+    def dueling(v, a):  # @valueStream @advantageStream
+        center = a.mean(dim=-1, keepdim=True)  # @meanAction
+        return v + (a - center)  # @dueling
+  scratch: |
+    import torch
+
+    def dueling(v, a):  # @valueStream @advantageStream
+        center = a.sum(-1) / a.size(-1)  # @meanAction
+        return v + a - center[:, None]  # @dueling
+  sample: |
+    v = torch.tensor([[2.], [4.]])
+    a = torch.tensor([[1., 3.], [2., 2.]])
+    print(dueling(v, a))

@@ -1,0 +1,39 @@
+page:
+  name: 行列のランク
+  english: Matrix Rank
+  order: 25
+  root: matrixRank
+  legend: [singularValues, svThreshold]
+
+formulas:
+  matrixRank:
+    name: 独立な方向の数
+    symbol: '\operatorname{rank}(A)'
+    formula: '@self=\#\{i:@singularValues{\sigma_i}>@svThreshold\}'
+    text: 線形変換で残る独立な方向の数である．数値計算では誤差を考慮し，しきい値より大きい特異値を数える．例は2列目が1列目の2倍なのでランクは1である．
+    keywords: 階数 matrix_rank low rank
+    related: [svd, lora]
+
+  svThreshold:
+    name: 特異値のしきい値
+    symbol: '\tau'
+    formula: '@self=\rho\max_i @singularValues{\sigma_i}'
+    text: ここでは最大特異値に相対許容誤差ρを掛ける．この値以下の特異値は数値上の0として扱う．
+    keywords: rtol tolerance
+
+example:
+  torch: |
+    import torch
+
+    def rank(a, rtol=1e-5):  # @svThreshold
+        return torch.linalg.matrix_rank(a, rtol=rtol)  # @matrixRank @singularValues
+  scratch: |
+    import torch
+
+    def rank(a, rtol=1e-5):
+        s = torch.linalg.svdvals(a)  # @singularValues
+        threshold = rtol * s.max()  # @svThreshold
+        return (s > threshold).sum()  # @matrixRank
+  sample: |
+    a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
+    print(rank(a))

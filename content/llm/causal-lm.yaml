@@ -1,0 +1,64 @@
+page:
+  name: 次トークン予測
+  english: Causal Language Modeling
+  order: 10
+  root: causalLM
+  legend: [nextNll, prefix, tokenId, seqLen]
+  paper:
+    label: 基礎論文
+    title: Language Models are Few-Shot Learners
+    url: https://arxiv.org/abs/2005.14165
+
+formulas:
+  causalLM:
+    name: 自己回帰モデルの損失
+    symbol: '\mathcal L_{\mathrm{LM}}'
+    formula: '@self=\frac1{@seqLen-1}\sum_{t=0}^{T-2}@nextNll'
+    text: 時刻tの出力を，次のトークンの正解ラベルと比較する．例はパディングのない長さ2以上の系列である．最後のロジットと先頭のラベルは組にならない．
+    keywords: CLM causal LM autoregressive teacher forcing next token prediction GPT
+    related: [causal, crossEntropy, embedding]
+
+  nextNll:
+    name: 次の語の負の対数尤度
+    short: '\ell_t'
+    symbol: '-\log p_\theta(@tokenId{i_{t+1}}\mid @prefix)'
+    formula: '@self=-@logSoftmax(z_t)_{i_{t+1}}'
+    text: 時刻tまでの情報だけから正解の次トークンを予測する．正解に割り当てた確率が低いほど，この項は大きくなる．
+    keywords: token NLL
+
+  prefix:
+    name: 観測済みの文脈
+    symbol: 'i_{0:t}'
+    formula: '@self=(@tokenId{i_0},\ldots,@tokenId)'
+    text: 入力の先頭から時刻tまでのトークン列である．因果マスクを使えば，全位置の予測を1回の順伝播でまとめて計算できる．
+    keywords: context 文脈
+    related: [causal]
+
+  seqLen:
+    name: 系列長
+    symbol: 'T'
+    text: 入力に含まれるトークンの数である．次トークン予測では，系列内で隣り合う組の数はこの値より1つ少なくなる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def lm_loss(logits, ids):  # @seqLen
+        z = logits[:-1]  # @prefix
+        targets = ids[1:]  # @tokenId
+        return F.cross_entropy(z, targets)  # @causalLM @nextNll @logSoftmax
+  scratch: |
+    import torch
+
+    def lm_loss(logits, ids):
+        z = logits[:-1]  # @prefix
+        z = z - z.amax(-1, keepdim=True)
+        logp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
+        t = torch.arange(len(ids) - 1, device=ids.device)  # @seqLen
+        nll = -logp[t, ids[1:]]  # @tokenId @nextNll
+        return nll.mean()  # @causalLM
+  sample: |
+    z = torch.tensor([[1., 0.], [0., 2.], [1., 1.]])
+    ids = torch.tensor([1, 0, 1])
+    print(lm_loss(z, ids))

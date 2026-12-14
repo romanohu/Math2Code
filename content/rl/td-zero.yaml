@@ -1,0 +1,34 @@
+page:
+  name: TD(0)
+  english: One-Step Temporal Difference Learning
+  order: 17
+  root: tdZero
+  legend: [rate, delta, value]
+  paper: '@delta'
+
+formulas:
+  tdZero:
+    name: 状態価値を1ステップで更新
+    symbol: 'V_{\mathrm{new}}(s_t)'
+    formula: '@self=@value+@rate\,@delta'
+    text: 報酬と次状態の推定値から作ったTD誤差を，現在の状態価値に反映する．例では1.2に誤差0.592の10%を足し，1.2592に更新する．終端に達したときは次の価値を0にする．
+    keywords: TD0 temporal difference ブートストラップ
+    related: [bellman, nStep]
+
+example:
+  torch: |
+    import torch
+
+    def td(value, next_v, reward, done, lr=0.1, gamma=0.99):  # @value @rate @gamma @reward
+        target = reward if done else reward + gamma * next_v
+        return torch.lerp(value, target, lr)  # @tdZero @delta
+  scratch: |
+    import torch
+
+    def td(value, next_v, reward, done, lr=0.1, gamma=0.99):  # @value @rate @reward @gamma
+        future = 0. if done else next_v
+        delta = reward + gamma * future - value  # @delta
+        return value + lr * delta  # @tdZero
+  sample: |
+    v = torch.tensor(1.2)
+    print(td(v, torch.tensor(0.8), torch.tensor(1.), False))

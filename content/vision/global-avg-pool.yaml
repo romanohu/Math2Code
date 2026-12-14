@@ -1,0 +1,41 @@
+page:
+  name: 大域平均プーリング
+  english: Global Average Pooling
+  order: 40
+  root: globalPool
+  legend: [pixel, spatialSize]
+  paper:
+    label: 基礎論文
+    title: Network In Network
+    url: https://arxiv.org/abs/1312.4400
+
+formulas:
+  globalPool:
+    name: チャネルごとの空間平均
+    symbol: 'y_{nc}'
+    formula: '@self=\frac1{@spatialSize}\sum_{h,w}@pixel'
+    text: 画像全体をチャネルごとに平均し，N枚の画像をN行C列の特徴に変える．入力の高さや幅が変わっても，分類器へ渡す特徴数はCにそろう．
+    keywords: GAP adaptive_avg_pool2d グローバル平均プーリング
+    related: [avgPool]
+
+  spatialSize:
+    name: 1チャネルあたりの画素数
+    symbol: 'HW'
+    text: 高さと幅の積である．バッチ数とチャネル数は平均の分母に含めない．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def gap(x):  # @pixel
+        return F.adaptive_avg_pool2d(x, 1).flatten(1)  # @globalPool @spatialSize
+  scratch: |
+    import torch
+
+    def gap(x):  # @pixel
+        area = x.size(-2) * x.size(-1)  # @spatialSize
+        return x.sum((-2, -1)) / area  # @globalPool
+  sample: |
+    x = torch.arange(12.).reshape(1, 2, 2, 3)
+    print(gap(x))

@@ -1,0 +1,51 @@
+page:
+  name: 応答の対数確率
+  english: Response Log Probability
+  order: 5
+  root: responseLog
+  legend: [responseMask, tokenLog, prefix, tokenId]
+
+formulas:
+  responseLog:
+    name: 応答部分の対数確率
+    symbol: '\ell_\theta(y\mid x)'
+    formula: '@self=\sum_{t=1}^{T}@responseMask\,@tokenLog'
+    text: プロンプトxを条件として，応答yに含まれるトークンの対数確率だけを足す．長さで割らないので，DPOの応答全体の尤度比に使える．
+    keywords: sequence log probability completion mask
+    related: [causalLM]
+
+  responseMask:
+    name: 応答マスク
+    symbol: 'm_t'
+    formula: '@self=\mathbf 1\{t\in\text{response}\}'
+    text: 応答の位置で1，プロンプトとパディングで0になるマスクである．例ではロジットと正解を既に1位置ずらしてあり，無視する位置にも有効な語彙IDを置く．
+
+  tokenLog:
+    name: 正解トークンの対数確率
+    symbol: '\log p_\theta(@tokenId{i_t}\mid @prefix{i_{<t}})'
+    formula: '@self=@logSoftmax(z_{t-1})_{i_t}'
+    text: 直前の位置が出力した語彙分布から，実際に続いた語の成分を選ぶ．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def response_logp(logits, ids, mask):
+        lp = F.log_softmax(logits, dim=-1)  # @prefix @logSoftmax
+        selected = lp.gather(-1, ids[:, None])[:, 0]  # @tokenId @tokenLog
+        return selected[mask].sum()  # @responseLog @responseMask
+  scratch: |
+    import torch
+
+    def response_logp(logits, ids, mask):
+        z = logits - logits.amax(-1, keepdim=True)  # @prefix
+        lp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
+        t = torch.arange(len(ids), device=ids.device)
+        selected = lp[t, ids]  # @tokenId @tokenLog
+        return (selected * mask).sum()  # @responseLog @responseMask
+  sample: |
+    z = torch.tensor([[0., 1.], [2., 0.], [1., 1.]])
+    ids = torch.tensor([1, 0, 1])
+    mask = torch.tensor([False, True, True])
+    print(response_logp(z, ids, mask))

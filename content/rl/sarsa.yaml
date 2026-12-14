@@ -1,0 +1,72 @@
+page:
+  name: SARSA
+  english: State–Action–Reward–State–Action
+  order: 42
+  root: sarsa
+  legend: [sarsaTd, nextChosen, rate, current]
+  paper:
+    title: On-Line Q-Learning Using Connectionist Systems
+    url: https://www.researchgate.net/publication/2500611_On-Line_Q-Learning_Using_Connectionist_Systems
+
+formulas:
+  sarsa:
+    name: 選んだ次の行動に基づく更新
+    symbol: 'Q(s,a)'
+    formula: '@current\gets @current+@rate\,\allowbreak \underbrace{@sarsaTd}_{@sarsaTd{\delta_t}}'
+    text: 状態，行動，報酬，次状態，次の行動の5つを使う．次の行動も学習中の方策で選ぶオンポリシー法である．例では探索で2番の行動を選び，最大値0.8ではなく選択した値0.4を使う．
+    keywords: Sarsa TD control on-policy オンポリシー サルサ 方策オン型
+    related: [qLearning, epsilonGreedy]
+
+  sarsaTd:
+    name: SARSAのTD誤差
+    short: '\delta_t'
+    symbol: '@sarsaTarget-@current'
+    formula: '\delta_t=@self'
+    text: 実際に続ける行動を使った目標と，現在の行動価値の差である．例では目標が1.396，誤差が0.896となり，更新後は0.5896である．
+    related: [delta, sarsa]
+
+  sarsaTarget:
+    name: SARSAの目標値
+    short: 'y_t'
+    symbol: '@reward+@gamma\,@nextChosen'
+    formula: 'y_t=@self'
+    text: 直後の報酬に，次に選んだ行動の価値を割り引いて足す．終端なら次の行動はなく，報酬だけが目標である．
+
+  nextChosen:
+    name: 実際に選んだ次の行動価値
+    symbol: 'Q(s'',@sarsaAction)'
+    formula: '@self=@values{Q(s'',\cdot)}_{@sarsaAction}'
+    text: 次状態の全行動価値から，次に実行する行動の列を1つ読む．行動番号は0から数える．
+    keywords: next Q
+
+  sarsaAction:
+    name: 次の行動
+    symbol: 'a'''
+    formula: 'a''\sim @actionProb{\pi(\cdot\mid s'')}'
+    text: 次状態で方策に従って選んだ行動である．更新後に別の行動を引き直さず，この行動を実際に実行する．
+    keywords: next action
+    related: [epsilonGreedy]
+
+example:
+  torch: |
+    import torch
+
+    def sarsa(q, next_q, a_next, reward, done,  # @current @values @sarsaAction @reward
+              lr=0.1, gamma=0.99):  # @rate @gamma
+        value = 0. if done else next_q.select(0, a_next)  # @nextChosen
+        target = reward + gamma * value  # @sarsaTarget
+        delta = target - q  # @sarsaTd
+        return torch.add(q, delta, alpha=lr)  # @sarsa
+  scratch: |
+    import torch
+
+    def sarsa(q, next_q, a_next, reward, done,  # @current @values @sarsaAction @reward
+              lr=0.1, gamma=0.99):  # @rate @gamma
+        value = 0. if done else next_q[a_next]  # @nextChosen
+        target = reward + gamma * value  # @sarsaTarget
+        delta = target - q  # @sarsaTd
+        return q + lr * delta  # @sarsa
+  sample: |
+    q = torch.tensor(0.5)
+    next_q = torch.tensor([0.3, 0.8, 0.4])
+    print(sarsa(q, next_q, 2, 1., False))

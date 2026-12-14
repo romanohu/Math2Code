@@ -13,14 +13,14 @@ formulas:
     name: 行動価値の更新
     symbol: '@current'
     formula: '@self\gets @current + @rate\,\allowbreak \underbrace{@tdQ}_{@tdQ{\delta_t}}'
-    text: 観測した遷移を使い，選んだ行動の価値を更新します．例では1回の遷移について，更新後の値を返します．
+    text: 観測した遷移を使い，選んだ行動の価値を更新する．例では1回の遷移について，更新後の値を返す．
 
   tdQ:
     name: TD誤差
     short: '\delta_t'
     symbol: '@tdTarget-@current'
     formula: '\delta_t=@self'
-    text: 新しい目標値と現在の推定値の差です．誤差が正なら行動価値を上げ，負なら下げます．
+    text: 新しい目標値と現在の推定値の差である．誤差が正なら行動価値を上げ，負なら下げる．
     keywords: temporal difference error
 
   tdTarget:
@@ -28,30 +28,31 @@ formulas:
     symbol: '@reward+@gamma\,@best'
     short: 'y_t'
     formula: 'y_t=@self'
-    text: 受け取った報酬に，次の状態で得られる最大の行動価値を割り引いて加えます．
+    text: 受け取った報酬に，次の状態で得られる最大の行動価値を割り引いて加える．
 
   current:
     name: 現在の行動価値
     symbol: 'Q(s,a)'
-    text: 状態sで行動aを選ぶ価値の推定値です．例では表から取り出したスカラーを使います．
+    text: 状態sで行動aを選ぶ価値の推定値である．例では表から取り出したスカラーを使う．
 
   best:
     name: 最大行動価値
+    short: '\max_{a''}Q'
     symbol: '\max_{a''}Q(s'',a'')'
     formula: '@self=\max @values'
-    text: 次の状態で選べる行動のうち，最も高い推定値を使います．終端では将来の価値を0とします．
+    text: 次の状態で選べる行動のうち，最も高い推定値を使う．終端では将来の価値を0とする．
 
   values:
     name: 次状態の行動価値
     symbol: 'Q(s'',\cdot)'
     formula: 'Q(s'',\cdot)\in\mathbb R^K'
-    text: 次の状態で選べる全行動に対する推定値です．要素数は行動数Kです．
+    text: 次の状態で選べる全行動に対する推定値である．要素数は行動数Kである．
 
   rate:
     name: 学習率
     symbol: '\alpha'
     formula: '0<\alpha\leq1'
-    text: TD誤差のどれだけを反映するかを決めます．1なら目標値で置き換えます．
+    text: TD誤差のどれだけを反映するかを決める．1なら目標値で置き換える．
     keywords: learning rate
 
 example:

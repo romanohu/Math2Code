@@ -1,0 +1,67 @@
+page:
+  name: TRPO
+  english: Trust Region Policy Optimization
+  order: 57
+  root: trpo
+  legend: [surrogate, ratio, adv, policyKl]
+  paper:
+    title: Trust Region Policy Optimization
+    url: https://arxiv.org/abs/1502.05477
+
+formulas:
+  trpo:
+    name: 平均KLに制約を置く方策更新
+    symbol: '\theta^+'
+    formula: '@self=\underset{@theta}{\arg\max}\;@surrogate\quad\allowbreak \text{s.t.}\quad @policyKl\le @klLimit'
+    text: 更新前のデータで測った利得を，方策間の平均KLが上限に収まる範囲で最大化する．例は候補を1つ評価し，利得，平均KL，制約を満たすかを返す．PPOでは同じ確率比を使って利得をクリップする．
+    keywords: TRPO 信頼領域方策最適化 トラストリージョン
+    related: [ppo]
+
+  surrogate:
+    name: 代理目的関数
+    short: 'L(\theta)'
+    symbol: '@mean\!\left[@raw\right]'
+    formula: 'L(\theta)=@self'
+    text: 行動を選んだ確率の比にアドバンテージを掛け，サンプル全体で平均する．更新前の方策とアドバンテージを固定し，候補側だけを微分する．
+    keywords: surrogate objective policy gradient
+
+  klLimit:
+    name: 平均KLの上限
+    symbol: '\delta'
+    formula: '@self=0.01'
+    text: 更新で許す行動分布の変化量を決める．個々の確率比には上下限を設けない．例では平均KLが0.01以下なら制約を満たす．
+    keywords: 信頼領域 trust region
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Categorical, kl_divergence
+
+    def evaluate(old, new, actions, adv, limit=0.01):  # @action @adv @klLimit
+        p = Categorical(logits=old.detach())  # @oldActionDist @old
+        q = Categorical(logits=new)  # @newActionDist @policy @theta
+        diff = q.log_prob(actions) - p.log_prob(actions)  # @logDiff
+        ratio = diff.exp()  # @ratio
+        gain = (ratio * adv.detach()).mean()  # @surrogate @raw @mean
+        kl = kl_divergence(p, q).mean()  # @policyKl @kl
+        return gain, kl, kl <= limit  # @trpo
+  scratch: |
+    import torch
+
+    def evaluate(old, new, actions, adv, limit=0.01):  # @adv @klLimit
+        row = torch.arange(len(actions), device=actions.device)  # @action
+        lp = old.detach().log_softmax(-1)  # @oldActionDist @old
+        lq = new.log_softmax(-1)  # @newActionDist @policy @theta
+        diff = lq[row, actions] - lp[row, actions]  # @logDiff
+        ratio = diff.exp()  # @ratio
+        per_sample = ratio * adv.detach()  # @raw
+        gain = per_sample.sum() / len(actions)  # @mean @surrogate
+        per_state = (lp.exp() * (lp - lq)).sum(1)  # @kl
+        kl = per_state.mean()  # @policyKl
+        return gain, kl, kl <= limit  # @trpo
+  sample: |
+    old = torch.tensor([[0., 0.], [0., 1.]])
+    new = torch.tensor([[0.2, 0.], [0., 1.1]])
+    actions = torch.tensor([0, 1])
+    adv = torch.tensor([1., -0.5])
+    print(evaluate(old, new, actions, adv))

@@ -1,0 +1,44 @@
+page:
+  name: 交差注意
+  english: Cross-Attention
+  order: 15
+  root: crossAttention
+  legend: [query, context, key, attnValue]
+  paper: '@attention'
+
+formulas:
+  crossAttention:
+    name: 交差注意
+    symbol: '\operatorname{CrossAttn}'
+    formula: '@self(@query,@context)=\allowbreak @attention(Q,@key,@attnValue)'
+    text: クエリとは別の系列からキーとバリューを作る．実装では射影済みのクエリを渡す．出力の行数はクエリ側の系列長と同じである．
+    keywords: クロスアテンション Encoder–Decoder Attention エンコーダ デコーダ
+    related: [selfAttention]
+
+  context:
+    name: 参照元の系列
+    symbol: 'C'
+    formula: '@key=@self W_K,\quad @attnValue=@self W_V'
+    text: 翻訳なら原文，画像生成ならテキストの表現を並べる．キーとバリューは参照元の同じ位置に対応する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def cross_attention(q, context, wk, wv):  # @query @context
+        k = context @ wk  # @key
+        v = context @ wv  # @attnValue
+        return F.scaled_dot_product_attention(q, k, v)  # @crossAttention @attention
+  scratch: |
+    import torch
+
+    def cross_attention(q, context, wk, wv):  # @query @context
+        k = context @ wk  # @key
+        v = context @ wv  # @attnValue
+        scores = (q @ k.T) / k.size(-1)**0.5  # @attention
+        return scores.softmax(dim=-1) @ v  # @crossAttention
+  sample: |
+    q = torch.eye(2)
+    c = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(cross_attention(q, c, q, 2 * q))

@@ -1,0 +1,36 @@
+page:
+  name: パープレキシティ
+  english: Perplexity
+  order: 12
+  root: perplexity
+  legend: [causalLM, nextNll, seqLen]
+
+formulas:
+  perplexity:
+    name: 次トークン予測の困難さ
+    symbol: '\mathrm{PPL}'
+    formula: '@self=\exp(@causalLM)\allowbreak=\exp\!\left(\frac{\sum_t @nextNll{\ell_t}}{@seqLen-1}\right)'
+    text: 自然対数で計算した平均損失を指数に戻す．正解の確率が毎回1/4なら値は4である．比較には同じトークン化と評価区間を使う．
+    keywords: PPL 困惑度 perplexity
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def perplexity(logits, ids):  # @seqLen
+        loss = F.cross_entropy(logits[:-1], ids[1:])  # @causalLM @nextNll
+        return loss.exp()  # @perplexity
+  scratch: |
+    import torch
+
+    def perplexity(logits, ids):
+        z = logits[:-1]
+        z = z - z.amax(-1, keepdim=True)
+        t = torch.arange(len(ids) - 1, device=z.device)  # @seqLen
+        nll = z.exp().sum(-1).log() - z[t, ids[1:]]  # @nextNll
+        mean = nll.sum() / len(t)  # @causalLM
+        return torch.exp(mean)  # @perplexity
+  sample: |
+    z = torch.zeros(3, 4)
+    print(perplexity(z, torch.tensor([0, 2, 1])))

@@ -1,0 +1,48 @@
+page:
+  name: 連鎖律
+  english: Chain Rule
+  order: 30
+  root: chainRule
+  legend: [outerGrad, innerGrad]
+
+formulas:
+  chainRule:
+    name: 合成関数の微分
+    symbol: '\frac{dy}{dx}'
+    formula: '@self=@outerGrad\,@innerGrad'
+    text: 入力xを中間値uに変換し，その結果をさらにyに変換するとき，各段階の傾きを掛ける．例はuが2x+1，yがuのシグモイドである．
+    keywords: 合成関数 chain rule 連鎖法則
+    related: [derivative]
+
+  outerGrad:
+    name: 出力から中間値への微分
+    symbol: '\frac{dy}{du}'
+    formula: 'y=@sigmoid(u)\ \Rightarrow\ @self=@sigmoidGrad(u)'
+    text: シグモイドの出力が，中間値の小さな変化でどれほど変わるかを表す．
+
+  innerGrad:
+    name: 中間値から入力への微分
+    symbol: '\frac{du}{dx}'
+    formula: 'u=2x+1\ \Rightarrow\ @self=2'
+    text: xが少し変わると，その2倍だけuが変わる．定数の1は微分すると消える．
+
+example:
+  torch: |
+    import torch
+
+    def chain(x):
+        x = x.detach().requires_grad_()
+        u = 2*x + 1  # @innerGrad
+        y = torch.sigmoid(u)  # @sigmoid @outerGrad
+        return torch.autograd.grad(y, x)[0]  # @chainRule @sigmoidGrad
+  scratch: |
+    import torch
+
+    def chain(x):
+        u = 2*x + 1
+        y = 1 / (1 + (-u).exp())  # @sigmoid
+        dy_du = y * (1 - y)  # @outerGrad @sigmoidGrad
+        du_dx = 2  # @innerGrad
+        return dy_du * du_dx  # @chainRule
+  sample: |
+    print(chain(torch.tensor(-0.5)))

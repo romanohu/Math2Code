@@ -1,0 +1,48 @@
+page:
+  name: IWAE
+  english: Importance Weighted Autoencoder
+  order: 30
+  root: iwae
+  legend: [importanceWeight, latentSamples]
+  paper:
+    title: Importance Weighted Autoencoders
+    url: https://arxiv.org/abs/1509.00519
+
+formulas:
+  iwae:
+    name: 重点サンプリングによる変分下限
+    symbol: '\hat{\mathcal L}_K'
+    formula: '@self=\log\left(\frac{1}{@latentSamples}\sum_{k=1}^K @importanceWeight\right)'
+    text: 潜在標本の重みを平均してから対数を取る．この推定量の期待値がIWAEの下限で，Kが1なら通常のELBOである．実装では対数重みを直接受け取る．
+    keywords: importance weighted ELBO 潜在変数
+    related: [elbo, logSumExp]
+
+  importanceWeight:
+    name: 潜在標本ごとの重み
+    symbol: 'w_k'
+    formula: '@self=\frac{@decoder{p_\theta(x\mid z_k)}p(z_k)}{@latentPosterior{q_\phi(z_k\mid x)}}'
+    text: 事前分布と尤度を掛けた同時密度を，標本を生成した分布の密度で割る．対数では足し算と引き算で求められる．
+
+  latentSamples:
+    name: 潜在標本の個数
+    symbol: 'K'
+    text: 同じ入力に対して近似事後分布から独立に引く回数である．例ではデータごとに3個の標本を使う．
+
+example:
+  torch: |
+    import torch
+    import math
+
+    def bound(log_w):  # @importanceWeight
+        k = log_w.size(-1)  # @latentSamples
+        return torch.logsumexp(log_w, -1) - math.log(k)  # @iwae
+  scratch: |
+    import torch
+
+    def bound(log_w):  # @importanceWeight
+        m = log_w.amax(-1, keepdim=True)
+        mean = (log_w - m).exp().mean(-1)  # @latentSamples
+        return m.squeeze(-1) + mean.log()  # @iwae
+  sample: |
+    log_w = torch.tensor([[-2., -4., -3.], [-900., -901., -902.]])
+    print(bound(log_w))

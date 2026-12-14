@@ -1,0 +1,42 @@
+page:
+  name: 信号の残存率
+  english: Cumulative Signal Power
+  order: 10
+  root: alphaBar
+  legend: [alphaStep, noiseSchedule, diffusionTime]
+  paper: '@noiseSchedule'
+
+formulas:
+  alphaBar:
+    name: 累積した信号の係数
+    symbol: '\bar\alpha_t'
+    formula: '@self=\prod_{s=1}^{@diffusionTime}@alphaStep{\alpha_s},\quad\allowbreak @alphaStep=1-@noiseSchedule'
+    text: 1ステップごとの係数を時刻tまで掛け合わせる．元データに掛ける振幅はこの平方根である．例では0.9と0.8を順に掛けるので，2ステップ目の値は0.72である．
+    keywords: alpha bar alphas_cumprod 累積積
+
+  alphaStep:
+    name: 1ステップの残存率
+    symbol: '\alpha_t'
+    formula: '0<@self<1'
+    text: その時刻に加えるノイズの分散を1から引いた値である．バーのないαは1ステップだけを表す．
+
+example:
+  torch: |
+    import torch
+
+    def cumulative(betas):  # @noiseSchedule
+        alpha = 1 - betas  # @alphaStep
+        return torch.cumprod(alpha, dim=0)  # @alphaBar @diffusionTime
+  scratch: |
+    import torch
+
+    def cumulative(betas):  # @noiseSchedule
+        product = betas.new_ones(())
+        history = []
+        for beta in betas:  # @diffusionTime
+            alpha = 1 - beta  # @alphaStep
+            product = product * alpha  # @alphaBar
+            history.append(product)
+        return torch.stack(history)
+  sample: |
+    print(cumulative(torch.tensor([0.1, 0.2, 0.3])))

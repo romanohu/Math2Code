@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './style.css'
-import { groups, lessons, parts, children, pathTo, relatedPages, type Lesson } from './model'
+import { groups, lessons, parts, children, initialPart, pathTo, relatedPages, type Lesson } from './model'
 import { Icon } from './Icon'
 import { Formula, SymbolMath } from './Formula'
 import { Code, Copy } from './Code'
@@ -11,7 +11,7 @@ import { Dialog, Library, Sidebar, type LibraryMode } from './Library'
 function locationState() {
   const [slug, key] = location.hash.slice(1).split('/')
   const lesson = lessons.find(item => item.id === slug) ?? lessons[0]
-  const active = lesson.ids.includes(key) ? key : lesson.legend[0]
+  const active = lesson.ids.includes(key) ? key : initialPart(lesson)
   return { lesson, active }
 }
 
@@ -60,10 +60,8 @@ function App() {
   const [library, setLibrary] = useState<LibraryMode>()
   const [large, setLarge] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
-  const [saved, setSaved] = useState(() => localStorage.getItem('bookmarks')?.split(',').filter(Boolean) ?? [])
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
-  const bookmarked = saved.includes(lesson.id)
   const group = groups.find(g => g.lessons.some(item => item === lesson))!
   const root = parts[lesson.root]
   const { paper } = lesson
@@ -92,6 +90,14 @@ function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [lesson])
 
   useEffect(() => {
+    const current = document.querySelector('nav [aria-current="page"]')
+    if (current) {
+      current.closest('details')!.open = true
+      current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [lesson, collapsed, mobileMenu])
+
+  useEffect(() => {
     document.title = `${lesson.name} · ${parts[active].name} — Math2Code`
   }, [lesson, active])
 
@@ -100,7 +106,7 @@ function App() {
     localStorage.setItem('theme', dark ? 'dark' : 'light')
   }, [dark])
 
-  function navigate(item: Lesson, id = item.legend[0]) {
+  function navigate(item: Lesson, id = initialPart(item)) {
     location.hash = `${item.id}/${id}`
     setLibrary(undefined)
     setMobileMenu(false)
@@ -110,12 +116,6 @@ function App() {
   function select(id: string) {
     location.hash = `${lesson.id}/${id}`
     setLarge(false)
-  }
-
-  function toggleBookmark() {
-    const next = bookmarked ? saved.filter(id => id !== lesson.id) : [...saved, lesson.id]
-    localStorage.setItem('bookmarks', next.join(','))
-    setSaved(next)
   }
 
   const formula = <Formula partId={lesson.root}
@@ -129,7 +129,7 @@ function App() {
         <button className="icon-btn mobile" aria-label="メニューを開く" onClick={() => setMobileMenu(true)}><Icon name="menu" size={21} /></button>
         {collapsed && <button className="icon-btn desktop" aria-label="サイドバーを開く" onClick={() => setCollapsed(false)}><Icon name="panel" size={20} /></button>}
         <div className="crumbs">
-          <Icon name="library" size={18} />{group.name}<Icon name="right" size={15} /><b>{lesson.name}</b>
+          {group.name}<Icon name="right" size={15} /><b>{lesson.name}</b>
         </div>
         <button className="search-btn" onClick={() => setLibrary('search')} aria-label="数式を検索">
           <Icon name="search" size={18} /><span>数式・キーワードを検索</span>
@@ -149,13 +149,7 @@ function App() {
               {paperLabel}<Icon name="arrow" size={14} />
             </a>}
           </span>
-          <div className="actions">
-            <button className="icon-btn" onClick={toggleBookmark} aria-pressed={bookmarked}
-              aria-label={bookmarked ? 'ブックマークを解除' : 'ブックマークに追加'}>
-              <Icon name="bookmark" size={19} filled={bookmarked} />
-            </button>
-            <Copy value={url} label="この項へのリンクをコピー" icon="link" />
-          </div>
+          <Copy value={url} label="この項へのリンクをコピー" icon="link" />
         </div>
         <section className="hero" aria-label={root.name}>
           <div className="hero-head">
@@ -178,7 +172,7 @@ function App() {
         </div>
       </main>
     </div>
-    {library && <Library mode={library} saved={saved} navigate={navigate} close={() => setLibrary(undefined)} />}
+    {library && <Library mode={library} current={lesson} navigate={navigate} close={() => setLibrary(undefined)} />}
     {large && <Dialog label={root.name} close={() => setLarge(false)}>
       <div className="enlarged">
         <div className="dialog-head">

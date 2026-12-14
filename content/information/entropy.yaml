@@ -1,0 +1,42 @@
+page:
+  name: エントロピー
+  english: Shannon Entropy
+  order: 10
+  root: entropy
+  legend: [probability, surprise]
+  paper:
+    title: A Mathematical Theory of Communication
+    url: https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf
+
+formulas:
+  entropy:
+    name: 離散分布のエントロピー
+    symbol: 'H(P)'
+    formula: '@self=\sum_i @probability\,@surprise'
+    text: 事象が起きたときの情報量を，その確率で重み付けした平均である．自然対数を用いると，必ず同じ結果なら0，等確率のK通りならlog Kナットである．
+    keywords: 不確実性 Shannon entropy シャノン 情報量
+    related: [expectation]
+
+  surprise:
+    name: 自己情報量
+    symbol: 'I_i'
+    formula: '@self=-\log @probability'
+    text: 起きにくい事象ほど大きな値である．確率0では無限大だが，エントロピーへの寄与は極限を取って0とする．
+    keywords: surprisal self information
+
+example:
+  torch: |
+    import torch
+
+    def entropy(p):  # @probability
+        return torch.special.entr(p).sum(-1)  # @entropy @surprise
+  scratch: |
+    import torch
+
+    def entropy(p):  # @probability
+        safe = torch.where(p > 0, p, 1.)
+        info = -safe.log()  # @surprise
+        return (p * info).sum(-1)  # @entropy
+  sample: |
+    p = torch.tensor([[1., 0.], [0.5, 0.5]])
+    print(entropy(p))

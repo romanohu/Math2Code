@@ -1,0 +1,51 @@
+page:
+  name: Nesterov法
+  english: Nesterov Accelerated Gradient
+  order: 14
+  root: nesterov
+  legend: [lookaheadGrad, momentumBuffer, gradient, learningRate]
+  paper:
+    title: A method of solving a convex programming problem with convergence rate O(1/k²)
+    url: https://www.mathnet.ru/eng/dan/v269/i3/p543
+
+formulas:
+  nesterov:
+    name: 先読みを使うモメンタム
+    symbol: '\theta_{t+1}'
+    formula: '@self=@parameter-@learningRate\big(@lookaheadGrad\big)'
+    text: 慣性で進んだ先の勾配を使う加速法．ここではPyTorchのSGDと同じ変数の取り方で，現在の勾配と更新済みのバッファから移動量を計算する．
+    keywords: NAG Nesterov momentum ネステロフ 加速勾配法
+    related: [momentum]
+
+  lookaheadGrad:
+    name: 先読みを含む更新方向
+    short: '{\tilde g_t}'
+    symbol: '@gradient+@momentumRate @momentumBuffer'
+    formula: '\tilde g_t=@self'
+    text: 先にバッファを更新してから，そのμ倍を勾配に足す．例の最初の更新方向は1.9倍の勾配になり，通常のモメンタムとの差が1回目から現れる．
+
+example:
+  torch: |
+    import torch
+
+    def nesterov(w, grads, lr=0.1):  # @learningRate
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.SGD([p], lr=lr, momentum=0.9, nesterov=True)  # @momentumRate
+        for grad in grads:
+            p.grad = grad  # @gradient
+            opt.step()  # @nesterov @momentumBuffer @lookaheadGrad
+        return p.detach()
+  scratch: |
+    import torch
+
+    def nesterov(w, grads, lr=0.1):  # @parameter @learningRate
+        v = torch.zeros_like(w)
+        for g in grads:  # @gradient
+            v = 0.9 * v + g  # @momentumBuffer @momentumRate
+            direction = g + 0.9 * v  # @lookaheadGrad
+            w = w - lr * direction  # @nesterov
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(nesterov(w, grads))

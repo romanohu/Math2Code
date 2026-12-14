@@ -1,0 +1,34 @@
+page:
+  name: SiLU
+  english: Sigmoid Linear Unit
+  order: 30
+  root: silu
+  legend: [sigmoid, actX]
+  paper:
+    title: Sigmoid-Weighted Linear Units for Neural Network Function Approximation in Reinforcement Learning
+    url: https://arxiv.org/abs/1702.03118
+
+formulas:
+  silu:
+    name: シグモイド線形ユニット
+    symbol: '\operatorname{SiLU}'
+    formula: '@self(@actX)=@actX\,@sigmoid(@actX)'
+    text: 入力自身をSigmoidに通して，元の入力に掛ける．負の小さな値も通し，十分に大きな正の入力ではほぼ恒等関数になる．
+    keywords: Swish スウィッシュ
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def silu(x):  # @actX
+        return F.silu(x)  # @silu @sigmoid
+  scratch: |
+    import torch
+
+    def silu(x):  # @actX
+        gate = torch.sigmoid(x)  # @sigmoid
+        return x * gate  # @silu
+  sample: |
+    x = torch.tensor([-2., -0.5, 0., 2.])
+    print(silu(x))

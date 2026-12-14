@@ -1,0 +1,62 @@
+page:
+  name: 拡散の1ステップ
+  english: Forward Diffusion Step
+  order: 8
+  root: forwardStep
+  legend: [alphaStep, previousSample, noiseSchedule, incrementalNoise]
+  paper:
+    label: 基礎論文
+    title: Deep Unsupervised Learning using Nonequilibrium Thermodynamics
+    url: https://arxiv.org/abs/1503.03585
+
+formulas:
+  forwardStep:
+    name: 直前の状態にノイズを加える操作
+    symbol: 'x_t'
+    formula: '@self=@stepSignal\,@previousSample\allowbreak +@stepStd\,@incrementalNoise'
+    text: 前の状態を少し弱め，新しいガウスノイズを加える．式のβは分散なので，標準正規乱数に掛けるときは平方根を取る．
+    keywords: forward process q Markov chain
+    related: [alphaBar]
+
+  stepSignal:
+    name: 1ステップ分の信号係数
+    symbol: '\sqrt{@alphaStep}'
+    formula: 'a_t=@self'
+    text: 元の状態の分散をα倍にするため，値にはαの平方根を掛ける．逆過程の平均を求めるときには，同じ係数で割る．
+
+  stepStd:
+    name: 追加するノイズの標準偏差
+    symbol: '\sqrt{@noiseSchedule}'
+    formula: '\sigma_t=@self'
+    text: 分散1のノイズにこの係数を掛けると，追加するノイズの分散がβになる．
+
+  previousSample:
+    name: 直前の状態
+    symbol: 'x_{t-1}'
+    text: 時刻t−1までのノイズを含んだ値である．最初のステップだけは元データそのものである．
+
+  incrementalNoise:
+    name: そのステップで加えるノイズ
+    symbol: '\epsilon_t'
+    formula: '@self\sim\mathcal N(0,I)'
+    text: 時刻ごとに独立に取り直す標準正規乱数である．例では実装を比較できるように，同じ標本を両方に渡す．
+
+example:
+  torch: |
+    import torch
+
+    def step(prev, beta, eps):  # @previousSample @noiseSchedule @incrementalNoise
+        mean = (1 - beta).sqrt() * prev  # @alphaStep @stepSignal
+        return torch.addcmul(mean, beta.sqrt(), eps)  # @forwardStep @stepStd
+  scratch: |
+    import torch
+
+    def step(prev, beta, eps):  # @previousSample @noiseSchedule @incrementalNoise
+        alpha = 1 - beta  # @alphaStep
+        signal = alpha.sqrt() * prev  # @stepSignal
+        noise = beta.sqrt() * eps  # @stepStd
+        return signal + noise  # @forwardStep
+  sample: |
+    prev = torch.tensor([1., -1.])
+    eps = torch.tensor([0.5, 0.2])
+    print(step(prev, torch.tensor(0.1), eps))

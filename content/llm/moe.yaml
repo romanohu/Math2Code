@@ -1,0 +1,68 @@
+page:
+  name: MoE
+  english: Mixture of Experts
+  order: 45
+  root: moe
+  legend: [expertWeight, expert, selectedExperts]
+  paper:
+    title: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer"
+    url: https://arxiv.org/abs/1701.06538
+
+formulas:
+  moe:
+    name: 疎な専門家の混合
+    symbol: 'y'
+    formula: '@self=\sum_{i\in @selectedExperts}@expertWeight\,@expert'
+    text: トークンごとに少数のネットワークを選び，出力を重み付きで足す．例は1トークンを扱い，専門家を線形変換に簡略化してルータのノイズを省く．
+    keywords: sparse mixture of experts routing MoE
+    related: [ffn]
+
+  selectedExperts:
+    name: 選ばれた専門家
+    symbol: 'S(x)'
+    formula: '@self=@topSet{\operatorname{Top}_k}(W_r x)'
+    text: ルータが返したスコアの上位k個の添字である．全専門家の重みがあっても，この添字に対応するものだけを計算する．
+    keywords: router topk
+    related: [topK]
+
+  expertWeight:
+    name: 混合の重み
+    symbol: 'g_i(x)'
+    formula: '@self=@softmax(z_{@selectedExperts})_i'
+    text: 選ばれたスコアだけでSoftmaxを計算する．例では，ルータの出力をscoresとして受け取る．
+    keywords: gate
+
+  expert:
+    name: 専門家
+    symbol: 'E_i(x)'
+    formula: '@self=W_i x'
+    text: 各専門家は異なる重みを持つ．実際の言語モデルではFFNやSwiGLUを使うことがある．
+    keywords: expert
+    related: [swiGlu]
+
+example:
+  torch: |
+    import torch
+
+    def moe(x, scores, experts, k=2):
+        logits, ids = torch.topk(scores, k)  # @selectedExperts
+        gates = logits.softmax(0)  # @expertWeight @softmax
+        out = experts[ids] @ x  # @expert
+        return gates @ out  # @moe
+  scratch: |
+    import torch
+
+    def moe(x, scores, experts, k=2):
+        ids = scores.argsort(descending=True)[:k]  # @selectedExperts
+        g = (scores[ids] - scores[ids].max()).exp()  # @softmax
+        g = g / g.sum()  # @expertWeight
+        out = x.new_zeros(experts.size(1))
+        for weight, i in zip(g, ids):
+            y = experts[i] @ x  # @expert
+            out = out + weight * y  # @moe
+        return out
+  sample: |
+    x = torch.tensor([1., 2.])
+    scores = torch.tensor([1., -1., 2.])
+    experts = torch.stack([torch.eye(2) * i for i in (1, 2, 3)])
+    print(moe(x, scores, experts))

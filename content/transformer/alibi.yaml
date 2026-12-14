@@ -1,0 +1,58 @@
+page:
+  name: ALiBi
+  english: Attention with Linear Biases
+  order: 62
+  root: alibi
+  legend: [distanceBias, slope, relativeDistance, causalMask]
+  paper:
+    title: "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation"
+    url: https://arxiv.org/abs/2108.12409
+
+formulas:
+  alibi:
+    name: 相対距離で補正したスコア
+    symbol: '\widetilde S_{ij}'
+    formula: '@self=@scores{S_{ij}}-@distanceBias+@causalMask{M_{ij}}'
+    text: クエリより過去のキーほどスコアを小さくしてからSoftmaxを取る．例では1ヘッド分の傾きを指定し，Softmaxの直前までを計算する．
+    keywords: Attention with Linear Biases 相対位置
+    related: [causal, positional]
+
+  distanceBias:
+    name: 距離ペナルティ
+    symbol: '@slope\,@relativeDistance'
+    formula: 'b_{ij}=@self'
+    text: 過去の位置では距離に比例した値を引く．未来の位置は因果マスクで除外されるので，そこでのペナルティは出力に影響しない．
+
+  slope:
+    name: 傾き
+    symbol: 'm'
+    formula: '@self>0'
+    text: 1トークン遠ざかるときに引く量である．ヘッドごとに異なる傾きを設定し，見やすい距離の範囲を変える．
+
+  relativeDistance:
+    name: 位置の差
+    symbol: '(i-j)'
+    text: 行iはクエリ，列jはキーの位置である．対角線上では差が0なので，現在位置のスコアは変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def alibi(scores, slope=0.5):  # @scores @slope
+        p = torch.arange(len(scores), device=scores.device)
+        delta = p[:, None] - p[None, :]  # @relativeDistance
+        biased = scores - slope * delta  # @distanceBias
+        return biased.masked_fill(delta < 0, -torch.inf)  # @alibi @causalMask
+  scratch: |
+    import torch
+
+    def alibi(scores, slope=0.5):  # @scores @slope
+        out = torch.full_like(scores, -torch.inf)  # @causalMask
+        for i in range(len(scores)):
+            for j in range(i + 1):
+                distance = i - j  # @relativeDistance
+                penalty = slope * distance  # @distanceBias
+                out[i, j] = scores[i, j] - penalty  # @alibi
+        return out
+  sample: |
+    print(alibi(torch.zeros(4, 4)))

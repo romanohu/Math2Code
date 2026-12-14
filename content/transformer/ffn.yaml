@@ -1,0 +1,50 @@
+page:
+  name: FFN
+  english: Position-wise Feed-Forward Network
+  order: 30
+  root: ffn
+  legend: [ffnHidden, linearOut, relu, layerInput]
+  paper: '@attention'
+
+formulas:
+  ffn:
+    name: 位置ごとの全結合ネットワーク
+    symbol: '\operatorname{FFN}'
+    formula: '@self(@layerInput)=\allowbreak @ffnHidden\,@linearOut+b_2'
+    text: 各トークンの特徴を独立に変換する．元のTransformerでは，最初の線形変換で幅を広げ，ReLUを挟み，次の線形変換で元の幅に戻す．
+    keywords: フィードフォワード Positionwise FFN
+    related: [mlp]
+
+  ffnHidden:
+    name: 中間表現
+    short: 'H'
+    symbol: '@relu(XW_1+b_1)'
+    formula: 'H=@relu(@affine{XW_1+b_1})'
+    text: 全位置で同じ重みとバイアスを共有する．この層だけでは異なるトークンの情報は混ざらない．
+
+  linearOut:
+    name: 出力の重み
+    symbol: 'W_2'
+    formula: '@self\in\mathbb R^{d_{\mathrm{ff}}\times d_{\mathrm{model}}}'
+    text: 中間表現の最後の軸をモデルの幅に写す．例の重みは右から掛ける形なので，F.linearには転置して渡す．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def ffn(x, w1, b1, w2, b2):  # @layerInput
+        z = F.linear(x, w1.T, b1)  # @affine
+        h = F.relu(z)  # @ffnHidden @relu
+        return F.linear(h, w2.T, b2)  # @ffn @linearOut
+  scratch: |
+    import torch
+
+    def ffn(x, w1, b1, w2, b2):  # @layerInput
+        z = x @ w1 + b1  # @affine
+        h = torch.where(z > 0, z, 0.)  # @ffnHidden @relu
+        return h @ w2 + b2  # @ffn @linearOut
+  sample: |
+    x = torch.eye(2)
+    w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])
+    print(ffn(x, w, torch.zeros(3), w.T, torch.zeros(2)))

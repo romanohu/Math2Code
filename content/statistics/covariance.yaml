@@ -1,0 +1,40 @@
+page:
+  name: 共分散
+  english: Sample Covariance
+  order: 30
+  root: cov
+  legend: [residualObs, secondDeviation, numSamples]
+
+formulas:
+  cov:
+    name: 2変数の変化の向き
+    symbol: 's_{xy}'
+    formula: '@self=\frac1{@numSamples-1}\sum_{i=1}^n\allowbreak (@residualObs)(@secondDeviation)'
+    text: 2変数が平均から同じ向きに動くと正，逆向きに動くと負の寄与になる．例では対応のある観測が2組以上あり，分母はn−1である．
+    keywords: covariance torch.cov 共分散 不偏共分散
+    related: [sampleVar]
+
+  secondDeviation:
+    name: 2つ目の変数の偏差
+    symbol: 'y_i-\bar y'
+    formula: 'd_i^{(y)}=y_i-@sampleMean{\bar y}'
+    text: 同じサンプルのもう一方の観測値から，その変数の平均を引く．2変数を個別に並べ替えると対応関係が壊れる．
+
+example:
+  torch: |
+    import torch
+
+    def covariance(x, y):
+        pairs = torch.stack([x, y])  # @residualObs @secondDeviation
+        return torch.cov(pairs, correction=1)[0, 1]  # @cov @numSamples
+  scratch: |
+    import torch
+
+    def covariance(x, y):
+        dx = x - x.mean()  # @residualObs
+        dy = y - y.mean()  # @secondDeviation
+        return (dx * dy).sum() / (len(x) - 1)  # @cov @numSamples
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    y = torch.tensor([6., 4., 2.])
+    print(covariance(x, y))

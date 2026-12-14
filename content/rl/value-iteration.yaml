@@ -1,0 +1,55 @@
+page:
+  name: 価値反復法
+  english: Value Iteration
+  order: 12
+  root: valueIteration
+  legend: [iterationAction, meanReward, transition, estimatedNext]
+  paper: '@bellman'
+
+formulas:
+  valueIteration:
+    name: 最も価値の高い行動で更新
+    symbol: 'V_{k+1}(s)'
+    formula: '@self=\max_a\allowbreak \big[ @iterationAction \big]'
+    text: 各行動の直後の報酬と，遷移先の価値の期待値を足し，最大のものを残す．割引率が1未満の有限な問題で，この操作を繰り返して最適な状態価値を求める．例は1回の更新．
+    keywords: ベルマン最適方程式 動的計画法 最適価値関数
+    related: [bellman, qLearning]
+
+  iterationAction:
+    name: 行動ごとの価値の推定
+    short: 'Q_k(s,a)'
+    symbol: '@meanReward+@gamma\sum_{s''}@transition @estimatedNext'
+    formula: 'Q_k(s,a)=\allowbreak @self'
+    text: 各状態で，取り得るすべての行動を試した場合の価値を計算する．遷移確率を使って次の状態について平均を取る．
+
+  estimatedNext:
+    name: 反復中の次状態の価値
+    symbol: 'V_k(s'')'
+    text: k回目の反復までに得た値．すべての状態の更新で同じ表を参照し，新しい値は別の表に書き出す．
+
+example:
+  torch: |
+    import torch
+
+    def update(prob, reward, value, gamma=0.9):  # @transition @meanReward @estimatedNext @gamma
+        future = torch.einsum("sak,k->sa", prob, value)
+        q = reward + gamma * future  # @iterationAction
+        return q.amax(dim=1)  # @valueIteration
+  scratch: |
+    import torch
+
+    def update(prob, reward, value, gamma=0.9):  # @transition @meanReward @estimatedNext @gamma
+        out = torch.empty_like(value)
+        for s in range(len(value)):
+            choices = []
+            for a in range(reward.size(1)):
+                future = (prob[s, a] * value).sum()
+                choices.append(reward[s, a] + gamma * future)  # @iterationAction
+            out[s] = max(choices)  # @valueIteration
+        return out
+  sample: |
+    prob = torch.tensor([[[1., 0.], [0., 1.]],
+                         [[0., 1.], [1., 0.]]])
+    reward = torch.tensor([[0., 1.], [0., 2.]])
+    value = torch.tensor([1., 2.])
+    print(update(prob, reward, value))

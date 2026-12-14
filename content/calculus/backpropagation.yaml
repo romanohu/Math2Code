@@ -1,0 +1,72 @@
+page:
+  name: 誤差逆伝播
+  english: Backpropagation
+  order: 35
+  root: backprop
+  legend: [weightGrad, inputGrad, biasGrad, upstream]
+  paper:
+    label: 基礎論文
+    title: Learning representations by back-propagating errors
+    url: https://www.nature.com/articles/323533a0
+
+formulas:
+  backprop:
+    name: 全結合層を逆向きにたどる計算
+    symbol: '\nabla L'
+    formula: '@weightGrad=@upstream^{\mathsf T}@layerInput,\quad\allowbreak @inputGrad=@upstream @linearWeight,\quad\allowbreak @biasGrad=\sum_i @upstream{G_{i,:}}'
+    text: 全結合層の出力に届いた勾配Gから，重み，入力，バイアスの勾配を計算する．例では出力Yと固定したGの要素積を足して損失とし，勾配がGになるようにしている．
+    keywords: 逆伝播法 backward autograd backward
+    related: [chainRule, affine]
+
+  weightGrad:
+    name: 重みの勾配
+    symbol: '\nabla_W L'
+    formula: '(@self)_{jk}=\sum_i @upstream{G_{ij}}X_{ik}'
+    text: 出力ごとの勾配と入力の積をサンプル全体で足す．結果は重みと同じ出力次元×入力次元である．
+
+  inputGrad:
+    name: 前の層に渡す勾配
+    symbol: '\nabla_X L'
+    formula: '(@self)_{ik}=\sum_j @upstream{G_{ij}}W_{jk}'
+    text: 各入力がすべての出力に与えた影響を集める．元の入力と同じ形で前の層へ返す．
+
+  biasGrad:
+    name: バイアスの勾配
+    symbol: '\nabla_b L'
+    formula: '(@self)_j=\sum_i @upstream{G_{ij}}'
+    text: 全サンプルに同じバイアスを加えたので，逆伝播ではバッチ方向の勾配を合計する．
+
+  upstream:
+    name: 出力に届いた勾配
+    symbol: 'G'
+    formula: '@self=\nabla_Y L,\quad Y=@affine(@layerInput)'
+    text: サンプル数×出力次元の行列である．逆伝播する層の出力と同じ形を持つ．
+    keywords: upstream gradient
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def backward(x, w, b, g):  # @upstream
+        x = x.detach().requires_grad_()  # @layerInput
+        w = w.detach().requires_grad_()  # @linearWeight
+        b = b.detach().requires_grad_()
+        y = F.linear(x, w, b)  # @affine
+        loss = (y * g).sum()  # @upstream
+        grads = torch.autograd.grad(loss, (w, x, b))  # @backprop
+        return grads  # @weightGrad @inputGrad @biasGrad
+  scratch: |
+    import torch
+
+    def backward(x, w, b, g):  # @upstream @affine
+        dw = g.T @ x  # @weightGrad @layerInput
+        dx = g @ w  # @inputGrad @linearWeight
+        db = g.sum(0)  # @biasGrad
+        return dw, dx, db  # @backprop
+  sample: |
+    x = torch.tensor([[1., 2.], [0., 1.]])
+    w = torch.tensor([[3., -1.]])
+    b = torch.zeros(1)
+    g = torch.tensor([[1.], [2.]])
+    print(backward(x, w, b, g))

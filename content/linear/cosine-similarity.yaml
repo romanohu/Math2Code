@@ -1,0 +1,34 @@
+page:
+  name: コサイン類似度
+  english: Cosine Similarity
+  order: 50
+  root: cosine
+  legend: [dotProduct, lTwo]
+
+formulas:
+  cosine:
+    name: ベクトルの向きの近さ
+    symbol: '\cos\theta'
+    formula: '@self=\frac{@dotProduct}{@lTwo\,@lTwo{\lVert y\rVert_2}}'
+    text: ゼロでない2つのベクトルのなす角の余弦である．同じ向きで1，直角で0，逆向きで−1になる．実装は各ノルムに下限を設ける．
+    keywords: cos cosine similarity 余弦類似度
+    related: [unitVector]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def cosine(x, y):
+        return F.cosine_similarity(x, y, dim=-1, eps=1e-8)  # @cosine @dotProduct @lTwo
+  scratch: |
+    import torch
+
+    def cosine(x, y):
+        nx = x.square().sum(-1).sqrt().clamp_min(1e-8)  # @lTwo
+        ny = y.square().sum(-1).sqrt().clamp_min(1e-8)  # @lTwo
+        return (x * y).sum(-1) / (nx * ny)  # @cosine @dotProduct
+  sample: |
+    x = torch.tensor([1., 0.])
+    y = torch.tensor([[2., 0.], [0., 1.], [-1., 0.]])
+    print(cosine(x, y))

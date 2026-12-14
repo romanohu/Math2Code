@@ -1,0 +1,36 @@
+page:
+  name: Sigmoid
+  english: Logistic Sigmoid
+  order: 5
+  root: sigmoid
+  legend: [oddsNeg, actX]
+
+formulas:
+  sigmoid:
+    name: シグモイド関数
+    symbol: '\sigma'
+    formula: '@self(@actX)=\frac{1}{1+@oddsNeg}'
+    text: 実数を0と1の間に写す．入力0のときは0.5で，入力の絶対値が大きいほど傾きは小さくなる．
+    keywords: シグモイド ロジスティック関数 expit
+
+  oddsNeg:
+    name: 負の入力の指数
+    symbol: 'e^{-@actX}'
+    formula: '@self=\frac{1-@sigmoid(x)}{@sigmoid(x)}'
+    text: 二値分類で負例の確率を正例の確率で割った比である．負の入力が大きいと指数があふれるため，実装では入力の符号に応じて式を変える．
+
+example:
+  torch: |
+    import torch
+
+    def sigmoid(x):  # @actX
+        return torch.sigmoid(x)  # @sigmoid @oddsNeg
+  scratch: |
+    import torch
+
+    def sigmoid(x):  # @actX
+        z = torch.exp(torch.where(x >= 0, -x, x))  # @oddsNeg
+        return torch.where(x >= 0, 1 / (1 + z), z / (1 + z))  # @sigmoid
+  sample: |
+    x = torch.tensor([-1000., -1., 0., 2., 1000.])
+    print(sigmoid(x))

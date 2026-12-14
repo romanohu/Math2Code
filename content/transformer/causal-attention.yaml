@@ -1,0 +1,45 @@
+page:
+  name: 因果的注意
+  english: Causal Attention
+  order: 25
+  root: causal
+  legend: [causalMask, scores, softmax, attnValue]
+  paper: '@attention'
+
+formulas:
+  causal:
+    name: 未来を隠す注意
+    symbol: 'O'
+    formula: '@self=@softmax\!\left(@scores{S}+@causalMask\right)@attnValue'
+    text: 時刻iでは自分自身と過去だけを参照する．例ではクエリとキーの系列長が等しく，行列の右上の成分に重みが付かないようにする．
+    keywords: masked self attention causal mask autoregressive 因果マスク
+    related: [attention, selfAttention]
+
+  causalMask:
+    name: 因果マスク
+    symbol: 'M'
+    formula: 'M_{ij}=\begin{cases}0& j\le i\\-\infty& j>i\end{cases}'
+    text: iより後の位置には負の無限大を加える．Softmaxでは指数が0になるので，過去と現在だけで確率が正規化される．
+    keywords: tril masked_fill
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def causal(q, k, v):  # @query @key @attnValue
+        return F.scaled_dot_product_attention(  # @causal @scores @softmax
+            q, k, v, is_causal=True  # @causalMask
+        )
+  scratch: |
+    import torch
+
+    def causal(q, k, v):  # @query @key @attnValue
+        scores = q @ k.T / k.size(-1)**0.5  # @scores
+        future = torch.ones_like(scores).triu(1).bool()  # @causalMask
+        scores = scores.masked_fill(future, -torch.inf)  # @causalMask
+        weights = scores.softmax(-1)  # @softmax
+        return weights @ v  # @causal
+  sample: |
+    q = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])
+    print(causal(q, q, torch.eye(3)))

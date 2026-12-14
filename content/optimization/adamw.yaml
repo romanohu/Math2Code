@@ -1,0 +1,67 @@
+page:
+  name: AdamW
+  english: Adam with Decoupled Weight Decay
+  order: 24
+  root: adamW
+  legend: [weightShrink, weightDecay, adamStep, parameter]
+  paper:
+    title: Decoupled Weight Decay Regularization
+    url: https://arxiv.org/abs/1711.05101
+
+formulas:
+  adamW:
+    name: 重み減衰を分離したAdam
+    symbol: '\theta_{t+1}'
+    formula: '@self=@weightShrink @parameter\allowbreak -@adamStep'
+    text: まず重みを一定の割合で縮め，次に損失の勾配から求めたAdamの更新量を引く．減衰項を勾配に混ぜないため，一次・二次モーメントに重み減衰の影響が直接入らない．
+    keywords: AdamW decoupled weight decay 重み減衰
+    related: [adam]
+
+  weightShrink:
+    name: 重みに掛ける係数
+    short: '1-\eta\lambda'
+    symbol: '(1-@learningRate @weightDecay)'
+    formula: '\theta_t''=@self\,@parameter'
+    text: 更新前のパラメータに掛ける倍率．学習率0.001，重み減衰0.01なら1回ごとに0.99999倍になる．勾配がゼロのテンソルでも，この操作で値が小さくなる．
+    keywords: weight decay
+
+  weightDecay:
+    name: 重み減衰の強さ
+    symbol: '\lambda'
+    formula: '@self\ge 0'
+    text: 重みを0に近づける強さ．実装ではweight_decayで指定する．AdamWの例でこれを0にすると，同じ設定のAdamと一致する．
+    keywords: weight_decay
+
+example:
+  torch: |
+    import torch
+
+    def adamw(w, grads, lr=0.001, decay=0.01):  # @learningRate @weightDecay
+        p = torch.nn.Parameter(w.clone())  # @parameter
+        opt = torch.optim.AdamW([p], lr=lr, weight_decay=decay,
+                                betas=(0.9, 0.999), eps=1e-8)  # @betaOne @betaTwo @adamEps
+        for g in grads:  # @iteration
+            p.grad = g  # @gradient
+            opt.step()  # @adamW @weightShrink @adamStep @first @second @firstHat @secondHat @adamScale
+        return p.detach()
+  scratch: |
+    import torch
+
+    def adamw(w, grads, lr=0.001, decay=0.01):  # @parameter @learningRate @weightDecay
+        m, v = torch.zeros_like(w), torch.zeros_like(w)
+        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        for t, g in enumerate(grads, 1):  # @iteration @gradient
+            w = (1 - lr * decay) * w  # @weightShrink
+            m = b1*m + (1-b1)*g  # @first
+            v = b2*v + (1-b2)*g.square()  # @second
+            mh = m / (1 - b1**t)  # @firstHat
+            vh = v / (1 - b2**t)  # @secondHat
+            scale = vh.sqrt()  # @adamScale
+            step = lr * mh / (scale + 1e-8)  # @adamStep @adamEps
+            w = w - step  # @adamW
+        return w
+  sample: |
+    w = torch.tensor([1., 2.])
+    grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
+    print(adamw(w, grads))
+    print(adamw(w, torch.zeros_like(grads)))

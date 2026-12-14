@@ -1,7 +1,7 @@
 page:
   name: Attention
   english: Scaled Dot-Product Attention
-  order: 20
+  order: 5
   root: attention
   legend: [scores, weights, scale, attnValue]
   paper:
@@ -13,60 +13,61 @@ formulas:
     name: スケールド内積注意
     symbol: '\mathrm{Attention}'
     formula: '@self(@query,@key,@attnValue)=\allowbreak @weights\,@attnValue'
-    text: 各クエリとキーの類似度から，どのバリューをどれだけ参照するか決めます．例ではマスクとドロップアウトを使わず，1ヘッドの計算を示します．
+    text: 各クエリとキーの類似度から，どのバリューをどれだけ参照するか決める．例ではマスクとドロップアウトを使わず，1ヘッドの計算を示す．
     keywords: アテンション Transformer 注意機構
 
   scores:
     name: 注意スコア
     symbol: '\frac{@dot}{@scale}'
     formula: 'S_{ij}=\frac{@dot{q_i^\mathsf T k_j}}{@scale}'
-    text: クエリとキーの全組み合わせの内積を，キーの次元数の平方根で割ります．行がクエリ，列がキーです．
+    text: クエリとキーの全組み合わせの内積を，キーの次元数の平方根で割る．行がクエリ，列がキーである．
 
   dot:
     name: 内積
     symbol: '@query @key^{\mathsf T}'
     formula: '(@self)_{ij}=@dotProduct{q_i^{\mathsf T}k_j}'
-    text: キーの末尾2軸を入れ替えて行列積を取ります．各要素は対応するクエリとキーの成分積の和です．
-    related: [dotProduct, matrixProduct]
+    text: キーの末尾2軸を入れ替えて行列積を取る．各要素は対応するクエリとキーの成分積の和である．
+    related: [dotProduct, matrixProduct, transpose, einsum]
 
   weights:
     name: 注意の重み
     short: 'W'
     symbol: '@softmax\!\left(@scores\right)'
     formula: 'w_{ij}=@softmax(@scores{S_{i,:}})_j'
-    text: スコア行列のi行目にSoftmaxを適用し，j列目の値を取り出します．各行の重みの合計は1になります．
+    text: スコア行列のi行目にSoftmaxを適用し，j列目の値を取り出す．各行の重みの合計は1になる．
     keywords: attention weights
     related: [softmax]
 
   scale:
     name: スケール
     symbol: '\sqrt{@dimension}'
-    text: 各成分が独立で平均0，分散1の場合，内積の分散は次元数に比例します．標準偏差で割ることでSoftmaxの飽和を抑えます．
+    formula: 's=@self'
+    text: 各成分が独立で平均0，分散1の場合，内積の分散は次元数に比例する．標準偏差で割ることでSoftmaxの飽和を抑える．
 
   dimension:
     name: キーの次元数
     symbol: 'd_k'
-    text: クエリとキーで共通の特徴量数です．テンソルの最後の軸から取得します．
+    text: クエリとキーで共通の特徴量数である．テンソルの最後の軸から取得する．
 
   query:
     name: クエリ
     symbol: 'Q'
     formula: 'Q\in\mathbb R^{N\times @dimension}'
-    text: 参照したい情報の特徴を表すベクトルをN行にまとめます．
+    text: 参照したい情報の特徴を表すベクトルをN行にまとめる．
     keywords: query
 
   key:
     name: キー
     symbol: 'K'
     formula: 'K\in\mathbb R^{M\times @dimension}'
-    text: 参照先の特徴を表すベクトルをM行にまとめます．同じ行のバリューと組になります．
+    text: 参照先の特徴を表すベクトルをM行にまとめる．同じ行のバリューと組になる．
     keywords: key
 
   attnValue:
     name: バリュー
     symbol: 'V'
     formula: 'o_i=\sum_{j=1}^{M}@weights{w_{ij}}v_j'
-    text: 各参照先が持つ内容です．クエリごとに，注意の重みを使って行ベクトルを足し合わせます．
+    text: 各参照先が持つ内容である．クエリごとに，注意の重みを使って行ベクトルを足し合わせる．
     keywords: value
 
 example:

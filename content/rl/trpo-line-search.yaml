@@ -1,0 +1,87 @@
+page:
+  name: TRPOの直線探索
+  english: TRPO Backtracking Line Search
+  order: 59
+  root: trpoSearch
+  legend: [shrink, trpoStep, klAccept, gainAccept]
+  paper: '@trpo'
+
+formulas:
+  trpoSearch:
+    name: 制約を満たすまで更新幅を縮める
+    symbol: '\theta_j'
+    formula: '@self=@oldTheta+@shrink^j@trpoStep,\quad\allowbreak @klAccept,\quad @gainAccept'
+    text: 二次近似で決めた更新幅を実際のKLと利得で検証する．両条件を満たす最初の候補を採用し，見つからなければ更新しない．例は状態が1つで行動が2つの方策をロジット1個で表す．
+    keywords: TRPO line search 後退法 バックトラッキング
+    related: [trpo]
+
+  shrink:
+    name: 縮小率
+    symbol: '\beta'
+    formula: '0<@self<1,\quad j=0,1,\ldots'
+    text: 最初は更新幅をそのまま試す．例の縮小率は0.5なので，候補を棄却するたびに幅を半分にする．
+
+  klAccept:
+    name: KL制約の判定
+    short: '\bar D_{\mathrm{KL}}\le\delta'
+    symbol: '@policyKl{\bar D_{\mathrm{KL}}(\theta_j)}\le @klLimit'
+    text: 更新前の成功確率は0.25．初回のKLは約0.0105で上限0.01を超える．幅を半分にすると約0.0026まで下がる．
+    related: [policyKl]
+
+  gainAccept:
+    name: 利得の改善
+    short: 'L_j>L_0'
+    symbol: '@surrogate{L(\theta_j)}>@surrogate{L(\theta_{\mathrm{old}})}'
+    text: 同じサンプルを使って候補と更新前の代理目的関数を比較する．KLを満たしていても利得が上がらなければ採用しない．
+    related: [trpo]
+
+example:
+  torch: |
+    import torch
+    from torch.distributions import Bernoulli, kl_divergence
+
+    def search(old, act, adv, limit=0.01):  # @oldTheta @action @adv @klLimit
+        p = Bernoulli(logits=old.detach())  # @old
+        def gain(z):
+            q = Bernoulli(logits=z)  # @policy
+            diff = q.log_prob(act) - p.log_prob(act)
+            return (diff.exp() * adv).mean()  # @surrogate @ratio
+        g = torch.func.grad(gain)(old)  # @objectiveGrad
+        f = p.variance  # @fisher
+        if g == 0 or f == 0:
+            return old
+        d = g / f  # @naturalGrad
+        step = d * torch.sqrt(2 * limit / (d * f * d))  # @trpoStep @trustScale @trustCurve
+        for j in range(10):
+            z = old + 0.5**j * step  # @trpoSearch @shrink
+            q = Bernoulli(logits=z)
+            kl = kl_divergence(p, q)  # @policyKl
+            if kl <= limit and gain(z) > gain(old):  # @klAccept @gainAccept
+                return z
+        return old
+  scratch: |
+    import torch
+
+    def search(old, act, adv, limit=0.01):  # @oldTheta @action @adv @klLimit
+        p = old.sigmoid()  # @old
+        f = p * (1 - p)  # @fisher
+        g = ((act - p) * adv).mean()  # @objectiveGrad
+        if g == 0 or f == 0:
+            return old
+        d = g / f  # @naturalGrad
+        step = d * (2 * limit / (d*f*d))**0.5  # @trpoStep @trustScale @trustCurve
+        for j in range(10):
+            z = old + step  # @trpoSearch
+            q = z.sigmoid()  # @policy
+            ratio = torch.where(act > 0, q/p, (1-q)/(1-p))  # @ratio
+            gain = (ratio * adv).mean()  # @surrogate
+            kl = p*(p/q).log() + (1-p)*((1-p)/(1-q)).log()  # @policyKl
+            if kl <= limit and gain > adv.mean():  # @klAccept @gainAccept
+                return z
+            step *= 0.5  # @shrink
+        return old
+  sample: |
+    old = torch.logit(torch.tensor(0.25))
+    act = torch.tensor([0., 0., 0., 1.])
+    adv = torch.tensor([-1., -1., -1., 3.])
+    print(search(old, act, adv).sigmoid())

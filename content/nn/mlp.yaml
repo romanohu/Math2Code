@@ -1,0 +1,43 @@
+page:
+  name: MLP
+  english: Multilayer Perceptron
+  order: 8
+  root: mlp
+  legend: [hiddenLayer, relu, affine, layerInput]
+
+formulas:
+  mlp:
+    name: 多層パーセプトロン
+    symbol: 'f'
+    formula: '@self(@layerInput)=@affine{L_2}(@hiddenLayer)'
+    text: 2つの全結合層の間にReLUを入れる．活性化関数を外すと，2つのアフィン変換は1つのアフィン変換にまとめられる．
+    keywords: 多層パーセプトロン feedforward 順伝播
+
+  hiddenLayer:
+    name: 隠れ層の出力
+    short: 'H'
+    symbol: '@relu\!\left(@affine{L_1}(@layerInput)\right)'
+    formula: 'H=@self'
+    text: 入力の特徴を組み合わせた後で非線形変換を施す．次の層は元の入力の代わりにこの表現を読む．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def mlp(x, w1, b1, w2, b2):  # @layerInput
+        h = F.linear(x, w1, b1)  # @affine
+        h = F.relu(h)  # @hiddenLayer @relu
+        return F.linear(h, w2, b2)  # @mlp @affine
+  scratch: |
+    import torch
+
+    def mlp(x, w1, b1, w2, b2):  # @layerInput
+        z = x @ w1.T + b1  # @affine
+        h = torch.where(z > 0, z, 0.)  # @hiddenLayer @relu
+        return h @ w2.T + b2  # @mlp @affine
+  sample: |
+    x = torch.tensor([[2., -1.]])
+    w1 = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    w2 = torch.tensor([[1., -1., 2.]])
+    print(mlp(x, w1, torch.zeros(3), w2, torch.ones(1)))

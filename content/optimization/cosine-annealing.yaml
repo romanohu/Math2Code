@@ -1,0 +1,56 @@
+page:
+  name: コサイン減衰
+  english: Cosine Annealing
+  order: 42
+  root: cosineDecay
+  legend: [decayRatio, floorRate, peakRate]
+  paper:
+    title: "SGDR: Stochastic Gradient Descent with Warm Restarts"
+    url: https://arxiv.org/abs/1608.03983
+
+formulas:
+  cosineDecay:
+    name: 余弦曲線に沿った学習率の減衰
+    symbol: '\eta_t'
+    formula: '@self=@floorRate+\allowbreak (@peakRate-@floorRate)@decayRatio'
+    text: 最大の学習率から始め，区間の中ほどで速く下がり，終わりに近づくとゆっくり下がる．原論文の再スタートを省き，半周期分の変化を比較する．
+    keywords: cosine annealing 学習率スケジューラ SGDR CosineAnnealingLR
+    related: [warmup]
+
+  decayRatio:
+    name: 残す学習率の割合
+    short: 'r_t'
+    symbol: '\frac{1+\cos(\pi @schedStep /@scheduleLength)}{2}'
+    formula: 'r_t=@self'
+    text: 区間の最初は1，ちょうど半分なら0.5，最後は0になる．
+
+  floorRate:
+    name: 学習率の下限
+    symbol: '\eta_{\min}'
+    text: 1区間の最後に到達する学習率．例では最大が0.1，最小が0.01なので，中間点で0.055になる．
+    keywords: eta_min
+
+example:
+  torch: |
+    import torch
+
+    def cosine(lr=0.1, floor=0.01, steps=4):  # @peakRate
+        p = torch.nn.Parameter(torch.zeros(1))
+        opt = torch.optim.SGD([p], lr=lr)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(
+            opt, T_max=steps, eta_min=floor)  # @scheduleLength @floorRate
+        rates = [sched.get_last_lr()[0]]
+        for _ in range(steps):
+            opt.step()
+            sched.step()  # @schedStep @decayRatio
+            rates.append(sched.get_last_lr()[0])  # @cosineDecay
+        return torch.tensor(rates)
+  scratch: |
+    import torch
+
+    def cosine(lr=0.1, floor=0.01, steps=4):  # @peakRate @floorRate @scheduleLength
+        t = torch.arange(steps+1)  # @schedStep
+        ratio = (1 + torch.cos(torch.pi * t/steps))/2  # @decayRatio
+        return floor + (lr-floor)*ratio  # @cosineDecay
+  sample: |
+    print(cosine())

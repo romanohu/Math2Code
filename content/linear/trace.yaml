@@ -1,0 +1,43 @@
+page:
+  name: トレース
+  english: Matrix Trace
+  order: 60
+  root: trace
+  legend: [diagonal, matrixSize]
+
+formulas:
+  trace:
+    name: 正方行列の対角和
+    symbol: '\operatorname{tr}(A)'
+    formula: '@self=\sum_{i=1}^{@matrixSize}@diagonal'
+    text: 左上から右下へ並ぶ対角成分だけを足す．共分散行列のトレースは，各特徴量の分散の合計である．
+    keywords: 跡 trace 対角和
+
+  diagonal:
+    name: 対角成分
+    symbol: 'A_{ii}'
+    text: 行番号と列番号が同じ成分である．インデックス用のベクトルを2回使うと一度に抜き出せる．
+    keywords: diagonal
+
+  matrixSize:
+    name: 正方行列の次数
+    symbol: 'n'
+    formula: 'A\in\mathbb R^{n\times n}'
+    text: 行と列がどちらもn個の行列を扱う．対角成分もn個である．
+
+example:
+  torch: |
+    import torch
+
+    def trace(a):  # @matrixSize
+        return torch.trace(a)  # @trace @diagonal
+  scratch: |
+    import torch
+
+    def trace(a):
+        i = torch.arange(a.size(0), device=a.device)  # @matrixSize
+        diagonal = a[i, i]  # @diagonal
+        return diagonal.sum()  # @trace
+  sample: |
+    a = torch.tensor([[1., 4.], [2., 3.]])
+    print(trace(a))

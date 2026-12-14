@@ -1,0 +1,67 @@
+page:
+  name: BatchNorm
+  english: Batch Normalization
+  order: 25
+  root: batchNorm
+  legend: [batchMean, batchVar, channelSample, batchScale]
+  paper:
+    title: "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+    url: https://arxiv.org/abs/1502.03167
+
+formulas:
+  batchNorm:
+    name: バッチ方向の正規化
+    symbol: 'y_{ic}'
+    formula: '@self=@gain{\gamma_c}\frac{@channelSample-@batchMean}{@batchScale}+@bias{\beta_c}'
+    text: 訓練時に，同じ特徴を持つバッチ内の値から平均と分散を求める．例はN行C列で，列ごとに正規化してから学習できる倍率とバイアスを適用する．
+    keywords: バッチ正規化 batch_norm BatchNorm1d
+    related: [layerNorm, zScore]
+
+  channelSample:
+    name: サンプルiの特徴c
+    symbol: 'x_{ic}'
+    text: 2次元の入力では行がサンプル，列が特徴量である．画像ではチャネルごとにバッチ軸と空間軸を使う．
+
+  batchMean:
+    name: バッチ平均
+    symbol: '\mu_c'
+    formula: '@self=\frac1N\sum_{i=1}^N @channelSample'
+    text: 異なるサンプルでも同じ列の値だけを集めて平均する．
+    related: [sampleMean]
+
+  batchVar:
+    name: 順伝播に使う分散
+    symbol: '\sigma_c^2'
+    formula: '@self=\frac1N\sum_i (@channelSample-@batchMean)^2'
+    text: 訓練時の正規化にはNで割った分散を使う．推論のために保存する移動分散の更新にはN−1で割った値を使う．
+    related: [sampleVar]
+
+  batchScale:
+    name: 正規化の分母
+    short: 's_c'
+    symbol: '\sqrt{@batchVar+@epsilon}'
+    formula: 's_c=@self'
+    text: バッチ内の同じチャネルで共有する分母である．訓練時は，そのバッチの分散にεを加えて平方根を取る．
+    keywords: 平方根 sqrt
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def batch_norm(x, scale, bias, eps=1e-5):  # @channelSample @gain @bias @epsilon
+        return F.batch_norm(x, None, None, scale, bias,
+                            training=True, eps=eps)  # @batchNorm @batchMean @batchVar @batchScale
+  scratch: |
+    import torch
+
+    def batch_norm(x, scale, bias, eps=1e-5):  # @channelSample @gain @bias @epsilon
+        mean = x.mean(dim=0)  # @batchMean
+        var = (x - mean).square().mean(0)  # @batchVar
+        denom = (var + eps).sqrt()  # @batchScale @epsilon
+        z = (x - mean) / denom
+        return scale * z + bias  # @batchNorm
+  sample: |
+    x = torch.tensor([[1., 4.], [3., 2.], [5., 3.]])
+    print(batch_norm(x, torch.ones(2), torch.zeros(2)))

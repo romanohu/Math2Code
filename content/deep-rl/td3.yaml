@@ -1,0 +1,57 @@
+page:
+  name: TD3
+  english: Twin Delayed Deep Deterministic Policy Gradient
+  order: 75
+  root: td3
+  legend: [twinMin, notTerminal, reward, gamma]
+  paper:
+    title: Addressing Function Approximation Error in Actor-Critic Methods
+    url: https://arxiv.org/abs/1802.09477
+
+formulas:
+  td3:
+    name: 2つのQ値を使ったTD目標
+    symbol: 'y_t^{\rm TD3}'
+    formula: '@self=@reward+@gamma @notTerminal\,@twinMin'
+    text: 同じ次状態と行動を2つのクリティックで評価し，小さい方を採用する．ここではTD3のうち過大評価を抑える目標値の計算を取り出す．
+    keywords: clipped double Q learning twin Q
+    related: [ddpg, doubleDqn]
+
+  twinMin:
+    name: 小さい方のターゲットQ値
+    short: '\min_j Q''_j'
+    symbol: '\min_{j=1,2} Q''_{j}'
+    formula: '@self=\min(@firstCritic,@secondCritic)'
+    text: 2つの出力の小さい方をサンプルごとに選ぶ．ミニバッチ内での最小値を取る操作とは軸が違う．
+
+  firstCritic:
+    name: 1つ目のターゲット出力
+    symbol: 'Q''_1(s'',a'')'
+    text: 平滑化した次の行動を入力に評価した値である．同じ行動をもう1つのネットにも渡す．
+
+  secondCritic:
+    name: 2つ目のターゲット出力
+    symbol: 'Q''_2(s'',a'')'
+    text: 独立したパラメータを持つネットの出力である．片方だけが高く見積もっても，もう片方の値で抑えられる．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def target(r, q1, q2, done, gamma=0.99):  # @reward @firstCritic @secondCritic @gamma
+        v = torch.minimum(q1, q2)  # @twinMin
+        return r + gamma * v.masked_fill(done, 0.)  # @td3 @notTerminal
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def target(r, q1, q2, done, gamma=0.99):  # @reward @firstCritic @secondCritic @gamma
+        v = torch.where(q1 < q2, q1, q2)  # @twinMin
+        return r + gamma * torch.where(done, 0., v)  # @td3 @notTerminal
+  sample: |
+    r = torch.tensor([1., 0., 2.])
+    q1 = torch.tensor([2., 4., 9.])
+    q2 = torch.tensor([3., 1., 8.])
+    end = torch.tensor([False, False, True])
+    print(target(r, q1, q2, end))
