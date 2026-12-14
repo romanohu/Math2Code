@@ -20,9 +20,16 @@ formulas:
   typicalSet:
     name: 情報量の差が小さい順に集めた集合
     symbol: 'S_{@cutoff}'
-    formula: '@self=\{i_1,\ldots,i_k\},\allowbreak \quad @typicalGap{d_{i_1}}\leq\cdots\leq @typicalGap{d_{i_k}},\allowbreak \quad k=\min\{m:\sum_{j=1}^m @probability{p_{i_j}}\ge@cutoff\}'
-    text: 小さい差から確率を足し，指定した累積確率に初めて達したところで止める．差が同じときは元のID順に取る．
+    formula: '@self=\{i_1,\ldots,i_{@typicalCount}\},\allowbreak \quad @typicalGap{d_{i_1}}\leq\cdots\leq @typicalGap{d_{i_k}}'
+    text: 平均情報量からの距離が小さい順に並べ，先頭からk個のIDを残す．距離が同じときは元のID順に取る．
     keywords: typical set
+
+  typicalCount:
+    name: 累積確率の下限を満たす最小の候補数
+    symbol: 'k'
+    formula: '@self=\min\{m:\sum_{j=1}^m @probability{p_{i_j}}\ge@cutoff\}'
+    text: 距離順に確率を足し，指定した下限に初めて達した語までを含める．例は先頭の確率0.25だけで下限0.2を超えるので，1語だけを残す．
+    keywords: typical mass
 
   typicalGap:
     name: 平均情報量からの距離
@@ -39,7 +46,7 @@ example:
         h = torch.special.entr(p).sum()  # @entropy
         d = (-p.log() - h).abs()  # @typicalGap @surprise
         ids = d.argsort(stable=True)  # @typicalSet
-        remove = p[ids].cumsum(0)[:-1] >= mass
+        remove = p[ids].cumsum(0)[:-1] >= mass  # @typicalCount
         weights = p.clone()
         weights[ids[1:][remove]] = 0.  # @typicalSet
         return weights / weights.sum()  # @typical @truncated
@@ -53,7 +60,7 @@ example:
         weights = torch.zeros_like(p)
         for i in order:
             weights[i] = p[i]  # @typicalSet
-            if weights.sum() >= mass:
+            if weights.sum() >= mass:  # @typicalCount
                 break
         return weights / weights.sum()  # @typical @truncated
   sample: |
