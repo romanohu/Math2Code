@@ -1,0 +1,68 @@
+page:
+  name: 期待改善量
+  english: Expected Improvement
+  order: 36
+  root: expectedImprovement
+  legend: [meanMargin, improvementZ, normalCdf, gpStd]
+  paper:
+    title: Efficient Global Optimization of Expensive Black-Box Functions
+    url: "https://doi.org/10.1023/A:1008306431147"
+    label: 基礎論文
+
+formulas:
+  expectedImprovement:
+    name: 既知の最高値を上回る幅の期待値
+    symbol: '\operatorname{EI}(x)'
+    formula: '@self=@meanMargin\,@normalCdf(@improvementZ)\allowbreak +@gpStd\,@normalPdf{\phi}(@improvementZ)'
+    text: 最大化問題で，最高値を更新しない場合の改善量を0とする．関数値の予測が正規分布なら，改善した部分だけを積分して求められる．GP-UCBと同じ3候補で最高値を0.8とすると，期待改善量は1番が最大になる．
+    keywords: expected improvement EI Bayesian optimization acquisition function ベイズ最適化 獲得関数
+    related: [gpUcb, gpRegression, expectation]
+
+  meanMargin:
+    name: 予測平均と現在の最高値の差
+    symbol: '\delta'
+    formula: '@self=@gpMean{m(x)}-@bestObserved'
+    text: 予測平均が最高値に届いていなくても，予測分布に広がりがあれば，更新できる可能性がある．差が負のときもそのまま式に入れる．
+
+  bestObserved:
+    name: これまでに得た最高値
+    symbol: 'f_{\rm best}'
+    formula: '@self=\max_i f(x_i)'
+    text: ここでは観測にノイズがない最大化問題を考える．最高値は全候補に共通の基準になる．
+
+  improvementZ:
+    name: 標準偏差を単位にした差
+    symbol: 'z'
+    formula: '@self=\frac{@meanMargin}{@gpStd},\quad @gpStd>0'
+    text: Φは標準正規分布の累積確率，φはその密度である．標準偏差が0なら関数値は確定するため，平均と最高値の差の正の部分を返す．
+
+example:
+  uses: [normalCdf, normalPdf]
+  torch: |
+    import torch
+
+    def expected_improvement(mean, std, best):  # @gpMean @gpStd @bestObserved
+        diff = mean - best  # @meanMargin
+        safe = torch.where(std > 0, std, 1.)
+        z = diff / safe  # @improvementZ
+        ei = diff * cdf(z) + std * density(z, 0., 1.)  # @normalCdf @normalPdf
+        return torch.where(std > 0, ei, diff.clamp_min(0)).clamp_min(0)  # @expectedImprovement
+  scratch: |
+    import torch
+
+    def expected_improvement(mean, std, best):  # @gpMean @gpStd @bestObserved
+        values = []
+        for m, s in zip(mean, std):
+            diff = m - best  # @meanMargin
+            if s == 0:
+                value = diff
+            else:
+                z = diff / s  # @improvementZ
+                value = diff * cdf(z) + s * density(z, 0., 1.)  # @normalCdf @normalPdf
+            values.append(value.clamp_min(0))  # @expectedImprovement
+        return torch.stack(values)
+  sample: |
+    mean = torch.tensor([0.8, 0.75, 0.5])
+    std = torch.tensor([0.05, 0.15, 0.3])
+    ei = expected_improvement(mean, std, 0.8)
+    print((ei, ei.argmax()))

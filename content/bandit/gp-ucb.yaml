@@ -1,0 +1,57 @@
+page:
+  name: GP-UCB
+  english: Gaussian Process Upper Confidence Bound
+  order: 35
+  root: gpUcb
+  legend: [gpBonus, gpMean, gpStd, ucbWidth]
+  paper:
+    title: "Gaussian Process Optimization in the Bandit Setting: No Regret and Experimental Design"
+    url: https://arxiv.org/abs/0912.3995
+
+formulas:
+  gpUcb:
+    name: ガウス過程の信頼上限が最大の点を選ぶ方法
+    symbol: 'x_t'
+    formula: '@self=\arg\max_x\allowbreak \big(@gpMean{m(x)}+@gpBonus\big)'
+    text: ガウス過程回帰で予測した平均に，不確かさに応じたボーナスを加える．例では平均が最大の候補は0番だが，標準偏差の2倍を足すと得点は0.9，1.05，1.1となり，2番を選ぶ．
+    keywords: GPUCB Gaussian process bandit Bayesian optimization acquisition function ベイズ最適化 獲得関数
+    related: [ucb, gpRegression, linUcb]
+
+  gpBonus:
+    name: 予測が不確かな候補への加点
+    short: '\sqrt{\beta_t}\,s(x)'
+    symbol: '@sqrt{\sqrt{@ucbWidth}}\cdot @gpStd'
+    text: 観測の少ない領域では，平均の推定値が低くても探索する余地が残る．同じ点でデータを増やし，予測の不確かさが減ると加点も小さくなる．
+
+  gpStd:
+    name: 関数値の事後標準偏差
+    symbol: 's(x)'
+    formula: '@self=@sqrt{\sqrt{@gpCov{S_\star(x,x)}}}'
+    text: 予測したい点に対応する事後共分散行列の対角成分から平方根を取る．観測1回ごとのノイズ分散は含めない．
+    related: [gpRegression]
+
+  ucbWidth:
+    name: 信頼区間の幅を調整する係数
+    symbol: '\beta_t'
+    formula: '@self\ge 0'
+    text: 0なら予測平均だけで選ぶ．時刻に応じて変えることもできる．例は1回の選択に注目し，4に固定する．
+
+example:
+  torch: |
+    import torch
+
+    def gp_ucb(mean, std, beta):  # @gpMean @gpStd @ucbWidth
+        bonus = torch.sqrt(beta) * std  # @gpBonus @sqrt
+        scores = torch.add(mean, bonus)
+        return scores, scores.argmax()  # @gpUcb
+  scratch: |
+    import torch
+
+    def gp_ucb(mean, std, beta):  # @gpMean @gpStd @ucbWidth
+        width = beta**0.5  # @sqrt
+        scores = torch.stack([m + width*s for m, s in zip(mean, std)])  # @gpBonus
+        return scores, scores.argmax()  # @gpUcb
+  sample: |
+    mean = torch.tensor([0.8, 0.75, 0.5])
+    std = torch.tensor([0.05, 0.15, 0.3])
+    print(gp_ucb(mean, std, torch.tensor(4.)))

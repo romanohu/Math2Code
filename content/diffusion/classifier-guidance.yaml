@@ -1,0 +1,62 @@
+page:
+  name: Classifier Guidance
+  english: Classifier Guidance
+  order: 54
+  root: classifierGuidance
+  legend: [classifierScore, guidanceStrength, posteriorVar, reverseMean]
+  paper:
+    title: Diffusion Models Beat GANs on Image Synthesis
+    url: https://arxiv.org/abs/2105.05233
+
+formulas:
+  classifierGuidance:
+    name: 分類器の勾配を使った平均の補正
+    symbol: '\mu_{\rm guided}'
+    formula: '@self=@reverseMean\allowbreak +@guidanceStrength\,@posteriorVar\,@classifierScore'
+    text: 逆過程の平均を，目的のクラスの対数確率が上がる方向にずらす．ここでは共分散にDDPMの事後分散と単位行列の積を使う．最後のステップは分散が0なので補正も0になる．
+    keywords: guidance class conditional diffusion ADM-G 条件付き生成
+    related: [cfg, reverseStep]
+
+  classifierScore:
+    name: クラス対数確率の入力勾配
+    short: '\nabla_x\log p_\phi'
+    symbol: '\nabla_{x_t}\log p_\phi(y\mid @ddpm,t)'
+    formula: '@self=\allowbreak -@classifierWeight^{\mathsf T}\,@ceGrad'
+    text: ノイズを含む入力で学習した分類器を使う．例では時刻を固定して線形分類器を使う．負の対数確率が交差エントロピーなので，損失の勾配の符号を反転する．
+    related: [diffusionScore]
+
+  classifierWeight:
+    name: 線形分類器の重み
+    symbol: 'W'
+    formula: 'z=@self\,@ddpm'
+    text: 各行が1クラスの重みである．転置して掛けると，ロジットに対する勾配を入力の各成分に対する勾配へ変換できる．
+    related: [vjp]
+
+  guidanceStrength:
+    name: 分類器による補正の倍率
+    symbol: 's'
+    text: 0なら元の平均を使う．分散と勾配が同じなら，2にすると1の場合の2倍だけ平均が動く．
+
+example:
+  uses: [ceGrad]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def guided_mean(mean, var, xt, weight, y, strength):  # @reverseMean @posteriorVar @ddpm @classifierWeight @guidanceStrength
+        logits = F.linear(xt, weight)  # @classifierWeight
+        grad = -weight.T.mv(ce_gradient(logits, y))  # @classifierScore @ceGrad
+        return torch.addcmul(mean, var, grad, value=strength)  # @classifierGuidance
+  scratch: |
+    import torch
+
+    def guided_mean(mean, var, xt, weight, y, strength):  # @reverseMean @posteriorVar @ddpm @classifierWeight @guidanceStrength
+        logits = (weight * xt).sum(-1)  # @classifierWeight
+        dz = -ce_gradient(logits, y)  # @ceGrad
+        grad = (dz[:, None] * weight).sum(0)  # @classifierScore
+        return mean + strength * var * grad  # @classifierGuidance
+  sample: |
+    mean = torch.tensor([0.2, -0.3])
+    xt = torch.tensor([0.5, 0.5])
+    weight = torch.eye(2)
+    print(guided_mean(mean, torch.tensor(0.1), xt, weight, torch.tensor(1), 2.))

@@ -12,7 +12,7 @@ formulas:
   realNvp:
     name: アフィン結合層
     symbol: 'y'
-    formula: 'y_1=@passThrough,\quad y_2=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
+    formula: 'y_1=@passThrough,\quad @coupledValue=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
     text: 入力を2つに分け，片方をそのまま残し，もう片方を伸縮して平行移動する．例は2次元で変換後のベクトルと対数行列式を返す．
     keywords: RealNVP coupling affine layer 正規化フロー
     related: [normalizingFlow]
@@ -21,6 +21,11 @@ formulas:
     name: そのまま残す成分
     symbol: 'x_1'
     text: 変換後にも同じ値が残るので，逆変換のときにも倍率とシフトを再計算できる．
+
+  coupledValue:
+    name: 変換した第2成分
+    symbol: 'y_2'
+    text: 第1成分から決めた倍率を掛けてからシフトを足す．例の1行目は第1成分が0なので，第2成分も元の値のままである．
 
   couplingScale:
     name: 対数スケール
@@ -47,21 +52,28 @@ example:
     import torch
     from torch.distributions.transforms import AffineTransform
 
+    def coupling_params(a):
+        return a/2, a.square()  # @couplingScale @shift
+
     def coupling(x):
         a, b = x.unbind(-1)  # @passThrough
-        s, t = a/2, a.square()  # @couplingScale @shift
+        s, t = coupling_params(a)  # @couplingScale @shift
         transform = AffineTransform(t, s.exp())
-        y = transform(b)  # @realNvp
+        y = transform(b)  # @realNvp @coupledValue
         ld = transform.log_abs_det_jacobian(b, y)  # @couplingLogdet
         return torch.stack([a, y], -1), ld
   scratch: |
     import torch
 
-    def coupling(x):
-        a, b = x[..., 0], x[..., 1]  # @passThrough
+    def coupling_params(a):
         s = a / 2  # @couplingScale
         t = a*a  # @shift
-        y = b*s.exp() + t  # @realNvp
+        return s, t
+
+    def coupling(x):
+        a, b = x[..., 0], x[..., 1]  # @passThrough
+        s, t = coupling_params(a)  # @couplingScale @shift
+        y = b*s.exp() + t  # @realNvp @coupledValue
         return torch.stack([a, y], -1), s  # @couplingLogdet
   sample: |
     print(coupling(torch.tensor([[0., 1.], [1., 2.]])))

@@ -1,0 +1,43 @@
+page:
+  name: PPOのKLペナルティ
+  english: PPO with Adaptive KL Penalty
+  order: 61
+  root: ppoPenalty
+  legend: [surrogate, penaltyBeta, policyKl, ratio]
+  paper: '@ppo'
+
+formulas:
+  ppoPenalty:
+    name: 方策が離れるほど利得から差し引く目的関数
+    symbol: 'L^{\rm KLPEN}'
+    formula: '@self=@surrogate\allowbreak -@penaltyBeta\,@policyKl'
+    text: PPOの原論文で比較された，KLを罰則に使う方式である．行動の確率比はクリップせず，更新前からの平均KLを利得から引く．コードはTRPOと同じ利得とKLを使い，最小化するため符号を逆にして返す．
+    keywords: PPO-Penalty KLPEN adaptive KL penalty KL正則化
+    related: [trpo, ppo]
+
+  penaltyBeta:
+    name: KLに掛ける罰則係数
+    symbol: '\beta'
+    text: 正の係数で，同じKLでも値が大きいほど方策を変えるコストが高くなる．一連の最適化を終えたあと，実測したKLに応じて次回の係数を調整する．
+    related: [updateKlBeta]
+
+example:
+  uses: [trpo]
+  torch: |
+    import torch
+
+    def penalty_loss(old, new, actions, adv, beta):  # @penaltyBeta
+        gain, kl, _ = evaluate(old, new, actions, adv)  # @surrogate @policyKl
+        return torch.sub(beta * kl, gain)  # @ppoPenalty
+  scratch: |
+    import torch
+
+    def penalty_loss(old, new, actions, adv, beta):  # @penaltyBeta
+        gain, kl, _ = evaluate(old, new, actions, adv)  # @surrogate @policyKl
+        return -(gain - beta * kl)  # @ppoPenalty
+  sample: |
+    old = torch.tensor([[0., 0.], [0., 1.]])
+    new = torch.tensor([[0.2, 0.], [0., 1.1]])
+    actions = torch.tensor([0, 1])
+    adv = torch.tensor([1., -0.5])
+    print(penalty_loss(old, new, actions, adv, beta=1.))

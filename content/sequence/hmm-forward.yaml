@@ -1,0 +1,64 @@
+page:
+  name: HMMの前向き計算
+  english: HMM Forward Algorithm
+  order: 3
+  root: hmmForward
+  legend: [hmmFirst, hmmIncoming, hmmEmit, logSumExp]
+  paper:
+    label: 基礎論文
+    title: A Maximization Technique Occurring in the Statistical Analysis of Probabilistic Functions of Markov Chains
+    url: https://doi.org/10.1214/aoms/1177697196
+
+formulas:
+  hmmForward:
+    name: 観測と終点を固定した対数確率
+    symbol: 'a_t(j)'
+    formula: '@hmmFirst,\quad\allowbreak @self=\log @hmmEmit\allowbreak +@logSumExp_i(@hmmIncoming)'
+    text: 最初から時刻tまでの観測を得て，状態jで終わる全経路の確率を足し，対数を取った量である．同じ終点の経路をまとめれば，状態数Kに対して各時刻をKの2乗に比例する計算量で処理できる．
+    keywords: forward algorithm alpha アルファ 動的計画法 対数領域
+    related: [hmmJoint]
+
+  hmmFirst:
+    name: 前向き計算の初期値
+    short: 'a_1(j)'
+    symbol: 'a_1(j)=\log @hmmPrior{\pi_j}+\log @hmmEmit{B_j(x_1)}'
+    text: 最初の観測が傘なしなら，晴れに対応する確率は0.6×0.9，雨は0.4×0.3である．コードではこの2つの対数から始める．
+
+  hmmIncoming:
+    name: 前の状態ごとの寄与
+    symbol: '@hmmForward{a_{t-1}(i)}+\log @markovTrans'
+    formula: '@self\allowbreak =\log p(x_{1:t-1},z_{t-1}=i,z_t=j)'
+    text: 前時刻の値を列ベクトルにし，遷移の対数を足す．行が遷移元i，列が遷移先jなので，行方向にLogSumExpを取ると遷移先ごとの値が残る．
+
+example:
+  torch: |
+    import torch
+
+    def forward_scores(init, trans, emit):  # @hmmPrior @markovTrans @hmmEmit
+        rows = [init + emit[0]]  # @hmmFirst
+        for obs in emit[1:]:
+            via = rows[-1][:, None] + trans  # @hmmIncoming
+            rows.append(obs + torch.logsumexp(via, 0))  # @logSumExp @hmmForward
+        return torch.stack(rows)
+  scratch: |
+    import torch
+
+    def forward_scores(init, trans, emit):  # @hmmPrior @markovTrans @hmmEmit
+        rows = [init + emit[0]]  # @hmmFirst
+        for obs in emit[1:]:
+            row = []
+            for j in range(len(init)):
+                via = rows[-1] + trans[:, j]  # @hmmIncoming
+                s = via[0]
+                for v in via[1:]:
+                    s = torch.logaddexp(s, v)  # @logSumExp
+                row.append(obs[j] + s)  # @hmmForward
+            rows.append(torch.stack(row))
+        return torch.stack(rows)
+  sample: |
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    emit = b.T[x].log()
+    print(forward_scores(start.log(), a.log(), emit))

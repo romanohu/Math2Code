@@ -62,7 +62,7 @@ formulas:
 
   raw:
     name: クリップ前の利得
-    symbol: '@ratio\,@adv'
+    symbol: '@ratio\cdot @adv'
     text: 確率比を重みとしてアドバンテージに掛ける．更新前の方策で収集した行動を，現在の方策に合わせて重み付けする．
 
   bound:

@@ -1,0 +1,78 @@
+page:
+  name: Viterbi法
+  english: Viterbi Decoding
+  order: 8
+  root: viterbi
+  legend: [viterbiScore, viterbiParent, viterbiLast]
+  paper:
+    title: Error Bounds for Convolutional Codes and an Asymptotically Optimum Decoding Algorithm
+    url: https://doi.org/10.1109/TIT.1967.1054010
+
+formulas:
+  viterbi:
+    name: 最も確からしい状態列
+    symbol: 'z_{1:T}^*'
+    formula: '@self=\arg\max_{z_{1:T}}@hmmJoint,\quad\allowbreak @viterbiLast=\arg\max_j @viterbiScore{d_T(j)},\quad\allowbreak z_{t-1}^*=@viterbiParent{r_t(z_t^*)}'
+    text: 各終点までの最良の経路だけを残し，最後に遷移元を逆順にたどる．時刻ごとに事後確率が最大の状態を選んでも，列全体の確率が最大になるとは限らない．例では晴れ，雨，雨が選ばれる．
+    keywords: ビタビ ビタービ 復号 動的計画法 max product MAP
+    related: [hmmPosterior, hmmForward]
+
+  viterbiScore:
+    name: 終点ごとの最大対数確率
+    symbol: 'd_t(j)'
+    formula: '@self=\log @hmmEmit\allowbreak +\max_i @bestVia'
+    text: 初期値は前向き計算と同じである．その後は全経路の寄与を足す代わりに，最も高い対数確率を残す．
+
+  bestVia:
+    name: 状態iを経由する候補
+    symbol: '\left[d_{t-1}(i)+\log @markovTrans\right]'
+    text: 行iに前の最良値，列jに次の状態を対応させた表を作る．同じ列では今の観測確率が共通なので，遷移元の比較からは省ける．
+
+  viterbiParent:
+    name: 最良の遷移元
+    symbol: 'r_t(j)'
+    formula: '@self=\arg\max_i @bestVia'
+    text: 最大値を与えた行番号を保存する．スクラッチ版は小さな入力で全経路を比較するので，経路自体に遷移元が含まれる．
+    keywords: backpointer バックトラック
+
+  viterbiLast:
+    name: 最良経路の終点
+    symbol: 'z_T^*'
+    text: 最後の時刻に残った最大対数確率を比較し，逆向きにたどり始める状態を決める．例では最良経路が一意である．
+
+example:
+  torch: |
+    import torch
+
+    def decode(start, a, b, x):  # @hmmPrior @markovTrans @hmmEmit
+        d = start.log() + b[:, x[0]].log()  # @viterbiScore
+        parents = []
+        for obs in x[1:]:
+            via = d[:, None] + a.log()  # @bestVia
+            best, prev = via.max(0)  # @viterbiParent @hmmJoint
+            parents.append(prev)
+            d = best + b[:, obs].log()  # @viterbiScore
+        path = [d.argmax()]  # @viterbiLast
+        for prev in reversed(parents):
+            path.append(prev[path[-1]])  # @viterbiParent
+        return torch.stack(path[::-1])  # @viterbi
+  scratch: |
+    import torch
+    from itertools import product
+
+    def decode(start, a, b, x):  # @hmmPrior @markovTrans @hmmEmit
+        paths = product(range(len(start)), repeat=len(x))
+        def score(z):
+            d = start[z[0]].log() + b[z[0], x[0]].log()
+            for t in range(1, len(x)):
+                d = d + a[z[t-1], z[t]].log()  # @bestVia @viterbiParent
+                d = d + b[z[t], x[t]].log()  # @hmmJoint
+            return d  # @viterbiScore
+        best = max(paths, key=score)  # @viterbiLast
+        return torch.tensor(best, device=x.device)  # @viterbi
+  sample: |
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    print(decode(start, a, b, x))

@@ -40,7 +40,7 @@ formulas:
   hiddenPrev:
     name: 前の隠れ状態
     symbol: 'h_{t-1}'
-    text: 1つ前の時刻の出力である．最初の時刻では0で初期化することもできる．
+    text: 1つ前の時刻から引き継いだ内部状態である．最初の時刻では0で初期化することもできる．
 
 example:
   torch: |

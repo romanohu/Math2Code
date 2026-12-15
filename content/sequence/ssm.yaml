@@ -1,0 +1,84 @@
+page:
+  name: 状態空間モデル
+  english: Linear State Space Model
+  order: 30
+  root: ssm
+  legend: [ssmCarry, ssmWrite, ssmRead, hiddenPrev]
+  paper:
+    label: 基礎論文
+    title: Efficiently Modeling Long Sequences with Structured State Spaces
+    url: https://arxiv.org/abs/2111.00396
+
+formulas:
+  ssm:
+    name: 線形な状態の更新と読み出し
+    symbol: 'h_t'
+    formula: '@self=@ssmCarry+@ssmWrite,\quad\allowbreak y_t=@ssmRead'
+    text: 前の状態から持ち越す量と，今の入力が書き込む量を足す．例では各時刻の入力も出力もスカラーで，内部に2成分の状態を持つ．初期状態を0とし，入力を出力に直接足す項は省く．
+    keywords: SSM state space sequence model 線形時不変系 LTI S4
+    related: [rnn]
+
+  ssmCarry:
+    name: 過去から持ち越す状態
+    symbol: '@ssmA\cdot @hiddenPrev'
+    text: 直前の状態に同じ行列を繰り返し掛ける．例では入力が0の間，1成分目は毎回半分になり，2成分目は8割ずつ残る．
+
+  ssmA:
+    name: 離散時間の状態遷移行列
+    symbol: '\bar A'
+    formula: '@self\in\mathbb R^{N\times N}'
+    text: N次元の内部状態を次の時刻に写す．確率を表す行列とは違い，行の和を1にそろえる必要はない．
+    related: [matrixProduct]
+
+  ssmWrite:
+    name: 今の入力による書き込み
+    symbol: '@ssmB\cdot @seqInput'
+    text: 入力にベクトルを掛けて状態と同じ次元まで広げる．例では最初の入力1が，そのまま書き込みベクトルとして残る．
+
+  ssmB:
+    name: 入力を状態に写すベクトル
+    symbol: '\bar B'
+    formula: '@self\in\mathbb R^N'
+    text: スカラー入力1単位を，各状態成分にどれだけ加えるか決める．
+
+  ssmRead:
+    name: 状態からの読み出し
+    symbol: '@ssmC^{\mathsf T}h_t'
+    text: 更新後の状態と読み出しベクトルの内積を取る．例では2成分の差を出力し，次の時刻には差を取る前の状態を渡す．
+    related: [dotProduct]
+
+  ssmC:
+    name: 読み出しベクトル
+    symbol: 'c'
+    formula: '@self\in\mathbb R^N'
+    text: 出力を作るときの各状態成分の係数である．符号が異なる成分を使えば，異なる速さで減衰する信号の差も表せる．
+
+example:
+  torch: |
+    import torch
+
+    def ssm(x, a, b, c):  # @ssmA @ssmB @ssmC
+        h = torch.zeros_like(b)  # @hiddenPrev
+        out = []
+        for xt in x:  # @seqInput
+            carry = torch.mv(a, h)  # @ssmCarry
+            h = torch.addcmul(carry, b, xt)  # @ssmWrite @ssm
+            out.append(torch.dot(c, h))  # @ssmRead
+        return torch.stack(out)
+  scratch: |
+    import torch
+
+    def ssm(x, a, b, c):  # @ssmA @ssmB @ssmC
+        h = torch.zeros_like(b)  # @hiddenPrev
+        out = []
+        for xt in x:  # @seqInput
+            carry = (a * h[None, :]).sum(-1)  # @ssmCarry
+            h = carry + b * xt  # @ssmWrite @ssm
+            out.append((c * h).sum())  # @ssmRead
+        return torch.stack(out)
+  sample: |
+    x = torch.tensor([1., 2., 0., -1.])
+    a = torch.diag(torch.tensor([0.5, 0.8]))
+    b = torch.tensor([1., 0.5])
+    c = torch.tensor([1., -1.])
+    print(ssm(x, a, b, c))

@@ -1,0 +1,45 @@
+page:
+  name: FFJORD
+  english: Free-form Continuous Dynamics for Scalable Reversible Generative Models
+  order: 68
+  root: ffjord
+  legend: [probeVjp, signProbe, flowDensityRate]
+  paper:
+    title: "FFJORD: Free-form Continuous Dynamics for Scalable Reversible Generative Models"
+    url: https://arxiv.org/abs/1810.01367
+
+formulas:
+  ffjord:
+    name: VJPによる対数密度の変化率の推定
+    symbol: '\widehat{\dot\ell}_t'
+    formula: '@self=-(@probeVjp)^{\mathsf T}@signProbe,\quad\allowbreak \mathbb E[@self]=@flowDensityRate'
+    text: 発散の計算にHutchinsonのトレース推定を使う．積分中は選んだ方向を固定する．例では4通りの符号について変化率を出す．1方向では−12か−6になり，平均すると連続正規化フローの厳密な変化率−9に一致する．
+    keywords: FFJORD stochastic trace Jacobian divergence log density Neural ODE
+    related: [continuousFlow, hutchinson]
+
+  probeVjp:
+    name: 符号ベクトルを重みにしたVJP
+    short: 'J_f^{\mathsf T}\epsilon_k'
+    symbol: '@jacobian^{\mathsf T}@signProbe'
+    formula: '@self=@vjp{\nabla_x(\epsilon_k^{\mathsf T}f(x,t))}'
+    text: 速度場の出力をランダムな符号で足し合わせてから入力で微分する．ヤコビ行列をすべて作らずに，1回の逆伝播でこのベクトルが得られる．
+    related: [divergence]
+
+example:
+  uses: [vjp]
+  torch: |
+    import torch
+
+    def ffjord_rate(x, probe):  # @signProbe
+        gradient = vjp(x, probe)  # @vjp @probeVjp @jacobian
+        return -torch.dot(gradient, probe)  # @ffjord @flowDensityRate
+  scratch: |
+    import torch
+
+    def ffjord_rate(x, probe):  # @signProbe
+        gradient = vjp(x, probe)  # @vjp @probeVjp @jacobian
+        return -(gradient * probe).sum()  # @ffjord @flowDensityRate
+  sample: |
+    x = torch.tensor([2., 3.])
+    probes = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])
+    print(torch.stack([ffjord_rate(x, e) for e in probes]))

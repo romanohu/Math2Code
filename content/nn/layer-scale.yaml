@@ -1,0 +1,42 @@
+page:
+  name: LayerScale
+  english: LayerScale
+  order: 22
+  root: residualScale
+  legend: [residualGains, residualBranch, layerInput]
+  paper:
+    title: Going deeper with Image Transformers
+    url: https://arxiv.org/abs/2103.17239
+
+formulas:
+  residualScale:
+    name: 残差分岐の出力を特徴ごとに調整する層
+    symbol: 'Y'
+    formula: '@self=@layerInput+@residualBranch\,@residualGains'
+    text: 残差分岐の各特徴に学習可能な倍率を掛けてから，元の入力に足す．小さい値で初期化すると，深いネットワークの各層を恒等写像に近い状態から学習できる．
+    keywords: CaiT レイヤースケール residual scaling
+    related: [residual, preNorm, dropPath]
+
+  residualGains:
+    name: チャネルごとの倍率を並べた対角行列
+    short: '\operatorname{diag}(\lambda)'
+    symbol: '\operatorname{diag}(\lambda_1,\ldots,\lambda_d)'
+    text: 入力の最後の軸の幅だけパラメータを持ち，全トークンで共有する．実装では対角行列を作らずに各列に倍率を掛けられる．
+    related: [hadamard]
+
+example:
+  torch: |
+    import torch
+
+    def layer_scale(x, branch, scale):  # @layerInput @residualBranch
+        return torch.addcmul(x, branch, scale)  # @residualGains @residualScale
+  scratch: |
+    import torch
+
+    def layer_scale(x, branch, scale):  # @layerInput @residualBranch
+        diagonal = torch.diag(scale)  # @residualGains
+        return x + branch @ diagonal  # @residualScale
+  sample: |
+    x = torch.tensor([[1., 2.], [3., 4.]])
+    branch = torch.tensor([[-1., 3.], [4., 1.]])
+    print(layer_scale(x, branch, torch.tensor([0.01, 0.1])))

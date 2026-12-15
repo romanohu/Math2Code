@@ -1,0 +1,51 @@
+page:
+  name: HMMの対数尤度
+  english: HMM Log Likelihood
+  order: 4
+  root: hmmLikelihood
+  legend: [hmmForward, hmmAllPaths, logSumExp]
+  paper: '@hmmJoint'
+
+formulas:
+  hmmLikelihood:
+    name: 観測だけが分かるときの対数尤度
+    symbol: '\log p(x_{1:T})'
+    formula: '@self=\log @hmmAllPaths\allowbreak =@logSumExp_j\!\left(@hmmForward{a_T(j)}\right)'
+    text: 天気が分からなくても，傘の観測列が得られる確率は計算できる．最後の状態で分けた前向き計算の結果を足し合わせる．実行例では全8経路を列挙した結果も出し，2つの対数尤度が一致することを確かめる．
+    keywords: marginal likelihood evidence 観測尤度
+    related: [marginal]
+
+  hmmAllPaths:
+    name: すべての状態列についての周辺化
+    short: '\sum_z p(x,z)'
+    symbol: '\sum_{z_{1:T}} @hmmJoint'
+    text: 2状態で3時刻なら，晴れと雨の並びは8通りある．最もありそうな1通りだけを選ぶと，残り7通りの寄与が抜け落ちる．
+
+example:
+  uses: [hmmForward, hmmJoint]
+  torch: |
+    import torch
+
+    def log_likelihood(start, a, b, x):
+        f = forward_scores(start.log(), a.log(), b.T[x].log())  # @hmmForward
+        return torch.logsumexp(f[-1], 0)  # @hmmAllPaths @hmmLikelihood @logSumExp
+  scratch: |
+    import torch
+
+    def log_likelihood(start, a, b, x):
+        f = forward_scores(start.log(), a.log(), b.T[x].log())  # @hmmForward
+        total = f[-1, 0]
+        for v in f[-1, 1:]:
+            total = torch.logaddexp(total, v)  # @hmmAllPaths @logSumExp
+        return total  # @hmmLikelihood
+  sample: |
+    from itertools import product
+
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    print(log_likelihood(start, a, b, x))
+    paths = product(range(len(start)), repeat=len(x))
+    mass = [joint_path(start, a, b, x, x.new_tensor(z)) for z in paths]
+    print(torch.stack(mass).sum().log())

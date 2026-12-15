@@ -21,7 +21,7 @@ formulas:
     name: ゲート射影
     symbol: '@layerInput W_g'
     formula: '@gateInput=@self'
-    text: どの特徴を増減させるかを決める側である．SiLUの出力は負にも1より大きくもなるので，確率としては扱わない．
+    text: どの特徴を増減させるかを決める側である．SiLUやGELUの出力は負にも1より大きくもなるので，確率としては扱わない．
     related: [affine]
 
   upProjection:

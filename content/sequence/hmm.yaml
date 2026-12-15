@@ -1,0 +1,74 @@
+page:
+  name: 隠れマルコフモデル
+  english: Hidden Markov Model
+  order: 2
+  root: hmmJoint
+  legend: [hmmPrior, hmmEmit, hmmPath, markovTrans]
+  paper:
+    label: 基礎論文
+    title: Statistical Inference for Probabilistic Functions of Finite State Markov Chains
+    url: https://doi.org/10.1214/aoms/1177699147
+
+formulas:
+  hmmJoint:
+    name: 状態列と観測列の同時確率
+    symbol: 'p(x_{1:T},z_{1:T})'
+    formula: '@self=@hmmPrior @hmmEmit{B_{z_1}(x_1)}\allowbreak @hmmPath'
+    text: 天気を直接見られず，傘を持つ人だけが見えるとする．天気がどう移ったかと，各日に傘を見たかの両方を掛け合わせる．例は晴れ，雨，雨の順に，傘なし，あり，ありを観測する確率である．
+    keywords: HMM 潜在状態 latent state joint probability
+    related: [markovStep, joint]
+
+  hmmPrior:
+    name: 最初の状態の確率
+    symbol: '\pi_{z_1}'
+    formula: '\pi_i=P(z_1=i)'
+    text: 最初の状態には遷移元がないので，初期分布を使う．コードでは先頭の時刻の添字が0である．
+
+  hmmEmit:
+    name: 観測が得られる確率
+    symbol: 'B_j(x_t)'
+    formula: '@self=P(x_t\mid z_t=j)'
+    text: 状態ごとに観測の分布を持つ．行を晴れと雨，列を傘なしと傘ありとすると，雨の日に傘を見る確率は2行2列目の0.7である．
+    keywords: 出力確率 emission likelihood
+
+  hmmPath:
+    name: 2時刻目以降の積
+    short: '\prod_t A B'
+    symbol: '\prod_{t=2}^T @hmmFactor'
+    text: 長さTの列には遷移がT−1回ある．各遷移とその直後の観測を1組とし，2時刻目から最後まで掛け合わせる．
+
+  hmmFactor:
+    name: 1回の遷移と観測
+    short: 'A_{ij} B_j(x_t)'
+    symbol: '\big(@markovTrans{A_{z_{t-1},z_t}}\cdot @hmmEmit{B_{z_t}(x_t)}\big)'
+    text: 例の2日目では，晴れから雨に移る確率0.3と，雨の日に傘を見る確率0.7を掛けて0.21になる．
+
+example:
+  torch: |
+    import torch
+
+    def joint_path(start, a, b, x, z):
+        prior = start[z[0]]  # @hmmPrior
+        jumps = a[z[:-1], z[1:]]  # @markovTrans
+        obs = b[z, x]  # @hmmEmit
+        factors = jumps * obs[1:]  # @hmmFactor
+        rest = factors.prod()  # @hmmPath
+        return prior * obs[0] * rest  # @hmmJoint
+  scratch: |
+    import torch
+
+    def joint_path(start, a, b, x, z):
+        p = start[z[0]]  # @hmmPrior
+        p = p * b[z[0], x[0]]  # @hmmEmit
+        for t in range(1, len(x)):
+            jump = a[z[t-1], z[t]]  # @markovTrans
+            factor = jump * b[z[t], x[t]]  # @hmmEmit @hmmFactor
+            p = p * factor  # @hmmPath
+        return p  # @hmmJoint
+  sample: |
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    z = torch.tensor([0, 1, 1])
+    print(joint_path(start, a, b, x, z))

@@ -1,0 +1,59 @@
+page:
+  name: 線形Thompson Sampling
+  english: Linear Thompson Sampling
+  order: 30
+  root: linearThompson
+  legend: [sampledWeight, contextVec, bayesMean, drawScale]
+  paper:
+    title: Thompson Sampling for Contextual Bandits with Linear Payoffs
+    url: https://arxiv.org/abs/1209.3352
+
+formulas:
+  linearThompson:
+    name: 全候補で重みの標本を共有する腕の選択
+    symbol: 'a_t'
+    formula: '@self=\arg\max_a @contextVec^{\mathsf T}@sampledWeight,\quad\allowbreak @sampledWeight=@bayesMean+@drawScale\,@posteriorFactor @latentNoise'
+    text: 全ての腕で1つの線形モデルを共有する．各時刻に重みを1組だけ引き，同じ重みで各腕の報酬を予測して最大の腕を選ぶ．例では傾きの標本が負になり，位置0の腕を選ぶ．
+    keywords: LinTS Thompson sampling posterior sampling contextual bandit linear payoffs
+    related: [thompson, linUcb, linearPosterior]
+
+  sampledWeight:
+    name: 今回の予測に使う重み
+    symbol: '\tilde w'
+    formula: '@self\sim @mvn{\mathcal N}(@bayesMean,@drawScale^2 @bayesCov)'
+    text: 例はベイズ線形回帰の平均と共分散を使う．通常は毎回新しい標準正規乱数を引くが，ここでは計算を追えるように乱数を固定する．
+    related: [reparam]
+
+  posteriorFactor:
+    name: 事後共分散の下三角因子
+    symbol: 'L'
+    formula: '@bayesCov=@cholesky'
+    text: 独立な標準正規乱数にこの因子を掛けると，係数間の相関も含めたばらつきが得られる．
+
+  drawScale:
+    name: 探索のための標準偏差の倍率
+    symbol: 'v'
+    formula: '@self>0'
+    text: 1なら事後分布そのものから引く．2にすると平均からのずれが2倍になり，分散は4倍になる．
+
+example:
+  uses: [linearPosterior]
+  torch: |
+    import torch
+
+    def lin_ts(x, mean, cov, eps, scale=1.):  # @contextVec @bayesMean @bayesCov @latentNoise @drawScale
+        lower = torch.linalg.cholesky(cov)  # @posteriorFactor @cholesky
+        draw = torch.addmv(mean, lower, eps, alpha=scale)  # @sampledWeight
+        return draw, torch.mv(x, draw).argmax()  # @linearThompson
+  scratch: |
+    import torch
+
+    def lin_ts(x, mean, cov, eps, scale=1.):  # @contextVec @bayesMean @bayesCov @latentNoise @drawScale
+        lower = torch.linalg.cholesky(cov)  # @posteriorFactor @cholesky
+        draw = mean + scale * (lower * eps).sum(1)  # @sampledWeight
+        scores = torch.stack([(row * draw).sum() for row in x])
+        return draw, scores.argmax()  # @linearThompson
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
+    mean, cov = bayes_linear(x, torch.tensor([1., 2., 3.]))
+    print(lin_ts(x, mean, cov, torch.tensor([1., -2.])))

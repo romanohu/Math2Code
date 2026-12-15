@@ -1,0 +1,70 @@
+page:
+  name: 並列スキャン
+  english: Parallel Prefix Scan for Linear Recurrences
+  order: 44
+  root: parallelScan
+  legend: [scanMap, scanPair, scanDecay, scanAdd]
+  paper:
+    label: 基礎論文
+    title: Simplified State Space Layers for Sequence Modeling
+    url: https://arxiv.org/abs/2208.04933
+
+formulas:
+  parallelScan:
+    name: 状態更新を区間ごとに合成する計算
+    symbol: '\operatorname{scan}'
+    formula: 'h_t=@scanMap,\quad\allowbreak @scanPair=(@scanDecay,@scanAdd)'
+    text: 各区間の更新を，前の状態に掛ける係数と加える値の組で表す．合成は結合則を満たすので順序を保ったまま並列にまとめられる．例は初期状態0で，区間幅を2倍ずつ広げて全時刻の状態を求める．
+    keywords: prefix sum associative scan 並列接頭辞和 S5 Hillis Steele
+    related: [ssm, hadamard]
+
+  scanMap:
+    name: 1時刻のアフィン変換
+    symbol: 'a_t\odot @hiddenPrev+b_t'
+    text: aとbは時刻×状態次元の配列である．成分ごとに直前の状態を何倍残し，どれだけ足すかを指定する．
+
+  scanPair:
+    name: 前半のあとに後半を適用する合成
+    short: 'f_2\circ f_1'
+    symbol: '(a_2,b_2)\circ(a_1,b_1)'
+    formula: '(f_2\circ f_1)(h)=a_2\odot(a_1\odot h+b_1)+b_2'
+    text: 先に区間1，次に区間2を処理する．括弧の付け方は変えられるが，前後の区間を交換すると一般には書き込み量が変わる．
+
+  scanDecay:
+    name: 区間全体の持ち越し率
+    symbol: 'a_2\odot a_1'
+    text: 前半と後半の係数を成分ごとに掛ける．両方で半分ずつ残すなら，区間の最初にあった情報は4分の1残る．
+
+  scanAdd:
+    name: 区間全体の書き込み量
+    symbol: 'a_2\odot b_1+b_2'
+    text: 前半で書いた値は後半の係数で減衰する．後半で書いた値はそのまま加える．初期状態が0なら，先頭からの合成で得たこの値がその時刻の状態になる．
+
+example:
+  torch: |
+    import torch
+
+    def scan(a, b):  # @scanMap @hiddenPrev
+        d = 1
+        while d < len(b):  # @scanPair
+            add = a[d:] * b[:-d] + b[d:]  # @scanAdd
+            mul = a[d:] * a[:-d]  # @scanDecay
+            b = torch.cat([b[:d], add])
+            a = torch.cat([a[:d], mul])
+            d *= 2
+        return b  # @parallelScan
+  scratch: |
+    import torch
+
+    def scan(a, b):  # @scanMap
+        h = torch.zeros_like(b[0])  # @hiddenPrev
+        out = []
+        for decay, write in zip(a, b):  # @scanPair
+            carry = decay * h  # @scanDecay
+            h = carry + write  # @scanAdd
+            out.append(h)
+        return torch.stack(out)  # @parallelScan
+  sample: |
+    a = torch.tensor([[0.5], [0.5], [0.], [1.], [0.5]])
+    b = torch.tensor([[2.], [1.], [3.], [2.], [0.]])
+    print(scan(a, b))

@@ -31,7 +31,7 @@ formulas:
     name: カーネルの間隔
     symbol: 'd'
     formula: 'k_{\rm eff}=d(k-1)+1'
-    text: 隣り合う重みを何画素離して適用するかを指定する．1が通常の畳み込みである．
+    text: 隣り合う重みを適用する位置の間隔である．1なら隣接する画素や時刻を，2なら1つ飛ばしで参照する．
     keywords: dilation 膨張畳み込み
 
   kernelWidth:

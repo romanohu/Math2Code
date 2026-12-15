@@ -1,0 +1,37 @@
+page:
+  name: ガウス過程の周辺尤度
+  english: Gaussian Process Log Marginal Likelihood
+  order: 62
+  root: gpEvidence
+  legend: [mahalanobis, logDet, trainCov, numSamples]
+  paper: '@gpPrior'
+
+formulas:
+  gpEvidence:
+    name: 関数値を積分して得た観測列の対数密度
+    symbol: '\log p(y\mid X)'
+    formula: '@self=-\tfrac12\big(@mahalanobis{@responseVector^{\mathsf T}@trainCov^{-1}@responseVector}\allowbreak +@logDet{\log\det @trainCov}+@numSamples\log(2\pi)\big)'
+    text: 学習点での未知の関数値を積分すると，観測ベクトルは平均0の多変量正規分布に従う．例では同じ3点に対してカーネルの幅を変え，どちらの設定で観測の対数密度が高いか比べる．
+    keywords: GP evidence LML marginal likelihood type II maximum likelihood カーネル選択
+    related: [mvn, gpPrior, gpRegression]
+
+example:
+  uses: [gpPrior, mvn]
+  torch: |
+    import torch
+
+    def gp_evidence(train, y, gamma, noise):  # @responseVector @rbfGamma @observationVariance
+        cov = train_cov(train, gamma, noise)  # @trainCov
+        mean = torch.zeros_like(y)  # @numSamples
+        return logp(y, mean, cov)  # @gpEvidence @mvn
+  scratch: |
+    import torch
+
+    def gp_evidence(train, y, gamma, noise):  # @responseVector @rbfGamma @observationVariance
+        cov = train_cov(train, gamma, noise)  # @trainCov
+        mean = y.new_zeros(len(y))  # @numSamples
+        return logp(y, mean, cov)  # @gpEvidence @mvn
+  sample: |
+    train = torch.tensor([[-1.], [0.], [1.]])
+    y = torch.tensor([0., 1., 0.])
+    print(torch.stack([gp_evidence(train, y, g, 0.1) for g in [0.1, 1.]]))

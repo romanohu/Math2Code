@@ -1,0 +1,52 @@
+page:
+  name: 逆時間SDE
+  english: Reverse-Time SDE
+  order: 68
+  root: reverseSde
+  legend: [reverseDrift, backwardWidth, vpAmplitude, brownianStep]
+  paper: '@vpSde'
+
+formulas:
+  reverseSde:
+    name: スコアを使って時間を戻す更新
+    symbol: 'x_{t-\Delta t}'
+    formula: '@self\approx @odeState-@reverseDrift\,@backwardWidth\allowbreak +@vpAmplitude\,@brownianStep'
+    text: VP-SDEを逆向きにたどる1ステップである．時間を戻すのでドリフトに負の時間幅を掛ける．乱数には正の時間幅の平方根を掛ける．例では標準正規分布のスコアを使う．
+    keywords: reverse diffusion reverse time SDE Euler Maruyama predictor
+    related: [vpSde, reverseStep]
+
+  reverseDrift:
+    name: 逆過程のドリフト
+    symbol: 'f_{\rm rev}(x_t,t)'
+    formula: '@self=@vpDrift\allowbreak -@vpRate\,@diffusionScore'
+    text: 順方向のドリフトから，拡散係数の二乗とスコアの積を引く．VP-SDEでは拡散係数の二乗がβになる．時間を戻す更新では，この補正は密度の高い方へ働く．
+    keywords: reverse drift score function
+
+  backwardWidth:
+    name: 戻す時間の幅
+    symbol: '\Delta t'
+    formula: '@self=t-t_{\rm next}>0'
+    text: 現在時刻から次の時刻を引いた正の大きさである．例では0.01だけ過去へ進む．
+
+example:
+  torch: |
+    import torch
+
+    def reverse_sde(x, score, beta, dt, eps):  # @odeState @diffusionScore @vpRate @backwardWidth @diffusionNoise
+        drift = -0.5 * beta * x  # @vpDrift
+        rev = torch.addcmul(drift, beta, score, value=-1)  # @reverseDrift
+        dw = dt.sqrt() * eps  # @brownianStep
+        return torch.addcmul(x - rev * dt, beta.sqrt(), dw)  # @reverseSde @vpAmplitude
+  scratch: |
+    import torch
+
+    def reverse_sde(x, score, beta, dt, eps):  # @odeState @diffusionScore @vpRate @backwardWidth @diffusionNoise
+        drift = -beta * x / 2  # @vpDrift
+        rev = drift - beta * score  # @reverseDrift
+        dw = dt**0.5 * eps  # @brownianStep
+        noise = beta**0.5 * dw  # @vpAmplitude
+        return x - rev * dt + noise  # @reverseSde
+  sample: |
+    x = torch.tensor([1., -1.])
+    eps = torch.tensor([0.5, 0.2])
+    print(reverse_sde(x, -x, torch.tensor(2.), torch.tensor(0.01), eps))

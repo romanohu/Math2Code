@@ -1,0 +1,35 @@
+page:
+  name: vからノイズを復元
+  english: Noise Prediction from Velocity
+  order: 63
+  root: vToNoise
+  legend: [velocity, ddpm, noiseCoeff, signalCoeff]
+  paper: '@velocity'
+
+formulas:
+  vToNoise:
+    name: 逆回転によるノイズ復元
+    symbol: '\hat\epsilon'
+    formula: '@self=@noiseCoeff\,@ddpm\allowbreak +@signalCoeff\,@velocity{\hat v_t}'
+    text: ノイズを含む状態と予測したvを元の座標系に戻し，ノイズ側の成分を取り出す．元データの復元と組み合わせれば両方の成分がそろう．例では加えたノイズの0.5と0.2が戻る．
+    keywords: v-prediction epsilon prediction 速度予測
+    related: [vToX, diffusionScore, ddim]
+
+example:
+  torch: |
+    import torch
+
+    def restore_noise(xt, v, abar):  # @ddpm @velocity @alphaBar
+        noisy = torch.sqrt(1 - abar) * xt  # @noiseCoeff
+        return torch.addcmul(noisy, torch.sqrt(abar), v)  # @vToNoise @signalCoeff
+  scratch: |
+    import torch
+
+    def restore_noise(xt, v, abar):  # @ddpm @velocity @alphaBar
+        a = abar ** 0.5  # @signalCoeff
+        b = (1 - abar) ** 0.5  # @noiseCoeff
+        return b*xt + a*v  # @vToNoise
+  sample: |
+    xt = torch.tensor([1.1, -0.68])
+    v = torch.tensor([-0.2, 0.76])
+    print(restore_noise(xt, v, torch.tensor(0.64)))

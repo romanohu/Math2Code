@@ -1,0 +1,47 @@
+formulas:
+  traceUpdate:
+    name: 将来のTD誤差を現在の目標値へ加える再帰式
+    short: 'G_t'
+    symbol: '@current{Q_t}+@expectedTd{\delta^\pi_t}+@gamma @traceTail'
+    formula: 'G_t=@self,\quad\allowbreak @expectedTd{\delta^\pi_t}=@expectedTd'
+    text: 実際に選んだ行動のQ値に，Expected SARSAのTD誤差と将来の補正を加える．例は1本の完結したエピソードを使う．最後の次状態の期待価値は0である．
+    related: [expectedSarsa]
+
+  traceTail:
+    name: 次時刻から届く補正
+    short: 'c_{t+1}(G_{t+1}-Q_{t+1})'
+    symbol: 'c_{t+1}(G_{t+1}-@current{Q_{t+1}})'
+    formula: '@self=\allowbreak\sum_{k=t+1}^{T-1}@gamma^{k-t-1}\!\left(\prod_{i=t+1}^{k}c_i\right)@expectedTd{\delta_k^\pi}'
+    text: 現在の誤差はそのまま使い，次の誤差から係数を掛ける．最後の時刻ではこの項は0である．コードは末尾から戻る再帰と，各時刻から先の和を直接取る計算を比べる．
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def trace_return(r, q, next_v, c, gamma):  # @reward @current @expectedQ @gamma
+        td = r + gamma * next_v - q  # @expectedTd
+        diff = torch.empty_like(q)
+        diff[-1] = td[-1]
+        for t in range(len(q)-2, -1, -1):
+            diff[t] = td[t] + gamma*c[t+1]*diff[t+1]  # @traceTail
+        return q + diff  # @traceUpdate
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def trace_return(r, q, next_v, c, gamma):  # @reward @current @expectedQ @gamma
+        out = q.clone()
+        for t in range(len(q)):
+            factor = 1.
+            for k in range(t, len(q)):
+                if k > t:
+                    factor = factor * gamma * c[k]  # @traceTail
+                td = r[k] + gamma * next_v[k] - q[k]  # @expectedTd
+                out[t] += factor * td  # @traceUpdate
+        return out
+  sample: |
+    r = torch.tensor([1., 0., 2.])
+    q = torch.tensor([0.5, 0.8, 1.])
+    next_v = torch.tensor([0.6, 1.2, 0.])
+    print(trace_return(r, q, next_v, torch.tensor([0.4, 0.64, 0.2]), 0.9))

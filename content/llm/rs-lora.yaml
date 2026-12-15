@@ -1,0 +1,49 @@
+page:
+  name: rsLoRA
+  english: Rank-Stabilized LoRA
+  order: 41
+  root: rsLora
+  legend: [rsScale, lowRankUpdate, rankDown, rankUp]
+  paper:
+    title: A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA
+    url: https://arxiv.org/abs/2312.03732
+
+formulas:
+  rsLora:
+    name: ランクに応じた更新量の調整
+    symbol: 'W_{\rm rs}'
+    formula: '@self=@linearWeight{W_0}+@rsScale\,@lowRankUpdate'
+    text: ランクを増やしたときに更新が小さくなりすぎるのを防ぐため，LoRAの倍率の分母をランクの平方根にする．低ランク行列の形と学習パラメータ数は変わらない．
+    keywords: rsLoRA use_rslora rank stabilization ランク安定化
+    related: [lora]
+
+  rsScale:
+    name: ランクの平方根で割る倍率
+    symbol: '\frac{\alpha}{@sqrt{\sqrt{@loraRank}}}'
+    formula: 's_{\rm rs}=@self,\quad s_{\rm LoRA}=@loraScale'
+    text: αとランクがともに4の場合，通常のLoRAの倍率は1，rsLoRAの倍率は2になる．ランク1なら両者は一致する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def rs_lora(x, w, a, b, alpha):  # @linearWeight
+        scale = alpha / a.size(0)**0.5  # @rsScale @loraRank @sqrt
+        hidden = F.linear(x, a)  # @rankDown
+        delta = F.linear(hidden, b)  # @rankUp @lowRankUpdate
+        return F.linear(x, w.detach()) + scale * delta  # @rsLora
+  scratch: |
+    import torch
+
+    def rs_lora(x, w, a, b, alpha):  # @linearWeight
+        rank = a.shape[0]  # @loraRank
+        scale = alpha / rank**0.5  # @rsScale @sqrt
+        update = b @ a  # @rankUp @rankDown @lowRankUpdate
+        return x @ (w.detach() + scale * update).T  # @rsLora
+  sample: |
+    x = torch.tensor([[1., 2., -1., 0.]])
+    w = torch.eye(4)
+    a = torch.eye(4)
+    b = 0.25 * torch.eye(4)
+    print(rs_lora(x, w, a, b, alpha=4.))

@@ -1,0 +1,57 @@
+page:
+  name: DeltaNet
+  english: Delta Rule for Fast Weight Memory
+  order: 74
+  root: deltaMemory
+  legend: [memoryError, memoryPrediction, writeRate, prevMemory]
+  paper:
+    title: Linear Transformers Are Secretly Fast Weight Programmers
+    url: https://arxiv.org/abs/2102.11174
+
+formulas:
+  deltaMemory:
+    name: 同じキーの古い値を誤差で修正する更新
+    symbol: '\operatorname{Delta}'
+    formula: 'S_t=@self(@prevMemory,@key{k_t},@attnValue{v_t},@writeRate)\allowbreak =@prevMemory+@writeRate @key{k_t}@memoryError^{\mathsf T},\quad\allowbreak @memoryError=@attnValue{v_t}-@memoryPrediction'
+    text: キーに対する現在の予測を読み出し，欲しい値との差だけを外積で書き込む．例では長さ1のキーで更新率を1にするので，読み直すと新しい値に一致し，直交するキーの値は変わらない．
+    keywords: DeltaNet デルタ則 fast weights associative memory 連想記憶
+    related: [causalLinear, outerProduct]
+
+  memoryPrediction:
+    name: キーに対応する現在の値
+    symbol: '@prevMemory^{\mathsf T}@key{k_t}'
+    text: 今回のキーを検索に使い，書き込む前の記憶が返すバリューを調べる．読み出した値は新しいバリューと同じ次元になる．
+
+  memoryError:
+    name: 書き換える差分
+    symbol: 'e_t'
+    text: 新しい値と現在の予測が一致すれば差分は0で，記憶は変わらない．例では最初の行を2，0から4，1に変更するため，差分は2，1になる．
+
+  writeRate:
+    name: 書き換えの強さ
+    symbol: '\beta_t'
+    formula: '0\le @self\le 1'
+    text: 単位ノルムのキーなら，0で記憶を維持し，1でそのキーから読める値を完全に置き換える．キーの長さを変えると同じ係数でも更新の強さが変わる．
+    related: [unitVector]
+
+example:
+  torch: |
+    import torch
+
+    def delta_update(s, k, v, beta):  # @prevMemory @key @attnValue
+        pred = torch.mv(s.T, k)  # @memoryPrediction
+        err = v - pred  # @memoryError
+        return s + beta * torch.outer(k, err)  # @deltaMemory @writeRate
+  scratch: |
+    import torch
+
+    def delta_update(s, k, v, beta):  # @prevMemory @key @attnValue
+        pred = (k[:, None] * s).sum(0)  # @memoryPrediction
+        err = v - pred  # @memoryError
+        change = beta * k[:, None] * err[None, :]  # @writeRate
+        return s + change  # @deltaMemory
+  sample: |
+    s = torch.tensor([[2., 0.], [0., 3.]])
+    k = torch.tensor([1., 0.])
+    v = torch.tensor([4., 1.])
+    print(delta_update(s, k, v, 1.))

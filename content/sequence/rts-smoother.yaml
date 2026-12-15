@@ -1,0 +1,63 @@
+page:
+  name: RTS平滑化
+  english: Rauch–Tung–Striebel Smoother
+  order: 36
+  root: rtsSmoother
+  legend: [rtsGain, smoothDelta, smoothCovDelta, filteredMean]
+  paper:
+    title: Maximum Likelihood Estimates of Linear Dynamic Systems
+    url: https://doi.org/10.2514/3.3166
+
+formulas:
+  rtsSmoother:
+    name: 未来の観測を使った過去の状態の再推定
+    symbol: '(m_t^s,P_t^s)'
+    formula: 'm_t^s=@filteredMean+@rtsGain @smoothDelta,\quad\allowbreak P_t^s=@filteredCov+@rtsGain @smoothCovDelta @rtsGain^{\mathsf T}'
+    text: 最後の時刻ではフィルタの結果をそのまま使い，時刻を1つずつ戻る．例は時刻1の観測を取り込んだ結果を使い，初期位置の推定を0から0.2に，初速度の推定を1から1.05に直す．
+    keywords: RTS smoother Kalman smoothing fixed interval smoothing 固定区間平滑化 カルマンスムーザ
+    related: [kalmanPredict, kalmanUpdate, hmmPosterior]
+
+  rtsGain:
+    name: 次時刻の補正を現在に戻すゲイン
+    symbol: 'J_t'
+    formula: '@self=@filteredCov @motionMatrix^{\mathsf T}(@predictedCov{P_{t+1}^-})^{-1}'
+    text: 隣り合う状態の交差共分散を，次時刻の予測共分散で調整する．正規分布の条件付けと同じ計算を，現在と次時刻の状態の組に使う．
+    related: [conditionalGaussian]
+
+  smoothDelta:
+    name: 次時刻の平均の修正量
+    symbol: '(m_{t+1}^s-@predictedState{m_{t+1}^-})'
+    text: 次時刻の平滑化後の平均から，その時刻に進む前に作った予測を引く．例では位置が0.3，速度が0.05だけ予測を上回る．
+
+  smoothCovDelta:
+    name: 次時刻の不確かさの変化
+    symbol: '(P_{t+1}^s-@predictedCov{P_{t+1}^-})'
+    text: 次時刻の予測から平滑化までに減った不確かさを，現在の共分散にも反映する．例では初期位置の分散が0.4から0.24に減る．
+
+example:
+  uses: [kalmanPredict, conditionalGaussian]
+  torch: |
+    import torch
+
+    def smooth_step(m, p, f, q, next_m, next_p):  # @filteredMean @filteredCov @motionMatrix @processCov
+        center, prior = predict_state(m, p, f, q)  # @kalmanPredict
+        j = conditioning_gain(p @ f.T, prior)  # @rtsGain
+        mean = torch.addmv(m, j, next_m - center)  # @smoothDelta
+        delta = next_p - prior  # @smoothCovDelta
+        return mean, torch.addmm(p, j @ delta, j.T)  # @rtsSmoother
+  scratch: |
+    import torch
+
+    def smooth_step(m, p, f, q, next_m, next_p):  # @filteredMean @filteredCov @motionMatrix @processCov
+        center, prior = predict_state(m, p, f, q)  # @kalmanPredict
+        j = conditioning_gain(p @ f.T, prior)  # @rtsGain
+        mean = m + j @ (next_m - center)  # @smoothDelta
+        delta = next_p - prior  # @smoothCovDelta
+        return mean, p + j @ delta @ j.T  # @rtsSmoother
+  sample: |
+    m = torch.tensor([0., 1.])
+    p = torch.diag(torch.tensor([0.4, 0.1]))
+    f, q = torch.tensor([[1., 1.], [0., 1.]]), 0.1 * torch.eye(2)
+    next_m = torch.tensor([1.3, 1.05])
+    next_p = torch.tensor([[0.24, 0.04], [0.04, 0.19]])
+    print(smooth_step(m, p, f, q, next_m, next_p))

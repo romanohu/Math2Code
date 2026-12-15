@@ -1,0 +1,56 @@
+page:
+  name: 方策外評価
+  english: Off-Policy Evaluation by Importance Sampling
+  order: 32
+  root: offPolicy
+  legend: [episodeRatio, discounted, wisEstimate]
+  paper: '@treeBackup'
+
+formulas:
+  offPolicy:
+    name: 軌跡単位で補正した収益の平均
+    symbol: '\hat V_{\rm IS}'
+    formula: '@self=\frac{1}{N}\sum_{i=1}^{N}@episodeRatio @discounted{G_0^{(i)}},\quad\allowbreak @wisEstimate=\frac{\sum_i @episodeRatio @discounted{G_0^{(i)}}}{\sum_i @episodeRatio}'
+    text: 収集方策で得た各エピソードの収益に，評価方策ならその軌跡が何倍起こりやすいかを掛ける．例は同じ長さの2エピソードを使い，通常の推定と重み付き推定の両方を返す．
+    keywords: off-policy evaluation OPE 方策外学習 ordinary importance sampling
+    related: [importanceSampling, mcValue]
+
+  episodeRatio:
+    name: エピソード全体の重要度比
+    symbol: '\rho^{(i)}_{0:T-1}'
+    formula: '@self=\left.@trajectoryRatio{\rho^{(i)}_{0:t}}\right|_{t=T-1}'
+    text: 時刻ごとの累積比の末尾を使う．例では1つ目の軌跡が0.8，2つ目が0.6である．
+
+  wisEstimate:
+    name: 重み付き重要度サンプリング推定量
+    symbol: '\hat V_{\rm WIS}'
+    text: エピソード数の代わりに重要度比の合計で割る．少なくとも1つの比が正のとき，推定値は観測した収益の最小値と最大値の間に入る．
+    keywords: WIS weighted importance sampling
+    related: [snis, ess]
+
+example:
+  uses: [trajectoryRatio]
+  torch: |
+    import torch
+
+    def evaluate_is(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
+        rho = prefix_ratio(pi, mu)[:, -1]  # @episodeRatio
+        t = torch.arange(r.size(1), device=r.device, dtype=r.dtype)
+        g = r @ (gamma ** t)  # @discounted
+        weighted = torch.dot(rho, g)
+        return weighted / len(g), weighted / rho.sum()  # @offPolicy @wisEstimate
+  scratch: |
+    import torch
+
+    def evaluate_is(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
+        weights = prefix_ratio(pi, mu)[:, -1]  # @episodeRatio
+        total = r.new_zeros(())
+        for w, row in zip(weights, r):
+            g = sum(gamma**t * v for t, v in enumerate(row))  # @discounted
+            total = total + w*g
+        return total / len(r), total / sum(weights)  # @offPolicy @wisEstimate
+  sample: |
+    pi = torch.tensor([[0.8, 0.25], [0.2, 0.75]])
+    mu = torch.full_like(pi, 0.5)
+    r = torch.tensor([[1., 2.], [3., 1.]])
+    print(evaluate_is(r, pi, mu, 0.9))

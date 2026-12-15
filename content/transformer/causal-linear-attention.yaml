@@ -1,0 +1,60 @@
+page:
+  name: 因果的Linear Attention
+  english: Causal Linear Attention
+  order: 73
+  root: causalLinear
+  legend: [linearMemory, keyPrefix, featurePhi, query]
+  paper: '@linearAttn'
+
+formulas:
+  causalLinear:
+    name: 2つの累積和で求める因果的注意
+    symbol: 'o_t^{\mathsf T}'
+    formula: '@self=\frac{@featurePhi(@query{q_t})^{\mathsf T}@linearMemory}{@featurePhi(@query{q_t})^{\mathsf T}@keyPrefix}'
+    text: tまでのキーとバリューだけを使う．分子用の行列と分母用のベクトルを更新すれば，以前のトークンをすべて保存せずに次の出力を求められる．初期値は両方とも0である．
+    keywords: autoregressive linear transformer recurrent attention 累積和
+    related: [linearAttn, kvCache, causal]
+
+  linearMemory:
+    name: 現在までの外積の和
+    symbol: 'S_t'
+    formula: '@self=S_{t-1}+\allowbreak @featurePhi(@key{k_t})@attnValue{v_t}^{\mathsf T}'
+    text: キーの特徴とバリューの外積を1つずつ加える．PyTorch版では系列軸に沿って累積和を取り，全位置の状態をまとめて計算する．
+    related: [outerProduct]
+
+  keyPrefix:
+    name: 正規化に使う累積特徴
+    symbol: 'z_t'
+    formula: '@self=z_{t-1}+@featurePhi(@key{k_t})'
+    text: クエリの特徴と内積を取ると，過去と現在のキーに対する類似度の和になる．最初の時刻は候補が1個だけなので，出力は最初のバリューと一致する．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def causal_linear(q, k, v):  # @query @key @attnValue
+        qf, kf = F.elu(q) + 1, F.elu(k) + 1  # @featurePhi
+        s = torch.einsum("ti,tj->tij", kf, v).cumsum(0)  # @linearMemory
+        z = kf.cumsum(0)  # @keyPrefix
+        out = torch.einsum("ti,tij->tj", qf, s)
+        return out / (qf * z).sum(-1, keepdim=True)  # @causalLinear
+  scratch: |
+    import torch
+
+    def causal_linear(q, k, v):  # @query @key @attnValue
+        def phi(x):
+            return torch.where(x < 0, x.clamp_max(0).exp(), x + 1)  # @featurePhi
+        s = q.new_zeros(k.size(1), v.size(1))
+        z = torch.zeros_like(k[0])
+        out = []
+        for qt, kt, vt in zip(phi(q), phi(k), v):
+            s = s + kt[:, None] * vt  # @linearMemory
+            z = z + kt  # @keyPrefix
+            out.append((qt @ s) / (qt @ z))  # @causalLinear
+        return torch.stack(out)
+  sample: |
+    q = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    k = torch.tensor([[1., 0.], [0., 1.], [1., 0.]])
+    v = torch.tensor([[2., 0.], [0., 3.], [4., 1.]])
+    print(causal_linear(q, k, v))

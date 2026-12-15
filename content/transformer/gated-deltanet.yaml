@@ -1,0 +1,50 @@
+page:
+  name: Gated DeltaNet
+  english: Gated Delta Rule
+  order: 80
+  root: gatedDelta
+  legend: [gatedCarry, deltaMemory, forgetRate, writeRate]
+  paper:
+    title: "Gated Delta Networks: Improving Mamba2 with Delta Rule"
+    url: https://arxiv.org/abs/2412.06464
+
+formulas:
+  gatedDelta:
+    name: 記憶全体の減衰とキーごとの書き換え
+    symbol: 'S_t'
+    formula: '@self=@deltaMemory(@gatedCarry,@key{k_t},@attnValue{v_t},@writeRate),\quad\allowbreak @gatedCarry=@forgetRate @prevMemory'
+    text: 古い記憶全体を先に減衰させ，その状態を使ってデルタ則の予測誤差を計算する．例では最初の行は新しい値に置き換わり，直交する2行目は半分残る．行にキー，列にバリューの次元を置く．
+    keywords: gated delta net 忘却ゲート GDN
+    related: [retention, ssd]
+
+  gatedCarry:
+    name: 減衰後の記憶
+    symbol: '\widetilde S_t'
+    formula: '@self^{\mathsf T}@key{k_t}=@forgetRate @memoryPrediction'
+    text: 古い記憶をこの行列に置き換えてから，現在のキーで読み出す．更新後の行列全体に係数を掛けると，新しく書き込んだ内容まで弱くなる．
+
+  forgetRate:
+    name: 記憶全体を残す割合
+    symbol: '\alpha_t'
+    formula: '0\le @self\le 1'
+    text: 1なら元のデルタ則と一致する．0なら古い記憶を消し，今回のキーとバリューの外積だけを更新率に応じて書き込む．
+
+example:
+  uses: [deltaMemory]
+  torch: |
+    import torch
+
+    def gated_delta(s, k, v, alpha, beta):  # @prevMemory @key @attnValue
+        base = torch.mul(s, alpha)  # @forgetRate @gatedCarry
+        return delta_update(base, k, v, beta)  # @gatedDelta @writeRate
+  scratch: |
+    import torch
+
+    def gated_delta(s, k, v, alpha, beta):  # @prevMemory @key @attnValue
+        base = alpha * s  # @forgetRate @gatedCarry
+        return delta_update(base, k, v, beta)  # @gatedDelta @writeRate
+  sample: |
+    s = torch.tensor([[2., 0.], [0., 3.]])
+    k = torch.tensor([1., 0.])
+    v = torch.tensor([4., 1.])
+    print(gated_delta(s, k, v, 0.5, 1.))

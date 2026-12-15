@@ -1,0 +1,69 @@
+page:
+  name: CTC損失
+  english: Connectionist Temporal Classification Loss
+  order: 50
+  root: ctcLoss
+  legend: [ctcAlign, ctcPathProb, ctcFrame, ctcCollapse]
+  paper: '@ctcCollapse'
+
+formulas:
+  ctcLoss:
+    name: 正解列を作れる全経路の負の対数尤度
+    symbol: '\mathcal L_{\rm CTC}'
+    formula: '@self=-\log\!\sum_{@ctcAlign}@ctcPathProb,\quad\allowbreak @ctcPathProb=\prod_{t=1}^T @ctcFrame'
+    text: どの時刻がどの文字に対応するかを指定せずに学習できる．正解が同じ文字2個なら，間に空白が入る経路の確率をすべて足す．PyTorch版は1系列の損失を長さで割らず，スクラッチ版は4時刻の全経路を列挙する．
+    keywords: CTCLoss ctc_loss 音声認識 アライメント
+    related: [hmmForward, biRnn]
+
+  ctcAlign:
+    name: 正解ラベル列に変換できる経路
+    short: '\mathcal B^{-1}(y)'
+    symbol: '@ctcPath:\,@ctcCollapse(\pi)=y'
+    formula: '@ctcCollapse^{-1}(y)=\{\pi\mid @ctcCollapse(\pi)=y\}'
+    text: 例の2クラス4時刻では，16通りの経路のうち5通りが正解の1，1に対応する．該当する経路がなければ正解確率は0で，損失は正の無限大になる．
+
+  ctcPathProb:
+    name: 1経路の確率
+    symbol: 'P(\pi\mid x)'
+    formula: '\log @self=\sum_t\log @ctcFrame'
+    text: 入力系列を条件として各時刻の出力を独立に扱う．長い積のアンダーフローを防ぐため，対数を足し合わせる．
+
+  ctcFrame:
+    name: 各フレームでの記号の確率
+    symbol: 'p_t(\pi_t)'
+    formula: '\log @self=@logSoftmax(z_t)_{\pi_t}'
+    text: 空白も1クラスに含めて特徴軸を正規化する．PyTorchのctc_lossはロジットではなく対数確率を受け取る．
+    related: [logSumExp]
+
+example:
+  uses: [ctcCollapse]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def ctc_loss(logits, target):
+        logp = F.log_softmax(logits, -1)  # @ctcFrame @logSoftmax
+        steps = torch.tensor([len(logits)])
+        size = torch.tensor([len(target)])
+        return F.ctc_loss(logp, target, steps, size,
+                          blank=0, reduction="sum")  # @ctcAlign @ctcPathProb @ctcLoss
+  scratch: |
+    import torch
+    from itertools import product
+
+    def ctc_loss(logits, target):
+        logp = logits - logits.logsumexp(-1, keepdim=True)  # @ctcFrame @logSoftmax
+        t, k = logp.shape
+        scores = []
+        for seq in product(range(k), repeat=t):
+            path = target.new_tensor(seq)
+            if torch.equal(collapse(path), target):  # @ctcAlign
+                scores.append(logp[range(t), path].sum())  # @ctcPathProb
+        if not scores:
+            return logp.new_tensor(float("inf"))
+        return -torch.logsumexp(torch.stack(scores), 0)  # @ctcLoss
+  sample: |
+    logits = torch.tensor([[0., 2.], [0., 1.], [2., 0.], [0., 3.]])
+    target = torch.tensor([1, 1])
+    print(collapse(logits.argmax(-1)))
+    print(ctc_loss(logits, target))

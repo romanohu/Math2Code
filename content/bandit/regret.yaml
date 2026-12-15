@@ -1,0 +1,59 @@
+page:
+  name: 累積リグレット
+  english: Cumulative Pseudo-Regret
+  order: 7
+  root: pseudoRegret
+  legend: [armGap, armVisits, action]
+  paper: '@ucb'
+
+formulas:
+  pseudoRegret:
+    name: 最適な腕を選び続けた場合との期待報酬の差
+    symbol: '\bar R_T'
+    formula: '@self=\sum_{t=1}^T @armGap{\Delta_{@action}}\allowbreak =\sum_a @armVisits{N_a(T)}\,@armGap'
+    text: 選んだ腕の真の平均報酬を使って，偶然の当たり外れを除いた差を積み上げる．例では最適な腕以外を2回選び，差の合計は0.2＋0.4で0.6になる．真の平均が既知のシミュレーションで使える．
+    keywords: pseudo regret 累積後悔 擬似リグレット multi armed bandit
+    related: [ucb, thompson, epsilonGreedy]
+
+  armGap:
+    name: 1回の選択で生じる差
+    symbol: '\Delta_a'
+    formula: '@self=@bestMean-@trueMean'
+    text: 選んだ腕が最適なら0である．この差にその腕をT回目までに選んだ回数を掛けると，腕ごとの累積リグレットになる．
+    keywords: suboptimality gap
+
+  bestMean:
+    name: 最適な腕の期待報酬
+    symbol: '\mu_\star'
+    formula: '@self=\max_a @trueMean'
+    text: 腕ごとの期待報酬のうち最大の値である．例では0番目の腕の0.8を基準にする．
+
+  trueMean:
+    name: 腕ごとの真の平均報酬
+    symbol: '\mu_a'
+    formula: '@self=\mathbb E[@reward\mid @action=a]'
+    text: 同じ腕を繰り返し選んだときの報酬の期待値である．学習中に推定した標本平均とは区別する．
+    related: [banditMean]
+
+example:
+  torch: |
+    import torch
+
+    def regret(means, actions):  # @trueMean @action
+        best = means.max()  # @bestMean
+        gaps = best - means  # @armGap
+        counts = torch.bincount(actions, minlength=len(means))  # @armVisits
+        return torch.dot(gaps, counts.to(means))  # @pseudoRegret
+  scratch: |
+    import torch
+
+    def regret(means, actions):  # @trueMean @action
+        best = max(means)  # @bestMean
+        total = means.new_zeros(())
+        for a in actions:  # @armVisits
+            gap = best - means[a]  # @armGap
+            total = total + gap  # @pseudoRegret
+        return total
+  sample: |
+    means = torch.tensor([0.8, 0.6, 0.4])
+    print(regret(means, torch.tensor([0, 1, 0, 2])))

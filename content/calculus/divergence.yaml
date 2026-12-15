@@ -1,0 +1,37 @@
+page:
+  name: 発散
+  english: Divergence of a Vector Field
+  order: 34
+  root: divergence
+  legend: [jacDiagonal, trace, jacobian, vectorField]
+
+formulas:
+  divergence:
+    name: ベクトル場の局所的な広がり
+    symbol: '\nabla\cdot f(x)'
+    formula: '@self=\sum_{i=1}^{@matrixSize{d}}@jacDiagonal\allowbreak =@trace{\operatorname{tr}(@jacobian)},\quad\allowbreak @vectorField'
+    text: 速度場に沿って小さな領域を動かしたとき，体積がどの割合で変わるかを表す．正なら膨張し，負なら収縮する．ヤコビ行列の例と同じ点では，対角成分の3と6を足して9になる．
+    keywords: divergence vector calculus 発散 ダイバージェンス トレース div
+
+  jacDiagonal:
+    name: 各軸に沿った伸び率
+    symbol: '\frac{\partial f_i}{\partial x_i}'
+    formula: '@self=@diagonal{(J_f)_{ii}}'
+    text: i番目の速度成分を，同じi番目の座標で偏微分する．ほかの座標に対する偏微分は対角和に入らない．
+
+example:
+  uses: [jacobian, trace]
+  torch: |
+    import torch
+
+    def divergence(x):
+        j = jacobian(x)  # @jacobian @vectorField
+        return trace(j)  # @divergence @trace @jacDiagonal
+  scratch: |
+    import torch
+
+    def divergence(x):
+        j = jacobian(x)  # @jacobian @vectorField
+        return trace(j)  # @divergence @trace @jacDiagonal
+  sample: |
+    print(divergence(torch.tensor([2., 3.])))

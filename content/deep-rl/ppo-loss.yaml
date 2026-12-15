@@ -17,13 +17,14 @@ formulas:
   criticLoss:
     name: 価値損失の寄与
     symbol: 'c_v @mse{L^{\rm VF}}'
-    formula: '@self=c_v\hat{\mathbb E}_t[(@value-@returnTarget)^2]'
+    formula: '@self=c_v@mean[@rawValueError]'
     text: 価値の予測と固定した目標との差を二乗して平均する．係数を上げるほど価値の精度を重視する．
+    related: [ppoValueClip]
 
   returnTarget:
     name: 価値の学習目標
     symbol: '\hat V_t'
-    formula: '@self=@adv+V_{\rm old}(s_t)'
+    formula: '@self=@adv+@oldEstimate'
     text: GAEを使う場合は，収集時の状態価値に推定アドバンテージを加える．現在の予測を更新しても，目標の側は固定する．
     keywords: value target lambda return
 
@@ -41,8 +42,8 @@ example:
 
     def total(policy_loss, v, old_v, adv, entropy,  # @ppo @value @policyEntropy
               cv=0.5, ce=0.01):
-        target = (old_v + adv).detach()  # @returnTarget @adv
-        critic = cv * F.mse_loss(v, target)  # @criticLoss @mse
+        target = (old_v + adv).detach()  # @returnTarget @adv @oldEstimate
+        critic = cv * F.mse_loss(v, target)  # @criticLoss @mse @mean @rawValueError
         bonus = ce * entropy.mean()  # @entropyBonus
         return policy_loss + critic - bonus  # @ppoTotal
   scratch: |
@@ -50,8 +51,8 @@ example:
 
     def total(policy_loss, v, old_v, adv, entropy,  # @ppo @value @policyEntropy
               cv=0.5, ce=0.01):
-        target = old_v.detach() + adv.detach()  # @returnTarget @adv
-        critic = cv * (v - target).square().mean()  # @criticLoss @mse
+        target = old_v.detach() + adv.detach()  # @returnTarget @adv @oldEstimate
+        critic = cv * (v - target).square().mean()  # @criticLoss @mse @mean @rawValueError
         bonus = ce * entropy.sum() / entropy.numel()  # @entropyBonus
         return policy_loss + critic - bonus  # @ppoTotal
   sample: |

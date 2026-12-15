@@ -1,0 +1,65 @@
+page:
+  name: 重点サンプリング
+  english: Importance Sampling
+  order: 65
+  root: importanceSampling
+  legend: [isRatio, isValue, impTarget, impProposal]
+  paper:
+    label: 基礎論文
+    title: Methods of Reducing Sample Size in Monte Carlo Computations
+    url: https://doi.org/10.1287/opre.1.5.263
+
+formulas:
+  importanceSampling:
+    name: 別の分布からの標本を使う期待値の推定
+    symbol: '\hat I_{\rm IS}'
+    formula: '@self=\frac1N\sum_{i=1}^N @isRatio\,@isValue,\quad\allowbreak @isRatio=\frac{@impTarget}{@impProposal}'
+    text: 分布qから引いた標本を重み付けして，分布pでの期待値を推定する．pが正の場所ではqも正とする．例では0と1を等確率で引いて0，1，1を得たとし，pでは0が出る確率を0.75に変える．
+    keywords: IS 重要度サンプリング 重要度重み 重点抽出 Monte Carlo
+    related: [expectation, iwae, replayWeight]
+
+  isRatio:
+    name: 確率の比による標本の重み
+    symbol: 'w_i'
+    formula: '\mathbb E_q[w(X)f(X)]=\mathbb E_p[f(X)]'
+    text: 目標分布のほうで起こりやすい標本を重くする．例では0の重みは1.5，1の重みは0.5である．標本上の重みの合計は必ずしも標本数にならない．
+    keywords: importance weight 尤度比
+
+  isValue:
+    name: 標本で評価した関数値
+    symbol: 'f(x_i)'
+    text: 期待値を求めたい量である．例では0で2，1で8を返す関数を使う．目標分布での真の期待値は0.75×2＋0.25×8で3.5になる．
+
+  impTarget:
+    name: 目標分布での確率
+    symbol: 'p(x_i)'
+    text: すでに得た標本を目標分布で評価する．同じ標本が2回あれば同じ確率も2回並ぶため，配列全体の和が1になるとは限らない．
+    keywords: target distribution
+
+  impProposal:
+    name: 提案分布での確率
+    symbol: 'q(x_i)'
+    text: 標本を実際に得た分布での確率である．目標分布と比べて小さすぎると，少数の標本の影響が非常に大きくなる．
+    keywords: proposal distribution
+
+example:
+  torch: |
+    import torch
+
+    def importance(values, p, q):  # @isValue @impTarget @impProposal
+        weight = torch.div(p, q)  # @isRatio
+        return torch.dot(weight, values) / len(values)  # @importanceSampling
+  scratch: |
+    import torch
+
+    def importance(values, p, q):  # @isValue @impTarget @impProposal
+        total = values.new_zeros(())
+        for v, pi, qi in zip(values, p, q):
+            weight = pi / qi  # @isRatio
+            total = total + weight * v
+        return total / len(values)  # @importanceSampling
+  sample: |
+    values = torch.tensor([2., 8., 8.])
+    p = torch.tensor([0.75, 0.25, 0.25])
+    q = torch.tensor([0.5, 0.5, 0.5])
+    print(importance(values, p, q))

@@ -1,0 +1,40 @@
+page:
+  name: 有効標本サイズ
+  english: Effective Sample Size of Importance Weights
+  order: 12
+  root: ess
+  legend: [normIS, weightTotal, weightSquares]
+  paper: '@snis'
+
+formulas:
+  ess:
+    name: 重要度重みの集中度から求める標本数の目安
+    symbol: '\widehat{\mathrm{ESS}}'
+    formula: '@self=\frac{1}{\sum_i @normIS^2}\allowbreak =\frac{(@weightTotal)^2}{@weightSquares}'
+    text: 正規化した重みがN個すべて等しければN，1個だけに集中すれば1となる．重みのばらつきだけに基づく目安なので，推定する関数ごとの精度や標本間の相関までは表さない．
+    keywords: ESS 実効サンプルサイズ effective sample size 退化
+    related: [snis, importanceSampling]
+
+  weightSquares:
+    name: 正規化前の重みの二乗和
+    symbol: '\sum_i @isRatio^2'
+    text: 合計が同じでも，大きい重みが少数あるほど二乗和が大きくなる．正の重みが1つ以上ある場合を扱う．
+
+example:
+  torch: |
+    import torch
+
+    def ess(w):  # @isRatio
+        norm = w / w.sum()  # @weightTotal @normIS
+        return torch.dot(norm, norm).reciprocal()  # @ess @weightSquares
+  scratch: |
+    import torch
+
+    def ess(w):  # @isRatio
+        total = sum(w)  # @weightTotal
+        squares = sum(wi * wi for wi in w)  # @weightSquares
+        return total**2 / squares  # @normIS @ess
+  sample: |
+    print(ess(torch.ones(3)))
+    print(ess(torch.tensor([1.5, 0.5, 0.5])))
+    print(ess(torch.tensor([1., 0., 0.])))

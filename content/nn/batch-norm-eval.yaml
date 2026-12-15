@@ -1,0 +1,52 @@
+page:
+  name: 推論時のBatchNorm
+  english: Batch Normalization at Inference
+  order: 27
+  root: batchEval
+  legend: [runningMean, runningVar, evalScale, channelSample]
+  paper: '@batchNorm'
+
+formulas:
+  batchEval:
+    name: 学習時に保存した統計量による正規化
+    symbol: 'y_{ic}'
+    formula: '@self=@gain{\gamma_c}\frac{@channelSample-@runningMean}{@evalScale}+@bias{\beta_c}'
+    text: 移動統計量を保存する設定では，推論時の平均と分散を訓練中の値に固定する．同じサンプルなら単独で渡しても，別のサンプルと一緒に渡しても出力は等しい．
+    keywords: BatchNorm eval running_mean running_var track_running_stats 推論モード
+    related: [batchNorm]
+
+  runningMean:
+    name: 保存した平均
+    symbol: '\bar\mu_c'
+    formula: '@self\leftarrow(1-@runningMomentum)@self+@runningMomentum @batchMean'
+    text: 訓練時にバッチ平均の一部を取り込んで更新する．推論中にこの式で平均を更新することはない．
+
+  evalScale:
+    name: 保存した分散から求める分母
+    short: '\bar s_c'
+    symbol: '\sqrt{@runningVar{\bar v_c}+@epsilon}'
+    formula: '\bar s_c=@self'
+    text: チャネルごとの移動分散に安定化項を加えてから平方根を取る．現在のバッチで同じ値ばかりが並んでも，この分母は変わらない．
+    related: [stdDev]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def evaluate_bn(x, mean, var, gain, bias, eps=1e-5):  # @channelSample @epsilon
+        return F.batch_norm(x, mean, var, gain, bias,  # @runningMean @runningVar @gain @bias
+                            training=False, eps=eps)  # @batchEval @evalScale
+  scratch: |
+    import torch
+
+    def evaluate_bn(x, mean, var, gain, bias, eps=1e-5):  # @channelSample @epsilon
+        scale = (var + eps).sqrt()  # @runningVar @evalScale
+        centered = x - mean  # @runningMean
+        return gain * centered / scale + bias  # @batchEval @gain @bias
+  sample: |
+    x = torch.tensor([[1., 4.], [3., 2.]])
+    mean, var = torch.tensor([2., 3.]), torch.tensor([4., 1.])
+    gain, bias = torch.tensor([2., 0.5]), torch.tensor([0.5, 1.])
+    print(evaluate_bn(x, mean, var, gain, bias))
+    print(evaluate_bn(x[:1], mean, var, gain, bias))

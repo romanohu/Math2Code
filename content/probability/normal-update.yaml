@@ -1,0 +1,67 @@
+page:
+  name: 正規分布のベイズ更新
+  english: Normal–Normal Conjugacy
+  order: 61
+  root: normalUpdate
+  legend: [meanPrecision, priorPrecision, observationVariance, sampleMean]
+  paper:
+    title: Conjugate Bayesian analysis of the Gaussian distribution
+    url: https://cbmm.mit.edu/sites/default/files/learning-hub/Murphy07_gaussian.pdf
+    label: 原典
+
+formulas:
+  normalUpdate:
+    name: 分散が既知の正規分布の平均を推定する更新
+    symbol: 'm_n'
+    formula: '@self=\frac{@priorPrecision @priorCenter+@numSamples @sampleMean/@observationVariance}{@meanPrecision},\quad\allowbreak @meanPrecision=@priorPrecision+\frac{@numSamples}{@observationVariance}'
+    text: 未知の平均に正規分布の事前分布を置く．事前平均と標本平均を，それぞれの精度で重み付けする．例は事前平均0，標本平均2で，精度の比が1対3なので事後平均は1.5になる．
+    keywords: conjugate prior ガウス分布 共役事前分布 posterior mean
+    related: [bayes, normalPdf, betaUpdate]
+
+  meanPrecision:
+    name: 平均についての事後精度
+    symbol: '\tau_n'
+    formula: '\mu\mid x_{1:n}\sim @normalPdf{\mathcal N}(@normalUpdate,1/@self)'
+    text: 精度は分散の逆数である．独立な観測の精度を事前精度に足す．例では更新後の精度が4なので，未知の平均についての事後分散は0.25になる．
+
+  priorCenter:
+    name: 観測前に想定する平均
+    symbol: 'm_0'
+    formula: '\mu\sim @normalPdf{\mathcal N}(@self,1/@priorPrecision)'
+    text: データを得る前の中心値である．事前分布と観測の分散が同じなら，事前平均は観測1件と同じ重みになる．
+
+  priorPrecision:
+    name: 事前精度
+    symbol: '\tau_0'
+    formula: '@self=1/\sigma_0^2>0'
+    text: パラメータについて，観測前にどの程度確信しているかを表す．値が大きいほど事前分布の中心に近い推定になる．
+
+  observationVariance:
+    name: 観測ノイズの分散
+    symbol: '\sigma^2'
+    formula: '@self>0'
+    text: 観測1件に含まれるばらつきである．独立な観測を増やすとパラメータの不確かさは減るが，1件ごとのノイズの大きさは変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def normal_update(x, m0, tau0, var):  # @priorCenter @priorPrecision @observationVariance
+        data_precision = x.numel() / var  # @numSamples
+        precision = tau0 + data_precision  # @meanPrecision
+        center = x.mean()  # @sampleMean
+        mean = (tau0 * m0 + data_precision * center) / precision  # @normalUpdate
+        return mean, 1 / precision
+  scratch: |
+    import torch
+
+    def normal_update(x, m0, tau0, var):  # @priorCenter @priorPrecision @observationVariance
+        precision = tau0
+        weighted = m0 * tau0
+        for value in x:  # @numSamples
+            precision = precision + 1 / var  # @meanPrecision
+            weighted = weighted + value / var  # @sampleMean
+        return weighted / precision, 1 / precision  # @normalUpdate
+  sample: |
+    x = torch.tensor([1., 2., 3.])
+    print(normal_update(x, 0., 1., 1.))

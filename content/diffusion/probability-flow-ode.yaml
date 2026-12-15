@@ -1,0 +1,42 @@
+page:
+  name: 確率流ODE
+  english: Probability Flow ODE
+  order: 69
+  root: probabilityFlow
+  legend: [probFlowDrift, backwardWidth, odeState]
+  paper: '@vpSde'
+
+formulas:
+  probabilityFlow:
+    name: 乱数を加えずに時間を戻す更新
+    symbol: 'x_{t-\Delta t}'
+    formula: '@self\approx @odeState-@probFlowDrift\,@backwardWidth'
+    text: 正確なスコアを使って連続時間で解くと，対応するSDEと各時刻の分布が一致する．個々のサンプルの軌跡は異なる．例はVP-SDEに対応するODEをオイラー法で1ステップだけ解く．
+    keywords: probability flow ODE deterministic sampling 確率フロー 常微分方程式
+    related: [reverseSde, euler, vpSde]
+
+  probFlowDrift:
+    name: スコアの係数を半分にした速度
+    symbol: 'v(x_t,t)'
+    formula: '@self=@vpDrift\allowbreak -\tfrac12 @vpRate\,@diffusionScore'
+    text: 逆時間SDEのスコア項の係数を半分にする．標準正規分布のスコアは位置の符号を反転した値なので，例では2項が打ち消し合って位置が変わらない．
+    related: [reverseSde]
+
+example:
+  torch: |
+    import torch
+
+    def probability_flow(x, score, beta, dt):  # @odeState @diffusionScore @vpRate @backwardWidth
+        drift = -0.5 * beta * x  # @vpDrift
+        velocity = torch.addcmul(drift, beta, score, value=-0.5)  # @probFlowDrift
+        return torch.addcmul(x, velocity, dt, value=-1)  # @probabilityFlow
+  scratch: |
+    import torch
+
+    def probability_flow(x, score, beta, dt):  # @odeState @diffusionScore @vpRate @backwardWidth
+        drift = -beta * x / 2  # @vpDrift
+        velocity = drift - beta * score / 2  # @probFlowDrift
+        return x - dt * velocity  # @probabilityFlow
+  sample: |
+    x = torch.tensor([1., -1.])
+    print(probability_flow(x, -x, torch.tensor(2.), torch.tensor(0.01)))

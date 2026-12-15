@@ -1,0 +1,68 @@
+page:
+  name: LinUCBの更新
+  english: Disjoint LinUCB Update
+  order: 26
+  root: linUcbUpdate
+  legend: [armDesign, armResponse, contextOuter, rewardFeature]
+  paper: '@linUcb'
+
+formulas:
+  linUcbUpdate:
+    name: 選んだ腕の回帰に使う情報の更新
+    symbol: '(A_a^+,b_a^+)'
+    formula: 'A_a^+=@armDesign+@contextOuter,\quad\allowbreak b_a^+=@armResponse+@rewardFeature'
+    text: 選んだ腕だけに今回の特徴と報酬を加える．例ではLinUCBのページと同じ入力で1番の腕が選ばれ，報酬1を得る．その腕の行列の左上は2に，ベクトルの第1成分は1になる．
+    keywords: LinUCB online ridge regression disjoint contextual bandit 逐次更新
+    related: [linUcb, shermanMorrison]
+
+  armDesign:
+    name: 腕ごとの正則化したグラム行列
+    symbol: 'A_a'
+    formula: '@self=I+\sum_{i<t:a_i=a}@outerProduct{x_i x_i^{\mathsf T}}'
+    text: 初期値は単位行列である．腕を選んだときの特徴ベクトルの外積を累積し，どの方向の特徴を何度観測したか記録する．
+    related: [gramMatrix]
+
+  armResponse:
+    name: 特徴と報酬の積の累積
+    symbol: 'b_a'
+    formula: '@self=\sum_{i<t:a_i=a}@reward{R_i} x_i'
+    text: 初期値はゼロベクトルである．このベクトルを右辺にして，腕ごとの回帰係数を求める．
+    related: [normalEquation]
+
+  contextOuter:
+    name: 今回の特徴の外積
+    symbol: '@contextVec @contextVec^{\mathsf T}'
+    text: 報酬が0でも特徴の外積は加える．同じ特徴をもう一度提示したときの探索ボーナスが小さくなる．
+    related: [outerProduct]
+
+  rewardFeature:
+    name: 報酬で重み付けした特徴
+    symbol: '@reward\cdot @contextVec'
+    text: 選んだ腕の特徴ベクトル全体に実際の報酬を掛ける．報酬が0ならこの項も0になる．
+
+example:
+  uses: [linUcb]
+  torch: |
+    import torch
+
+    def observe(a, b, x, arm, reward):  # @armDesign @armResponse @reward
+        a, b = a.clone(), b.clone()
+        u = x[arm]  # @contextVec
+        a[arm] = torch.addr(a[arm], u, u)  # @contextOuter @outerProduct
+        b[arm] = torch.add(b[arm], u, alpha=reward)  # @rewardFeature
+        return a, b  # @linUcbUpdate
+  scratch: |
+    import torch
+
+    def observe(a, b, x, arm, reward):  # @armDesign @armResponse @reward
+        a, b = a.clone(), b.clone()
+        u = x[arm]  # @contextVec
+        a[arm] += u[:, None] * u[None, :]  # @contextOuter @outerProduct
+        b[arm] += reward * u  # @rewardFeature
+        return a, b  # @linUcbUpdate
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 0.]])
+    a = torch.stack([4 * torch.eye(2), torch.eye(2)])
+    b = torch.tensor([[2., 0.], [0., 0.]])
+    arm = linucb(x, a, b, 1.5)
+    print(observe(a, b, x, arm, 1.))

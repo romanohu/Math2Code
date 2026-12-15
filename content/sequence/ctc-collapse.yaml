@@ -1,0 +1,58 @@
+page:
+  name: CTCのラベル変換
+  english: CTC Collapse Function
+  order: 22
+  root: ctcCollapse
+  legend: [ctcRuns, ctcStrip, ctcBlank, ctcPath]
+  paper:
+    title: "Connectionist Temporal Classification: Labelling Unsegmented Sequence Data with Recurrent Neural Networks"
+    url: https://www.cs.toronto.edu/~graves/icml_2006.pdf
+
+formulas:
+  ctcCollapse:
+    name: 時刻ごとの経路からラベル列への変換
+    symbol: '\mathcal B'
+    formula: '@self(@ctcPath)=@ctcStrip_{\!@ctcBlank}\!\left(@ctcRuns(@ctcPath)\right)'
+    text: 音声の複数フレームに同じ文字が現れても，連続する部分は1文字にまとめる．そのあと空白を消す．順序を入れ替えると，空白で区切った同じ文字まで1文字になる．
+    keywords: CTC collapse blank 重複除去 unique_consecutive
+
+  ctcPath:
+    name: 1時刻に1記号を割り当てた経路
+    symbol: '\pi'
+    formula: '@self=(\pi_1,\ldots,\pi_T)'
+    text: T個のフレームの各々にラベルか空白を1つ割り当てる．違う経路が同じ文字列に変換されることもある．
+
+  ctcRuns:
+    name: 連続する同一記号をまとめる操作
+    symbol: '\operatorname{merge}'
+    formula: '@self(1,1,0,1,1)=(1,0,1)'
+    text: 直前と異なる記号だけを残す．隣接しない重複は保存するので，系列全体から種類を取り出すuniqueとは動作が異なる．
+
+  ctcBlank:
+    name: 空白記号
+    symbol: '\varnothing'
+    text: 出力に文字を書かない時刻を表す専用のクラスである．ここでは番号0を割り当て，正解ラベルには含めない．
+
+  ctcStrip:
+    name: 空白記号の除去
+    symbol: '\operatorname{drop}'
+    formula: '@self_{@ctcBlank}(1,0,1)=(1,1)'
+    text: 重複をまとめたあとの列から空白だけを取り除く．同じ文字を2個続けるには，少なくとも3フレーム必要になる．
+
+example:
+  torch: |
+    import torch
+
+    def collapse(path, blank=0):  # @ctcPath @ctcBlank
+        runs = torch.unique_consecutive(path)  # @ctcRuns
+        return runs[runs != blank]  # @ctcCollapse @ctcStrip
+  scratch: |
+    import torch
+
+    def collapse(path, blank=0):  # @ctcPath @ctcBlank
+        keep = torch.ones_like(path, dtype=torch.bool)
+        keep[1:] = path[1:] != path[:-1]  # @ctcRuns
+        return path[keep & (path != blank)]  # @ctcCollapse @ctcStrip
+  sample: |
+    print(collapse(torch.tensor([1, 1, 0, 1, 1])))
+    print(collapse(torch.tensor([1, 1, 1, 1, 1])))

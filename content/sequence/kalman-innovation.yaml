@@ -1,0 +1,56 @@
+page:
+  name: イノベーション
+  english: Kalman Innovation
+  order: 33
+  root: kalmanInnovation
+  legend: [measurementForecast, measurement, innovationCov, measurementCov]
+  paper: '@kalmanPredict'
+
+formulas:
+  kalmanInnovation:
+    name: 観測値と観測予測の差
+    symbol: '\nu_t'
+    formula: '@self=@measurement-@measurementForecast,\quad\allowbreak @innovationCov=@observationMatrix @predictedCov @observationMatrix^{\mathsf T}+@measurementCov'
+    text: 予測した状態をセンサーで測ったらどんな値になるか計算し，実際の観測から引く．例の観測は1.5，予測は1なので差は0.5である．実際の位置は分からなくても計算できる．
+    keywords: innovation measurement residual 観測残差 観測予測誤差 カルマン
+    related: [kalmanPredict, gaussianSsm]
+
+  measurementForecast:
+    name: 観測の予測平均
+    symbol: '@observationMatrix\cdot @predictedState'
+    text: 状態の予測平均を観測と同じ次元に変換する．例では位置と速度のうち，位置の予測だけを取り出す．
+
+  innovationCov:
+    name: 観測予測誤差の共分散
+    symbol: 'S_t'
+    formula: '@self=\operatorname{Cov}(@measurement\mid @measurement{y_{1:t-1}})'
+    text: 位置の予測分散0.6と測定ノイズの分散0.4を足し，合計は1になる．同じ大きさのずれでも，予測分散が大きいほど起こりやすい．
+
+  measurementCov:
+    name: 測定ノイズの共分散
+    symbol: 'R'
+    formula: '@self=\operatorname{Cov}(@measurementNoise)'
+    text: センサー自体の測定精度に由来する．例では位置だけを測るので，分散0.4を1行1列の行列で表す．
+
+example:
+  torch: |
+    import torch
+
+    def innovation(mean, cov, h, r, y):  # @predictedState @predictedCov @observationMatrix @measurementCov @measurement
+        forecast = torch.mv(h, mean)  # @measurementForecast
+        residual = torch.sub(y, forecast)  # @kalmanInnovation
+        s = torch.addmm(r, h @ cov, h.T)  # @innovationCov
+        return residual, s
+  scratch: |
+    import torch
+
+    def innovation(mean, cov, h, r, y):  # @predictedState @predictedCov @observationMatrix @measurementCov @measurement
+        forecast = (h * mean).sum(1)  # @measurementForecast
+        residual = y - forecast  # @kalmanInnovation
+        s = h @ cov @ h.T + r  # @innovationCov
+        return residual, s
+  sample: |
+    mean = torch.tensor([1., 1.])
+    cov = torch.tensor([[0.6, 0.1], [0.1, 0.2]])
+    h, r = torch.tensor([[1., 0.]]), torch.tensor([[0.4]])
+    print(innovation(mean, cov, h, r, torch.tensor([1.5])))

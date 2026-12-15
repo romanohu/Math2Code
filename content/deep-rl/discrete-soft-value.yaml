@@ -1,0 +1,57 @@
+page:
+  name: 離散行動のソフト価値
+  english: Discrete Soft State Value
+  order: 83
+  root: discreteSoft
+  legend: [actionProb, discreteMinQ, actionSurprise, sacAlpha]
+  paper:
+    title: Soft Actor-Critic for Discrete Action Settings
+    url: https://arxiv.org/abs/1910.07207
+
+formulas:
+  discreteSoft:
+    name: 各行動の価値と情報量の期待値
+    symbol: 'V_{\rm soft}(s)'
+    formula: '@self=\sum_a @actionProb\allowbreak\left[@discreteMinQ+@sacAlpha @actionSurprise\right]'
+    text: 行動をすべて列挙できるなら，1つだけサンプリングせずに期待値を直接計算できる．例の1行目は各行動を等確率で選ぶので，価値の平均2.5に温度とlog 2の積を加える．
+    keywords: SAC Discrete discrete action entropy regularization
+    related: [sac, expectedSarsa, policyEntropy]
+
+  discreteMinQ:
+    name: 行動別に取った2つのQ値の最小値
+    symbol: 'Q_{\min}(s,a)'
+    formula: '@self=@sacQ'
+    text: 各行動について2つのネットワークの小さい方を選び，そのあと方策で平均する．例の1行目では行動0で1，行動1で4が残る．
+
+  actionSurprise:
+    name: 行動を選んだときの自己情報量
+    symbol: '(-\log @actionProb)'
+    formula: '\log @actionProb=@logSoftmax(z(s))_a'
+    text: 確率の低い行動ほど大きくなる．これを同じ方策の確率で平均した値がエントロピーである．
+    related: [entropy]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def soft_value(logits, q1, q2, alpha):  # @sacAlpha
+        logp = F.log_softmax(logits, -1)  # @logSoftmax @actionSurprise
+        p = logp.exp()  # @actionProb
+        q = torch.minimum(q1, q2)  # @discreteMinQ @sacQ
+        return (p * (q - alpha * logp)).sum(-1)  # @discreteSoft
+  scratch: |
+    import torch
+
+    def soft_value(logits, q1, q2, alpha):  # @sacAlpha
+        z = logits - logits.amax(-1, keepdim=True)
+        logp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
+        p = logp.exp()  # @actionProb
+        q = torch.where(q1 < q2, q1, q2)  # @discreteMinQ @sacQ
+        entropy = -(p * logp).sum(-1)  # @actionSurprise
+        return (p*q).sum(-1) + alpha*entropy  # @discreteSoft
+  sample: |
+    logits = torch.tensor([[0., 0.], [1., -1.]])
+    q1 = torch.tensor([[2., 4.], [3., 1.]])
+    q2 = torch.tensor([[1., 5.], [4., 0.]])
+    print(soft_value(logits, q1, q2, 0.2))

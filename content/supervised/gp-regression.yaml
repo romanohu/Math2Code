@@ -1,0 +1,71 @@
+page:
+  name: ガウス過程回帰
+  english: Gaussian Process Regression
+  order: 61
+  root: gpRegression
+  legend: [gpMean, gpCov, queryCross, trainCov]
+  paper: '@gpPrior'
+
+formulas:
+  gpRegression:
+    name: 学習点の観測で条件付けた関数値の分布
+    symbol: 'f_\star\mid y'
+    formula: '@self\sim @mvn{\mathcal N}(@gpMean,@gpCov),\quad\allowbreak @gpMean=@queryCross @trainCov^{-1}@responseVector,\quad\allowbreak @gpCov=@testKernel-@queryCross @trainCov^{-1}@queryCross^{\mathsf T}'
+    text: 予測したい点の関数値と学習点の観測値を合わせた正規分布を条件付ける．予測平均と，ノイズを加える前の関数値の共分散を返す．例では学習点の中央と，両側の中間点で予測する．
+    keywords: GPR GP regression ガウス過程 事後分布 kriging
+    related: [gpPrior, conditionalGaussian]
+
+  gpMean:
+    name: 関数値の事後平均
+    symbol: 'm_\star'
+    formula: '@self=@queryCross @kernelCoeffs,\quad\allowbreak @penaltyStrength=@observationVariance'
+    text: 平均0の事前分布を使うと，予測平均は同じカーネルで正則化係数をノイズ分散にしたカーネルリッジ回帰の予測に一致する．
+    related: [kernelRidge]
+
+  gpCov:
+    name: 関数値の事後共分散
+    symbol: 'S_\star'
+    formula: '@self=@testKernel-@conditionGain @queryCross^{\mathsf T}'
+    text: 観測で説明できる分の共分散を引く．ある点の予測分散は対角に現れる．新しい観測値を予測するなら，その対角にさらに観測ノイズの分散を足す．
+    related: [bayesianPrediction]
+
+  queryCross:
+    name: 予測点と学習点の交差共分散
+    symbol: 'K_{\star X}'
+    formula: '(@self)_{ij}=@rbfKernel{k(x^\star_i,x_j)}'
+    text: 行が予測点，列が学習点である．学習点から十分に離れた予測点では，RBFカーネルの値が小さくなり，予測平均は事前平均の0に近づく．
+    related: [conditionalGaussian]
+
+  testKernel:
+    name: 予測点どうしの事前共分散
+    symbol: 'K_{\star\star}'
+    formula: '(@self)_{ij}=@rbfKernel{k(x^\star_i,x^\star_j)}'
+    text: 予測点が複数あれば，異なる予測点どうしの関係も求める．予測点だけにカーネルを適用した行列である．
+
+example:
+  uses: [gpPrior, conditionalGaussian]
+  torch: |
+    import torch
+
+    def gp(train, y, test, gamma, noise):  # @responseVector @rbfGamma @observationVariance
+        observed = train_cov(train, gamma, noise)  # @trainCov
+        cross = rbf(test, train, gamma)  # @queryCross
+        prior = rbf(test, test, gamma)  # @testKernel
+        center = y.new_zeros(len(test))
+        mean, cov = condition(center, prior, cross, observed, y)  # @conditionalGaussian @gpMean @gpCov
+        return mean, cov  # @gpRegression
+  scratch: |
+    import torch
+
+    def gp(train, y, test, gamma, noise):  # @responseVector @rbfGamma @observationVariance
+        observed = train_cov(train, gamma, noise)  # @trainCov
+        cross = rbf(test, train, gamma)  # @queryCross
+        prior = rbf(test, test, gamma)  # @testKernel
+        center = y.new_zeros(len(test))
+        mean, cov = condition(center, prior, cross, observed, y)  # @conditionalGaussian @gpMean @gpCov
+        return mean, cov  # @gpRegression
+  sample: |
+    train = torch.tensor([[-1.], [0.], [1.]])
+    y = torch.tensor([0., 1., 0.])
+    test = torch.tensor([[-0.5], [0.], [0.5]])
+    print(gp(train, y, test, 1., 0.1))

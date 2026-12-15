@@ -1,0 +1,49 @@
+page:
+  name: 連続正規化フロー
+  english: Continuous Normalizing Flow
+  order: 67
+  root: continuousFlow
+  legend: [flowDensityRate, flowDensity, odeStep]
+  paper:
+    title: Neural Ordinary Differential Equations
+    url: https://arxiv.org/abs/1806.07366
+
+formulas:
+  continuousFlow:
+    name: 軌道に沿った対数密度の更新
+    symbol: '\ell_{t+h}'
+    formula: '@self\approx @flowDensity+@odeStep\,@flowDensityRate'
+    text: 微分方程式でサンプルを動かすと同時に，その位置での対数密度を更新する．例では対数密度が−2の点から時間幅0.01だけ進む．発散は9なので，オイラー法で近似した対数密度は−2.09になる．
+    keywords: CNF Neural ODE instantaneous change of variables 連続正規化フロー
+    related: [normalizingFlow, euler, probabilityFlow]
+
+  flowDensityRate:
+    name: 対数密度の時間変化率
+    symbol: '\frac{d\ell_t}{dt}'
+    formula: '@self=-@divergence{\nabla_x\cdot f(x_t,t)}\allowbreak =-@trace{\operatorname{tr}(@jacobian)}'
+    text: 速度場が空間を広げると，確率の総量を保つために密度が下がる．体積の局所的な変化率が発散なので，対数密度の変化率には負の符号が付く．
+    keywords: log density derivative 発散 変数変換
+
+  flowDensity:
+    name: 動いている点での対数密度
+    symbol: '\ell_t'
+    formula: '@self=\log p_t(@odeState),\quad\allowbreak \frac{dx_t}{dt}=@vectorField{f(x_t,t)}'
+    text: 固定した座標で観測せず，速度場に沿って移動する点で密度を読む．例では時刻に依存しない2次元の速度場を使う．
+
+example:
+  uses: [divergence]
+  torch: |
+    import torch
+
+    def cnf_step(x, logp, h):  # @odeState @flowDensity @odeStep
+        rate = torch.neg(divergence(x))  # @flowDensityRate @divergence
+        return torch.add(logp, rate, alpha=h)  # @continuousFlow
+  scratch: |
+    import torch
+
+    def cnf_step(x, logp, h):  # @odeState @flowDensity @odeStep
+        rate = -divergence(x)  # @flowDensityRate @divergence
+        return logp + h * rate  # @continuousFlow
+  sample: |
+    x = torch.tensor([2., 3.])
+    print(cnf_step(x, torch.tensor(-2.), 0.01))

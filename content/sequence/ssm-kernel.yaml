@@ -1,0 +1,51 @@
+page:
+  name: SSMの畳み込み表現
+  english: State Space Convolution Kernel
+  order: 40
+  root: ssmKernel
+  legend: [ssmPower, ssmB, ssmC, causalConv]
+  paper: '@ssm'
+
+formulas:
+  ssmKernel:
+    name: 1回の入力が後の出力に与える影響
+    symbol: 'k_\ell'
+    formula: '@self=@ssmC^{\mathsf T}@ssmPower @ssmB,\quad\allowbreak @causalConv{y_t}=\sum_{\ell=0}^t @self\,@causalSample{x_{t-\ell}}'
+    text: 初期状態0で係数が一定なら，状態空間モデルを因果畳み込みとして計算できる．最初の入力だけを1にしたときの出力列がカーネルになる．例は状態空間モデルのページと同じ入力と係数を使う．
+    keywords: S4 インパルス応答 長い畳み込み convolutional representation
+    related: [ssm]
+
+  ssmPower:
+    name: 遷移を繰り返した効果
+    symbol: '@ssmA^\ell'
+    formula: '@ssmA^0=I,\quad @ssmA^{\ell+1}=@ssmA\,@self'
+    text: 入力を書き込んでから読み出すまでに，状態遷移が何回挟まるかを表す．現在の入力に対しては0回なので単位行列を使う．
+    keywords: matrix_power 行列累乗
+
+example:
+  uses: [causalConv]
+  torch: |
+    import torch
+
+    def kernel(a, b, c, size):  # @ssmA @ssmB @ssmC
+        powers = torch.stack([torch.linalg.matrix_power(a, n)
+                              for n in range(size)])  # @ssmPower
+        return torch.einsum("i,tij,j->t", c, powers, b)  # @ssmKernel
+  scratch: |
+    import torch
+
+    def kernel(a, b, c, size):  # @ssmA @ssmB @ssmC
+        h = b
+        taps = []
+        for _ in range(size):
+            taps.append((c * h).sum())  # @ssmKernel
+            h = a @ h  # @ssmPower
+        return torch.stack(taps)
+  sample: |
+    x = torch.tensor([1., 2., 0., -1.])
+    a = torch.diag(torch.tensor([0.5, 0.8]))
+    b = torch.tensor([1., 0.5])
+    c = torch.tensor([1., -1.])
+    k = kernel(a, b, c, len(x))
+    print(k)
+    print(causal_conv(x, k))

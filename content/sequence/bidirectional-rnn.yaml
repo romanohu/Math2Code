@@ -1,0 +1,70 @@
+page:
+  name: 双方向RNN
+  english: Bidirectional Recurrent Neural Network
+  order: 12
+  root: biRnn
+  legend: [biForward, biReverse, biConcat]
+  paper:
+    title: Bidirectional recurrent neural networks
+    url: https://doi.org/10.1109/78.650093
+
+formulas:
+  biRnn:
+    name: 前後の文脈を使う隠れ状態
+    symbol: 'u_t'
+    formula: '@self=@biConcat(@biForward,@biReverse)'
+    text: 同じ系列を左右から別々のRNNで読み，各位置で出力をつなぐ．後続の入力も必要なので，文全体が分かる系列ラベリングに使える．例は系列長×入力次元の1系列で，初期状態は両方向とも0である．
+    keywords: BRNN BiRNN bidirectional=True 双方向再帰型ニューラルネットワーク
+    related: [rnn, crf]
+
+  biForward:
+    name: 先頭からの状態
+    symbol: '\overrightarrow h_t'
+    formula: '@self=@tanh(W_f @seqInput+U_f\overrightarrow h_{t-1})'
+    text: 先頭から現在までを順に読む．PyTorchの出力では特徴軸の前半に入る．
+    related: [rnn]
+
+  biReverse:
+    name: 末尾からの状態
+    symbol: '\overleftarrow h_t'
+    formula: '@self=@tanh(W_b @seqInput+U_b\overleftarrow h_{t+1})'
+    text: 末尾から現在までを読む．逆順に得た出力を元の位置に並べ直すと，同じ入力を読んだ直後の状態同士がそろう．
+
+  biConcat:
+    name: 特徴軸に沿った連結
+    symbol: '\operatorname{concat}'
+    formula: '@self(u,v)=[u^{\mathsf T},v^{\mathsf T}]^{\mathsf T}'
+    text: 各方向の隠れ状態がH次元なら各時刻の出力は2H次元になる．系列長は変わらない．
+
+example:
+  torch: |
+    import torch
+
+    def bidirectional(x, wf, uf, wb, ub):  # @seqInput
+        rnn = torch.nn.RNN(x.size(1), len(uf), bias=False,
+                           bidirectional=True).to(x)
+        with torch.no_grad():
+            rnn.weight_ih_l0.copy_(wf)  # @biForward
+            rnn.weight_hh_l0.copy_(uf)
+            rnn.weight_ih_l0_reverse.copy_(wb)  # @biReverse
+            rnn.weight_hh_l0_reverse.copy_(ub)
+        return rnn(x)[0]  # @biRnn @biConcat @tanh
+  scratch: |
+    import torch
+
+    def bidirectional(x, wf, uf, wb, ub):  # @seqInput
+        def run(seq, w, u):
+            h = x.new_zeros(len(u))
+            out = []
+            for v in seq:
+                h = (w @ v + u @ h).tanh()  # @tanh
+                out.append(h)
+            return torch.stack(out)
+        left = run(x, wf, uf)  # @biForward
+        right = run(x.flip(0), wb, ub).flip(0)  # @biReverse
+        return torch.cat([left, right], -1)  # @biRnn @biConcat
+  sample: |
+    x = torch.tensor([[1.], [0.], [-1.]])
+    w = torch.tensor([[1.], [-0.5]])
+    u = 0.5 * torch.eye(2)
+    print(bidirectional(x, w, u, -w, u))

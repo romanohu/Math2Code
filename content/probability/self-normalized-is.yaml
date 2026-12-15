@@ -1,0 +1,52 @@
+page:
+  name: 自己正規化重点サンプリング
+  english: Self-Normalized Importance Sampling
+  order: 66
+  root: snis
+  legend: [normIS, isRatio, weightTotal, isValue]
+  paper:
+    label: 基礎論文
+    title: Rethinking the Effective Sample Size
+    url: https://arxiv.org/abs/1809.04129
+
+formulas:
+  snis:
+    name: 重みの合計で割る期待値の推定
+    symbol: '\hat I_{\rm SNIS}'
+    formula: '@self=\sum_{i=1}^{N}@normIS\,@isValue,\quad\allowbreak @normIS=\frac{@isRatio}{@weightTotal}'
+    text: 重みがすべて同じ倍率でずれていても，分母と分子で打ち消せる．標本数が有限のときは一般に偏りがある．例では重み1.5，0.5，0.5を合計2.5で割り，推定値は4.4になる．
+    keywords: SNIS self normalized 重要度サンプリング weighted IS
+    related: [importanceSampling]
+
+  normIS:
+    name: 合計を1にそろえた重み
+    symbol: '\tilde w_i'
+    formula: '\sum_i @self=1,\quad @self\ge0'
+    text: 標本ごとの寄与の割合である．入力が対数重みなら，Softmaxで同じ割合を安定に計算できる．
+    related: [softmax]
+
+  weightTotal:
+    name: 標本全体の重みの合計
+    symbol: '\sum_{j=1}^N @isRatio{w_j}'
+    text: 非負の重みのうち少なくとも1つが正であるとする．すべてが0だと，どの標本にどれだけ配分するか決められない．
+
+example:
+  torch: |
+    import torch
+
+    def weighted(values, w):  # @isValue @isRatio
+        norm = w / w.sum()  # @weightTotal @normIS
+        return torch.dot(norm, values)  # @snis
+  scratch: |
+    import torch
+
+    def weighted(values, w):  # @isValue @isRatio
+        total = sum(w)  # @weightTotal
+        terms = [(wi / total) * x for wi, x in zip(w, values)]  # @normIS
+        return sum(terms)  # @snis
+  sample: |
+    values = torch.tensor([2., 8., 8.])
+    p = torch.tensor([0.75, 0.25, 0.25])
+    q = torch.tensor([0.5, 0.5, 0.5])
+    print(weighted(values, p / q))
+    print(weighted(values, 10 * p / q))

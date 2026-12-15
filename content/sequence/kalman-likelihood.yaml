@@ -1,0 +1,56 @@
+page:
+  name: カルマンフィルタの尤度
+  english: Kalman Filter Log Likelihood
+  order: 35
+  root: kalmanLikelihood
+  legend: [predictionDensity, kalmanInnovation, innovationCov]
+  paper: '@kalmanPredict'
+
+formulas:
+  kalmanLikelihood:
+    name: 逐次予測で求める観測列の対数尤度
+    symbol: '\log p(y_{1:T})'
+    formula: '@self=\sum_{t=1}^T @predictionDensity\allowbreak =\sum_{t=1}^T @mvn{\log\mathcal N}(@kalmanInnovation;0,@innovationCov)'
+    text: 各時刻で，直前までのデータから今回の観測をどれだけ予測できたか測る．対数密度を加算してから，その観測で状態を更新する．例は位置の観測1.5，2.2，3.4を順に処理する．
+    keywords: prediction error decomposition innovation likelihood state space model 対数周辺尤度
+    related: [kalmanPredict, kalmanUpdate, hmmLikelihood, gpEvidence]
+
+  predictionDensity:
+    name: 過去の観測で条件付けた対数密度
+    short: '\log p(y_t\mid y_{<t})'
+    symbol: '\log p(@measurement\mid @measurement{y_{1:t-1}})'
+    formula: '@self=\allowbreak @mvn{\log\mathcal N}(@measurement;@measurementForecast,@innovationCov)'
+    text: 観測の予測平均を中心にした密度を読む．予測平均を観測値から引けば，平均0の正規分布でイノベーションの密度を求める計算になる．
+
+example:
+  uses: [kalmanPredict, kalmanUpdate, mvn]
+  torch: |
+    import torch
+
+    def filter_logp(mean, cov, f, q, h, r, ys):  # @motionMatrix @processCov @observationMatrix @measurementCov
+        scores = []
+        for y in ys:  # @measurement
+            m, p = predict_state(mean, cov, f, q)  # @kalmanPredict
+            err, s = innovation(m, p, h, r, y)  # @kalmanInnovation @innovationCov
+            scores.append(logp(err, torch.zeros_like(err), s))  # @predictionDensity @mvn
+            mean, cov = correct_state(m, p, h, err, s)  # @kalmanUpdate
+        return torch.stack(scores).sum()  # @kalmanLikelihood
+  scratch: |
+    import torch
+
+    def filter_logp(mean, cov, f, q, h, r, ys):  # @motionMatrix @processCov @observationMatrix @measurementCov
+        total = ys.new_zeros(())
+        for y in ys:  # @measurement
+            m, p = predict_state(mean, cov, f, q)  # @kalmanPredict
+            err, s = innovation(m, p, h, r, y)  # @kalmanInnovation @innovationCov
+            score = logp(err, err.new_zeros(len(err)), s)  # @predictionDensity @mvn
+            total = total + score  # @kalmanLikelihood
+            mean, cov = correct_state(m, p, h, err, s)  # @kalmanUpdate
+        return total
+  sample: |
+    mean = torch.tensor([0., 1.])
+    cov = torch.diag(torch.tensor([0.4, 0.1]))
+    f, q = torch.tensor([[1., 1.], [0., 1.]]), 0.1 * torch.eye(2)
+    h, r = torch.tensor([[1., 0.]]), torch.tensor([[0.4]])
+    ys = torch.tensor([[1.5], [2.2], [3.4]])
+    print(filter_logp(mean, cov, f, q, h, r, ys))

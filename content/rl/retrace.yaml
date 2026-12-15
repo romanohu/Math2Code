@@ -1,0 +1,47 @@
+page:
+  name: Retrace
+  english: Retrace with Truncated Importance Ratios
+  order: 49
+  root: retrace
+  legend: [retraceCoeff, behaviorRatio, traceUpdate, traceTail]
+  paper:
+    title: Safe and Efficient Off-Policy Reinforcement Learning
+    url: https://arxiv.org/abs/1606.02647
+
+formulas:
+  retrace:
+    name: 重要度比を切り詰めて戻す多段の目標
+    symbol: 'G_t'
+    formula: '@self=@traceUpdate,\quad\allowbreak @retraceCoeff=@lambda\min(1,@behaviorRatio)'
+    text: Tree Backupと共通の再帰式で，観測した行動の確率を使う箇所だけを変える．評価方策と収集方策が同じなら，行動確率が小さくても比は1になり，係数はλまで残る．
+    keywords: Retrace(λ) オフポリシー 多段学習
+    related: [treeBackup, vTrace, trajectoryRatio]
+
+  retraceCoeff:
+    name: 切り詰めたトレース係数
+    symbol: 'c_t'
+    text: 評価方策のほうが選びにくい行動なら，その比に応じて補正を弱める．逆に比が1を超えても，伝える割合はλを超えない．
+
+example:
+  uses: [traceUpdate]
+  torch: |
+    import torch
+
+    def retrace(r, q, next_v, pi, mu, gamma, lam):  # @lambda @behaviorProb
+        ratio = pi / mu  # @behaviorRatio
+        c = lam * ratio.clamp_max(1)  # @retraceCoeff
+        return trace_return(r, q, next_v, c, gamma)  # @retrace
+  scratch: |
+    import torch
+
+    def retrace(r, q, next_v, pi, mu, gamma, lam):  # @lambda @behaviorProb
+        ratio = pi / mu  # @behaviorRatio
+        c = lam * torch.where(ratio < 1, ratio, 1.)  # @retraceCoeff
+        return trace_return(r, q, next_v, c, gamma)  # @retrace
+  sample: |
+    r = torch.tensor([1., 0., 2.])
+    q = torch.tensor([0.5, 0.8, 1.])
+    next_v = torch.tensor([0.6, 1.2, 0.])
+    pi = torch.tensor([0.5, 0.8, 0.25])
+    mu = torch.tensor([0.5, 0.4, 0.5])
+    print(retrace(r, q, next_v, pi, mu, 0.9, 0.8))

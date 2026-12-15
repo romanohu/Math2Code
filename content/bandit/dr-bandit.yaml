@@ -1,0 +1,69 @@
+page:
+  name: バンディットの二重ロバスト推定
+  english: Doubly Robust Contextual Bandit Evaluation
+  order: 46
+  root: banditDr
+  legend: [directEstimate, banditCorrection, loggedWeight, rewardResidual]
+  paper:
+    title: Doubly Robust Policy Evaluation and Learning
+    url: https://arxiv.org/abs/1103.4601
+
+formulas:
+  banditDr:
+    name: 報酬モデルの予測を観測で補正した値
+    symbol: '\hat V_{\rm DR}'
+    formula: '@self=@directEstimate\allowbreak +\frac1n\sum_{i=1}^n @banditCorrection'
+    text: 全ての腕の予測を評価方策で平均し，選んだ腕で観測できた誤差を補正する．重みが定義でき，評価用データとモデルの学習を分けると，報酬モデルと選択確率のどちらか一方が正しければ期待値が合う．
+    keywords: doubly robust DR estimator contextual bandits DM logged data 反実仮想
+    related: [doublyRobust]
+
+  directEstimate:
+    name: 報酬モデルだけで推定した平均
+    symbol: '\hat V_{\rm DM}'
+    formula: '@self=\frac1n\sum_i\sum_a\allowbreak @policy{\pi(a\mid x_i)}\,@predictedReward'
+    text: 各腕の報酬予測に評価方策の確率を掛けて足す．例では1件目が0.72，2件目が0.55なので，平均は0.635である．
+    keywords: direct method DM
+
+  predictedReward:
+    name: 文脈と腕から予測した報酬
+    symbol: '\hat r(x_i,a)'
+    text: 行が文脈，列が腕である．例ではクリックを報酬と考え，クリック確率の予測を並べる．
+
+  banditCorrection:
+    name: 1件分の補正量
+    short: 'w_i e_i'
+    symbol: '@loggedWeight\cdot @rewardResidual'
+    formula: '\frac1n\sum_i @self=\allowbreak @ips{\operatorname{IPS}}(e)'
+    text: 報酬の代わりに予測誤差をIPSに渡す．報酬モデルの出力をすべて0にすると，推定全体が通常のIPSに一致する．
+
+  rewardResidual:
+    name: 選んだ腕での予測誤差
+    symbol: 'e_i'
+    formula: '@self=@loggedReward-@predictedReward{\hat r(x_i,a_i)}'
+    text: 1件目は観測が1で予測が0.8なので誤差は0.2である．2件目は観測が0で予測が0.4なので誤差は−0.4になる．
+
+example:
+  uses: [ips]
+  torch: |
+    import torch
+
+    def bandit_dr(r, policy, actions, propensities, pred):  # @loggedReward @policy @behaviorProb @predictedReward
+        direct = torch.einsum("ia,ia->i", policy, pred).mean()  # @directEstimate
+        residual = r - pred.gather(1, actions[:, None]).squeeze(1)  # @rewardResidual
+        correction = ips(residual, policy, actions, propensities)  # @ips @banditCorrection
+        return direct + correction  # @banditDr
+  scratch: |
+    import torch
+
+    def bandit_dr(r, policy, actions, propensities, pred):  # @loggedReward @policy @behaviorProb @predictedReward
+        direct = sum(sum(p * y) for p, y in zip(policy, pred)) / len(r)  # @directEstimate
+        chosen = torch.stack([pred[i, a] for i, a in enumerate(actions)])
+        residual = r - chosen  # @rewardResidual
+        correction = ips(residual, policy, actions, propensities)  # @ips @banditCorrection
+        return direct + correction  # @banditDr
+  sample: |
+    policy = torch.tensor([[0.8, 0.2], [0.75, 0.25]])
+    actions = torch.tensor([0, 1])
+    propensities = torch.tensor([0.5, 0.5])
+    pred = torch.tensor([[0.8, 0.4], [0.6, 0.4]])
+    print(bandit_dr(torch.tensor([1., 0.]), policy, actions, propensities, pred))

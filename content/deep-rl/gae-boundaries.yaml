@@ -1,0 +1,79 @@
+page:
+  name: GAEの終端と打ち切り
+  english: GAE with Termination and Truncation
+  order: 57
+  root: boundaryGae
+  legend: [maskedTd, traceOpen, notTerminal, finalObsValue]
+  paper:
+    label: 基礎論文
+    title: Time Limits in Reinforcement Learning
+    url: https://arxiv.org/abs/1712.00378
+
+formulas:
+  boundaryGae:
+    name: 次状態の価値と次エピソードの誤差を区別する計算
+    symbol: '\hat A_t'
+    formula: '@self=@maskedTd+@gamma @lambda @traceOpen\hat A_{t+1},\quad\allowbreak @maskedTd=@reward+@gamma @notTerminal @finalObsValue-@value'
+    text: タスクの終端では次の価値を0にする．収集上の時間制限で打ち切った場合は，リセットする直前の状態価値を使う．どちらでも別のエピソードのTD誤差は加えない．
+    keywords: terminated truncated timeout bootstrap gymnasium done mask time limit
+    related: [adv, ppoTotal, nStep]
+
+  maskedTd:
+    name: 終端だけで次の価値を切るTD誤差
+    symbol: '\delta_t'
+    text: 例では報酬1，現在の価値0.5，次の価値2，割引率0.9である．時間制限なら1＋0.9×2−0.5で2.3，タスクの終端なら1−0.5で0.5になる．
+    related: [delta]
+
+  traceOpen:
+    name: 同じエピソードが続く印
+    symbol: 'm_t'
+    formula: '@self=@notTerminal(1-@timeoutFlag)'
+    text: 次のデータがリセット後の新しいエピソードに属するなら0にする．収集区間の末尾には先のTD誤差がないので，次のアドバンテージを0で初期化する．
+
+  timeoutFlag:
+    name: 収集上の打ち切り
+    symbol: 'u_t'
+    text: タスク自体は続けられるが，収集の都合でリセットしたら1になる．規定時間内の得点を競うなど，時間切れ自体がタスクの終端なら終端として扱う．
+
+  finalObsValue:
+    name: リセットする前の次状態の価値
+    symbol: 'V(s_{t+1}^{\rm obs})'
+    text: 自動リセットを使う環境では，次の観測が次エピソードの初期状態に置き換わる場合がある．打ち切り直前の最終観測から求めた価値を別に渡す．
+    related: [bellman]
+
+example:
+  torch: |
+    import torch
+
+    @torch.no_grad()
+    def gae_masked(r, v, next_v, end, timeout, gamma=0.9, lam=0.95):  # @gamma @lambda
+        tail = next_v.masked_fill(end, 0.)  # @notTerminal @finalObsValue
+        td = r + gamma * tail - v  # @maskedTd @reward @value
+        same = ~(end | timeout)  # @traceOpen @timeoutFlag
+        out = torch.empty_like(r)
+        acc = r.new_zeros(())
+        for t in reversed(range(len(r))):
+            acc = td[t] + gamma * lam * same[t] * acc  # @boundaryGae
+            out[t] = acc
+        return out
+  scratch: |
+    import torch
+
+    @torch.no_grad()
+    def gae_masked(r, v, next_v, end, timeout, gamma=0.9, lam=0.95):  # @gamma @lambda
+        out = torch.zeros_like(r)
+        for t in range(len(r)):
+            for k in range(t, len(r)):
+                tail = 0. if end[k] else next_v[k]  # @notTerminal @finalObsValue
+                td = r[k] + gamma * tail - v[k]  # @maskedTd @reward @value
+                out[t] += (gamma * lam)**(k-t) * td  # @boundaryGae
+                if end[k] or timeout[k]:  # @traceOpen @timeoutFlag
+                    break
+        return out
+  sample: |
+    r = torch.tensor([1., 1., 10.])
+    v = torch.tensor([0.5, 0.5, 0.])
+    next_v = torch.tensor([2., 2., 0.])
+    end = torch.tensor([False, True, True])
+    timeout = torch.tensor([True, False, False])
+    print(gae_masked(r, v, next_v, end, timeout))

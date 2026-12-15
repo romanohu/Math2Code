@@ -1,0 +1,72 @@
+page:
+  name: TD3＋BC
+  english: TD3 with Behavior Cloning
+  order: 92
+  root: td3Bc
+  legend: [td3Scale, actorQ, actionMse, bcStrength]
+  paper:
+    title: A Minimalist Approach to Offline Reinforcement Learning
+    url: https://arxiv.org/abs/2106.06860
+
+formulas:
+  td3Bc:
+    name: 価値の最大化と行動模倣を両立する方策損失
+    symbol: 'L_\pi'
+    formula: '@self=-@td3Scale\frac1N\sum_i @actorQ\allowbreak +@actionMse,\quad @td3Scale=\frac{@bcStrength}{@qMagnitude}'
+    text: 収集済みのデータだけで方策を学ぶ．第1クリティックが高く評価する行動へ寄せながら，記録された行動から離れるほど損失を増やす．例は著者実装に合わせて行動の全成分で二乗誤差を平均する．
+    keywords: TD3+BC TD3BC offline reinforcement learning 行動模倣
+    related: [td3, behaviorCloning, ddpg]
+
+  actorQ:
+    name: 現在の方策の行動に対するQ値
+    symbol: 'Q_i'
+    formula: '@self=Q_{\phi_1}(s_i,@detAction)'
+    text: クリティックの重みを固定したまま，出力した行動を通じて方策に勾配を返す．例では行動の成分を線形結合した簡単なクリティックを使う．
+
+  td3Scale:
+    name: Q値の尺度をそろえる倍率
+    symbol: '\lambda'
+    text: Q値を一律に正の定数倍しても，平均絶対値で割ると倍率が相殺される．この係数を計算するときはQ値から勾配を切る．
+
+  qMagnitude:
+    name: Q値の平均絶対値
+    short: '\overline{|Q|}'
+    symbol: '\frac1N\sum_i\lvert @actorQ\rvert'
+    text: バッチ内のQ値の絶対値を平均する．正と負で相殺されない．例ではこの平均が正と仮定する．
+
+  bcStrength:
+    name: 価値の項を重視する度合い
+    symbol: '\alpha'
+    text: 0なら記録した行動の模倣だけを学習する．大きいほど，模倣に対してクリティックによる評価を重視する．
+
+  actionMse:
+    name: 記録された連続行動との平均二乗誤差
+    symbol: 'L_{\rm BC}'
+    formula: '@self=\frac1{Nd}\sum_{i=1}^N\sum_{j=1}^d\allowbreak(@detAction{\mu_\theta(s_i)_j}-a_{ij})^2'
+    text: N個のサンプルとd個の行動成分の両方で平均する．Q値が過大評価された未知の行動に方策が偏るのを抑える．
+    related: [mse]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def td3_bc(action, data, q, alpha=2.5):  # @detAction @bcStrength
+        scale = alpha / q.detach().abs().mean()  # @td3Scale @qMagnitude
+        bc = F.mse_loss(action, data)  # @actionMse
+        return bc - scale * q.mean()  # @td3Bc @actorQ
+  scratch: |
+    import torch
+
+    def td3_bc(action, data, q, alpha=2.5):  # @detAction @bcStrength
+        mean_abs = sum(q.detach().abs()) / len(q)  # @qMagnitude
+        scale = alpha / mean_abs  # @td3Scale
+        bc = (action - data).square().sum() / action.numel()  # @actionMse
+        return bc - scale * sum(q) / len(q)  # @td3Bc @actorQ
+  sample: |
+    action = torch.tensor([[0.5, -0.2], [-0.1, 0.6]], requires_grad=True)
+    data = torch.tensor([[0.2, 0.], [0., 0.5]])
+    q = action @ torch.tensor([2., -1.])
+    loss = td3_bc(action, data, q)
+    print(loss)
+    print(torch.autograd.grad(loss, action)[0])

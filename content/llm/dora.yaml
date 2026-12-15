@@ -1,0 +1,55 @@
+page:
+  name: DoRA
+  english: Weight-Decomposed Low-Rank Adaptation
+  order: 42
+  root: dora
+  legend: [weightNorm, doraDirection, doraLength, lowRankUpdate]
+  paper:
+    title: "DoRA: Weight-Decomposed Low-Rank Adaptation"
+    url: https://arxiv.org/abs/2402.09353
+
+formulas:
+  dora:
+    name: 重みの長さと向きを分けた低ランク適応
+    symbol: 'W''_{i,:}'
+    formula: '@self=@weightNorm(@doraDirection{V_{i,:}},@doraLength),\quad\allowbreak @doraDirection=@linearWeight{W_0}+@loraScale\,@lowRankUpdate'
+    text: 低ランクの更新で方向を変え，長さは出力ごとの倍率で調整する．原論文の行列を転置したPyTorchの重み配置を使うため，正規化する単位は行である．例は入力に掛ける前の重みを返す．
+    keywords: DoRA weight decomposition 低ランク適応 微調整
+    related: [lora]
+
+  doraDirection:
+    name: 正規化前の方向を決める行列
+    symbol: 'V'
+    formula: 'V_{i,:}=@lora{W''_{{\rm LoRA},i,:}}'
+    text: 固定した元の重みにLoRAと同じ形の更新を加える．各行が0でない場合を扱う．この段階では更新によって行の長さも変わりうる．
+
+  doraLength:
+    name: 出力ごとに学習する倍率
+    symbol: 'm_i'
+    formula: 'm_i^{(0)}=@lTwo{\lVert W_{0,i,:}\rVert_2}'
+    text: 初期値は元の行の長さである．上向き射影Bを0にすると，正規化で取り除いた長さが戻り，学習前の重みが再現される．
+
+example:
+  uses: [weightNorm]
+  torch: |
+    import torch
+
+    def dora(w, a, b, m, alpha):  # @doraLength @linearWeight
+        scale = alpha / a.size(0)  # @loraScale @loraRank
+        v = torch.addmm(w.detach(), b, a, alpha=scale)  # @rankUp @rankDown @lowRankUpdate @doraDirection
+        return weight_norm(v, m)  # @dora
+  scratch: |
+    import torch
+
+    def dora(w, a, b, m, alpha):  # @doraLength @linearWeight
+        scale = alpha / a.shape[0]  # @loraScale @loraRank
+        update = b @ a  # @rankUp @rankDown @lowRankUpdate
+        v = w.detach() + scale * update  # @doraDirection
+        return weight_norm(v, m)  # @dora
+  sample: |
+    w = torch.tensor([[3., 4.], [1., 0.]])
+    m = w.norm(dim=1)
+    a = torch.tensor([[1., -1.]])
+    b = torch.tensor([[0.2], [0.3]])
+    print(dora(w, a, torch.zeros_like(b), m, 1.))
+    print(dora(w, a, b, m, 1.))

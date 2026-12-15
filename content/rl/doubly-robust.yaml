@@ -1,0 +1,66 @@
+page:
+  name: 二重ロバスト推定
+  english: Sequential Doubly Robust Estimation
+  order: 34
+  root: doublyRobust
+  legend: [drBaseline, behaviorRatio, drResidual, drQ]
+  paper:
+    title: Doubly Robust Off-policy Value Evaluation for Reinforcement Learning
+    url: https://arxiv.org/abs/1511.03722
+
+formulas:
+  doublyRobust:
+    name: 価値の予測と重要度補正を組み合わせた推定
+    symbol: 'D_t'
+    formula: '@self=@drBaseline+@behaviorRatio @drResidual,\quad\allowbreak @drResidual=@reward+@gamma D_{t+1}-@drQ'
+    text: 全行動で平均した予測に，実際に選んだ行動の予測誤差を重み付けして足す．独立に学習した価値モデルを固定し，終端の値を0とする．価値モデルが常に0なら，行動ごとの重要度補正に戻る．
+    keywords: doubly robust DR estimator 方策外評価 OPE
+    related: [perDecision, vTrace]
+
+  drBaseline:
+    name: 評価方策で平均したモデルの予測
+    symbol: '\hat V(s_t)'
+    formula: '@self=\sum_a @actionProb{\pi(a\mid s_t)} @drQ{\hat Q(s_t,a)}'
+    text: 記録された行動だけでなく，選ぶ可能性があった他の行動の予測も使う．この部分には収集方策との確率比を掛けない．
+
+  drResidual:
+    name: 予測だけでは説明できない差
+    symbol: '\varepsilon_t'
+    text: 実際の報酬と次時刻の補正済み推定値から，今回の行動の予測を引く．PyTorch版は全時刻の式を展開し，スクラッチ版は末尾から計算する．
+
+  drQ:
+    name: 記録された行動に対する価値予測
+    symbol: '\hat Q(s_t,a_t)'
+    text: 評価方策に従うときの行動価値をモデルで近似した値である．現在の状態で観測された行動に対応する列を読む．
+
+example:
+  torch: |
+    import torch
+
+    def dr(r, pi, mu, q, act, gamma):  # @reward @gamma
+        index = act[:, None]
+        value = (pi * q).sum(-1)  # @drBaseline @actionProb
+        taken = q.gather(1, index).squeeze(1)  # @drQ
+        w = pi.gather(1, index).squeeze(1) / mu  # @behaviorRatio
+        v_next = torch.cat([value[1:], value.new_zeros(1)])
+        err = r + gamma * v_next - taken  # @drResidual
+        t = torch.arange(len(r), device=r.device, dtype=r.dtype)
+        return value[0] + (gamma**t * w.cumprod(0) * err).sum()  # @doublyRobust
+  scratch: |
+    import torch
+
+    def dr(r, pi, mu, q, act, gamma):  # @reward @gamma
+        d = r.new_zeros(())
+        for t in reversed(range(len(r))):
+            v = sum(pi[t] * q[t])  # @drBaseline @actionProb
+            w = pi[t, act[t]] / mu[t]  # @behaviorRatio
+            err = r[t] + gamma*d - q[t, act[t]]  # @drResidual @drQ
+            d = v + w * err  # @doublyRobust
+        return d
+  sample: |
+    r = torch.tensor([1., 2.])
+    pi = torch.tensor([[0.8, 0.2], [0.75, 0.25]])
+    mu_taken = torch.tensor([0.5, 0.5])
+    q = torch.tensor([[2., 1.], [0.5, 1.5]])
+    act = torch.tensor([0, 1])
+    print(dr(r, pi, mu_taken, q, act, 0.9))

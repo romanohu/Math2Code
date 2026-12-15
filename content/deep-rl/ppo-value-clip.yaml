@@ -1,0 +1,70 @@
+page:
+  name: PPOの価値クリッピング
+  english: PPO Clipped Value Loss
+  order: 61
+  root: ppoValueClip
+  legend: [boundedValue, rawValueError, clippedValueError, returnTarget]
+  paper:
+    label: 基礎論文
+    title: "Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO"
+    url: https://arxiv.org/abs/2005.12729
+
+formulas:
+  ppoValueClip:
+    name: クリップ前後で大きい方の価値誤差を使う損失
+    symbol: 'L^{\rm VF}_{\rm clip}'
+    formula: '@self=@mean\!\Big[\max\big(\allowbreak @rawValueError,@clippedValueError\big)\Big]'
+    text: PPOの一部の実装で使われる価値関数側の工夫である．クリップ前と後で二乗誤差を比べ，大きい方を最小化する．方策側の確率比をクリップする操作とは別に選べる．
+    keywords: clip_vloss value function clipping critic loss
+    related: [ppoTotal, ppo, mse]
+
+  rawValueError:
+    name: 現在の予測による二乗誤差
+    symbol: '(@value-@returnTarget)^2'
+    text: 現在の予測と固定した学習目標の差を二乗する．クリップ後の誤差と比べるときは，予測が目標から遠ざかった場合の悪化を捉える役割がある．
+
+  clippedValueError:
+    name: 変化を制限した予測による二乗誤差
+    symbol: '(@boundedValue-@returnTarget)^2'
+    text: 例の1サンプル目では目標が1で，予測は0から0.8に動く．変化を0.2に制限した側の誤差は0.64で，制限前の0.04より大きい．
+
+  boundedValue:
+    name: 以前の予測を中心に制限した値
+    symbol: '\tilde V_t'
+    formula: '@self=@oldEstimate+\allowbreak\operatorname{clip}(@value-@oldEstimate,-@valueWidth,@valueWidth)'
+    text: 更新による予測の変化だけを切り詰めて，以前の予測に足す．値そのものを0の近くに制限するわけではない．
+
+  oldEstimate:
+    name: データ収集時の価値予測
+    symbol: 'V_{\rm old}(s_t)'
+    text: バッチを使って繰り返し更新する間は固定する．勾配を伝えるのは現在の予測だけである．
+
+  valueWidth:
+    name: 許容する価値の変化幅
+    symbol: '\epsilon_v'
+    text: 価値と同じ単位で指定する．報酬の尺度が変われば，同じ幅でも制限の強さが変わる．
+
+example:
+  torch: |
+    import torch
+
+    def value_loss(v, old, target, width):  # @value @valueWidth
+        old, target = old.detach(), target.detach()  # @oldEstimate @returnTarget
+        limited = old + (v - old).clamp(-width, width)  # @boundedValue
+        raw = (v - target).square()  # @rawValueError
+        clipped = (limited - target).square()  # @clippedValueError
+        return torch.maximum(raw, clipped).mean()  # @ppoValueClip @mean
+  scratch: |
+    import torch
+
+    def value_loss(v, old, target, width):  # @value @valueWidth
+        old, target = old.detach(), target.detach()  # @oldEstimate @returnTarget
+        limited = torch.minimum(torch.maximum(v, old-width), old+width)  # @boundedValue
+        raw = (v - target)**2  # @rawValueError
+        clipped = (limited - target)**2  # @clippedValueError
+        return torch.where(raw > clipped, raw, clipped).sum() / len(v)  # @ppoValueClip @mean
+  sample: |
+    v = torch.tensor([0.8, -0.5])
+    old = torch.zeros(2)
+    target = torch.ones(2)
+    print(value_loss(v, old, target, 0.2))

@@ -1,0 +1,59 @@
+page:
+  name: EDMのサンプリング
+  english: Deterministic EDM Sampler
+  order: 75
+  root: edmHeun
+  legend: [edmDirection, heun, edmTarget, edm]
+  paper: '@edm'
+
+formulas:
+  edmHeun:
+    name: ノイズ量を時間に見立てた1ステップ
+    symbol: 'x_{\rm next}'
+    formula: '@self=\begin{cases}@heun{\operatorname{Heun}}(@edmInput,@edmSigma,@edmTarget,@edmDirection)&@edmTarget>0\\@edm&@edmTarget=0\end{cases}'
+    text: ノイズを追加しないEDMの更新である．正のノイズ量へ進む間は，始点と仮の終点で復元器を呼ぶ．最後の更新は始点で復元した値を返すため，ノイズ量0での割り算や対数が生じない．
+    keywords: EDM sampler Heun deterministic ODE sampling ホイン法
+    related: [karrasSchedule, probabilityFlow]
+
+  edmDirection:
+    name: 復元した値から求める速度
+    symbol: 'd'
+    formula: '@self(@edmInput,@edmSigma)=\frac{@edmInput-@edm}{@edmSigma}'
+    text: 現在の入力から復元器の予測を引き，ノイズ量で割る．負の刻み幅を掛けると予測に近づく．刻み幅がちょうど−σなら，オイラー法の予測が復元器の出力と一致する．
+    related: [euler]
+
+  edmTarget:
+    name: 次のノイズ量
+    symbol: '\sigma^\prime'
+    formula: '0\le @self<@edmSigma,\quad\allowbreak @odeStep=@self-@edmSigma'
+    text: スケジュールに沿って小さい値へ進む．例では1から0.5へ進み，次に0まで戻す．
+
+example:
+  uses: [edm, heun]
+  torch: |
+    import torch
+
+    def direction(x, sigma):  # @edmInput @edmSigma
+        clean = denoise(x, sigma)  # @edm
+        return torch.sub(x, clean).div(sigma)  # @edmDirection
+
+    def edm_step(x, sigma, next_sigma):  # @edmInput @edmSigma @edmTarget
+        if next_sigma == 0:  # @edmTarget
+            return denoise(x, sigma)  # @edmHeun @edm
+        return heun(x, sigma, next_sigma, direction)  # @edmHeun @heun @odeStep
+  scratch: |
+    import torch
+
+    def direction(x, sigma):  # @edmInput @edmSigma
+        clean = denoise(x, sigma)  # @edm
+        return (x - clean) / sigma  # @edmDirection
+
+    def edm_step(x, sigma, next_sigma):  # @edmInput @edmSigma @edmTarget
+        if next_sigma == 0:  # @edmTarget
+            return denoise(x, sigma)  # @edmHeun @edm
+        return heun(x, sigma, next_sigma, direction)  # @edmHeun @heun @odeStep
+  sample: |
+    x = torch.tensor([1., -1.])
+    start, mid, end = torch.tensor([1., 0.5, 0.])
+    trial = edm_step(x, start, mid)
+    print(torch.stack([trial, edm_step(trial, mid, end)]))

@@ -1,0 +1,71 @@
+page:
+  name: ベイズ線形回帰
+  english: Bayesian Linear Regression
+  order: 16
+  root: linearPosterior
+  legend: [weightPrecision, bayesMean, bayesCov, observationVariance]
+  paper:
+    title: "Gaussian Processes for Machine Learning, Chapter 2: Regression"
+    url: https://gaussianprocess.org/gpml/chapters/RW2.pdf
+    label: 原典
+
+formulas:
+  linearPosterior:
+    name: 観測後の回帰係数の分布
+    symbol: 'w\mid X,y'
+    formula: '@self\sim @mvn{\mathcal N}(@bayesMean,@bayesCov),\quad\allowbreak @bayesMean=@bayesCov\,\frac{@featureResponse}{@observationVariance},\quad\allowbreak @bayesCov=@weightPrecision^{-1}'
+    text: 重みに平均0の等方的な正規分布を置き，観測ノイズも独立な正規分布とする．更新後も重みは正規分布に従う．例では入力の第1列をすべて1にし，切片と傾きを同時に推定する．
+    keywords: Bayesian regression BLR posterior weight ガウス事前分布
+    related: [normalUpdate, normalEquation]
+
+  weightPrecision:
+    name: 回帰係数の事後精度行列
+    symbol: '\Lambda'
+    formula: '@self=@priorPrecision I+\frac{@gramMatrix{X^{\mathsf T}X}}{@observationVariance}'
+    text: 重みの各成分に同じ事前精度を置き，観測から得た精度行列を足す．特徴が繰り返し現れる方向の精度が高くなる．
+    related: [linUcbUpdate]
+
+  bayesMean:
+    name: 回帰係数の事後平均
+    symbol: 'm'
+    formula: '@self=@ridge,\quad @penaltyStrength=@priorPrecision @observationVariance'
+    text: 事前精度と観測分散の積を正則化係数にしたリッジ回帰と同じ解になる．例では積が1で，全ての重みに同じ正則化がかかる．
+
+  bayesCov:
+    name: 回帰係数の事後共分散
+    symbol: 'S'
+    formula: '@weightPrecision @self=I'
+    text: 精度行列を係数行列，単位行列を右辺とする連立方程式で求める．対角は各係数の分散で，非対角は係数どうしの共分散である．
+    related: [covMatrix, cholesky]
+
+example:
+  torch: |
+    import torch
+
+    def bayes_linear(x, y, tau0=1., var=1.):  # @layerInput @responseVector @priorPrecision @observationVariance
+        eye = torch.eye(x.size(1), dtype=x.dtype, device=x.device)
+        precision = tau0 * eye + x.T @ x / var  # @weightPrecision @gramMatrix
+        rhs = x.T @ y / var  # @featureResponse
+        lower = torch.linalg.cholesky(precision)  # @cholesky
+        mean = torch.cholesky_solve(rhs[:, None], lower)[:, 0]  # @bayesMean
+        cov = torch.cholesky_inverse(lower)  # @bayesCov
+        return mean, cov  # @linearPosterior
+  scratch: |
+    import torch
+
+    def bayes_linear(x, y, tau0=1., var=1.):  # @layerInput @responseVector @priorPrecision @observationVariance
+        eye = torch.eye(x.size(1), dtype=x.dtype, device=x.device)
+        precision = tau0 * eye
+        rhs = x.new_zeros(x.size(1))
+        for row, target in zip(x, y):
+            precision += row[:, None] * row[None, :] / var  # @weightPrecision @gramMatrix
+            rhs += row * target / var  # @featureResponse
+        lower = torch.linalg.cholesky(precision)  # @cholesky
+        inv_l = torch.linalg.solve_triangular(lower, eye, upper=False)
+        cov = inv_l.T @ inv_l  # @bayesCov
+        mean = cov @ rhs  # @bayesMean
+        return mean, cov  # @linearPosterior
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
+    y = torch.tensor([1., 2., 3.])
+    print(bayes_linear(x, y))

@@ -1,0 +1,52 @@
+page:
+  name: DDPMの事後平均
+  english: DDPM Posterior Mean
+  order: 36
+  root: posteriorMean
+  legend: [cleanWeight, noisyWeight, cleanSample, ddpm]
+  paper: '@noiseSchedule'
+
+formulas:
+  posteriorMean:
+    name: 元データが既知のときの条件付き平均
+    symbol: '\tilde\mu_t(x_t,x_0)'
+    formula: '@self=@cleanWeight\,@cleanSample\allowbreak +@noisyWeight\,@ddpm'
+    text: 元データと時刻tの状態が分かっているとき，1時刻前の状態の平均を求める．時刻1では元データの係数が1，現在の状態の係数が0になる．生成時には未知の元データを予測値で置き換える．
+    keywords: DDPM posterior mean Gaussian 事後分布
+    related: [posteriorVar, predictClean, reverseMean]
+
+  cleanWeight:
+    name: 元データの係数
+    short: 'c_0'
+    symbol: '\frac{@sqrt{\sqrt{@prevAlphaBar}}\,@noiseSchedule}{1-@alphaBar}'
+    text: 元データから1時刻前まで残った信号に，直近のノイズ分散が累積ノイズ分散に占める割合を掛ける．
+
+  noisyWeight:
+    name: 現在の状態の係数
+    short: 'c_t'
+    symbol: '\frac{@stepSignal\,(1-@prevAlphaBar)}{1-@alphaBar}'
+    text: 1時刻前までにたまったノイズの分散が大きいほど，現在の観測を強く反映する．2つの係数の和は一般に1にはならない．
+
+example:
+  torch: |
+    import torch
+
+    def posterior_mean(x0, xt, beta, prev):  # @cleanSample @ddpm @noiseSchedule @prevAlphaBar
+        alpha = 1 - beta  # @alphaStep
+        var = 1 - prev * alpha  # @alphaBar
+        c0 = torch.sqrt(prev) * beta / var  # @cleanWeight @sqrt
+        ct = torch.sqrt(alpha) * (1 - prev) / var  # @noisyWeight @stepSignal
+        return torch.addcmul(c0 * x0, ct, xt)  # @posteriorMean
+  scratch: |
+    import torch
+
+    def posterior_mean(x0, xt, beta, prev):  # @cleanSample @ddpm @noiseSchedule @prevAlphaBar
+        alpha = 1 - beta  # @alphaStep
+        abar = prev * alpha  # @alphaBar
+        clean = prev**0.5 * beta * x0  # @cleanWeight @sqrt
+        noisy = alpha**0.5 * (1 - prev) * xt  # @noisyWeight @stepSignal
+        return (clean + noisy) / (1 - abar)  # @posteriorMean
+  sample: |
+    x0 = torch.tensor([1., -1.])
+    xt = torch.tensor([1.1, -0.68])
+    print(posterior_mean(x0, xt, torch.tensor(0.2), torch.tensor(0.8)))

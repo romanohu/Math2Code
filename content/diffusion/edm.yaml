@@ -78,6 +78,9 @@ example:
 
     def edm(x0, eps, sigma, data=0.5):  # @cleanSample @diffusionNoise @edmSigma @dataSigma
         x = torch.addcmul(x0, sigma, eps)  # @edmInput
+        return denoise(x, sigma, data)  # @edm
+
+    def denoise(x, sigma, data=0.5):  # @edmInput @edmSigma @dataSigma
         var = data**2 + sigma.square()
         skip = data**2 / var  # @edmSkip
         scale = var.rsqrt()  # @edmIn @sqrt
@@ -90,6 +93,9 @@ example:
 
     def edm(x0, eps, sigma, data=0.5):  # @cleanSample @diffusionNoise @edmSigma @dataSigma
         x = x0 + sigma * eps  # @edmInput
+        return denoise(x, sigma, data)  # @edm
+
+    def denoise(x, sigma, data=0.5):  # @edmInput @edmSigma @dataSigma
         denom = (data**2 + sigma**2).sqrt()  # @sqrt
         skip = (data / denom)**2  # @edmSkip
         scaled = x / denom  # @edmIn

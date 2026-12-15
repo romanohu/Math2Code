@@ -20,14 +20,14 @@ formulas:
   linearPayoff:
     name: 線形回帰による推定報酬
     symbol: '@contextVec^{\mathsf T}\hat\theta_a'
-    formula: '\hat\theta_a=@inverse{A_a^{-1}}b_a'
+    formula: '\hat\theta_a=@inverse{@armDesign^{-1}}@armResponse'
     text: 腕ごとに特徴量の外積の和に単位行列を加えたものをA，特徴量に報酬を掛けた和をbとする．λを1にしたリッジ回帰の解である．
-    related: [ridge, solve]
+    related: [ridge, solve, linUcbUpdate]
 
   linearBonus:
     name: 文脈に応じた探索ボーナス
     symbol: '\alpha\sqrt{x_a^{\mathsf T}A_a^{-1}x_a}'
-    formula: 'b_{\rm bonus}=\alpha @sqrt{\sqrt{@contextVec^{\mathsf T}@inverse{A_a^{-1}}@contextVec}}'
+    formula: 'b_{\rm bonus}=\alpha @sqrt{\sqrt{@contextVec^{\mathsf T}@inverse{@armDesign^{-1}}@contextVec}}'
     text: 過去に観測した特徴が少ない方向ほど大きなボーナスが付く．正の係数αで探索の強さを調整する．
     keywords: confidence radius
     related: [solve]
@@ -42,7 +42,7 @@ example:
   torch: |
     import torch
 
-    def linucb(x, a, b, alpha):  # @contextVec @inverse
+    def linucb(x, a, b, alpha):  # @contextVec @inverse @armDesign @armResponse
         theta = torch.linalg.solve(a, b[..., None]).squeeze(-1)
         mean = (x * theta).sum(-1)  # @linearPayoff
         u = torch.linalg.solve(a, x[..., None]).squeeze(-1)
@@ -51,7 +51,7 @@ example:
   scratch: |
     import torch
 
-    def linucb(x, a, b, alpha):  # @contextVec
+    def linucb(x, a, b, alpha):  # @contextVec @armDesign @armResponse
         scores = []
         for xi, ai, bi in zip(x, a, b):
             lower = torch.linalg.cholesky(ai)  # @inverse

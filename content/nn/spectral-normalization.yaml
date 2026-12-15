@@ -1,0 +1,38 @@
+page:
+  name: スペクトル正規化
+  english: Spectral Normalization
+  order: 47
+  root: spectralWeight
+  legend: [operatorNorm, linearWeight, powerIter]
+  paper:
+    title: Spectral Normalization for Generative Adversarial Networks
+    url: https://arxiv.org/abs/1802.05957
+
+formulas:
+  spectralWeight:
+    name: 線形層の最大の伸び率を1にそろえる変換
+    symbol: '\bar W'
+    formula: '@self=\frac{@linearWeight}{@operatorNorm},\quad\allowbreak @operatorNorm\approx @powerIter'
+    text: 0でない重み行列を最大特異値で割る．例では厳密な値を使った結果と，べき乗法を20回行った近似を並べる．反復が少ないと倍率を過小評価し，正規化後もノルムが1を超える場合がある．
+    keywords: spectral_norm SN-GAN Lipschitz リプシッツ制約
+    related: [weightNorm, gan, wganGp]
+
+example:
+  uses: [operatorNorm, powerIter]
+  torch: |
+    import torch
+
+    def normalize_weights(w, u):  # @linearWeight
+        exact = spectral_norm(w)  # @operatorNorm
+        approx = estimate(w, u, 20)  # @powerIter
+        return torch.div(w, exact), torch.div(w, approx)  # @spectralWeight
+  scratch: |
+    import torch
+
+    def normalize_weights(w, u):  # @linearWeight
+        exact = spectral_norm(w)  # @operatorNorm
+        approx = estimate(w, u, 20)  # @powerIter
+        return w / exact, w / approx  # @spectralWeight
+  sample: |
+    w = torch.tensor([[3., 0.], [0., 4.]])
+    print(normalize_weights(w, torch.ones(2)))

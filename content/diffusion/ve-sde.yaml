@@ -1,0 +1,66 @@
+page:
+  name: VE-SDE
+  english: Variance Exploding SDE
+  order: 66
+  root: veSde
+  legend: [veAmplitude, brownianStep, odeState]
+  paper: '@vpSde'
+
+formulas:
+  veSde:
+    name: 信号を縮めずに分散を増やす過程
+    symbol: 'x_{t+\Delta t}'
+    formula: '@self\approx @odeState+@veAmplitude\,@brownianStep'
+    text: 入力をそのまま残し，時刻が進むほど強いノイズを加える．例はオイラー・丸山法による1ステップである．同じ乱数と時間幅でも，時刻を遅くすると変化が大きくなる．
+    keywords: variance exploding VE SDE NCSN stochastic differential equation
+    related: [vpSde, edm]
+
+  veAmplitude:
+    name: 時刻ごとの拡散係数
+    symbol: 'g(t)'
+    formula: '@self=@sqrt{\sqrt{\frac{d}{dt}@veSigma^2}}\allowbreak =@veSigma\,@sqrt{\sqrt{2\log\frac{@sigmaMax}{@sigmaMin}}}'
+    text: 係数の二乗が単位時間あたりの分散の増分になる．時刻0からtまでに加わる分散は，両端でのσの二乗の差である．
+
+  veSigma:
+    name: 等比で増えるノイズ尺度
+    symbol: '\sigma(t)'
+    formula: '@self=@sigmaMin\left(\frac{@sigmaMax}{@sigmaMin}\right)^{@flowTime}'
+    text: 対数を取ると時刻に対して直線になる．例では0.1から10まで変化し，時刻0.5で幾何平均の1になる．
+    keywords: geometric noise schedule
+
+  sigmaMin:
+    name: 最小の正のノイズ尺度
+    symbol: '\sigma_{\min}'
+    text: 正の値を指定する．比や対数を使う計算では，ノイズが完全になくなる時点を別に扱う．
+
+  sigmaMax:
+    name: 最大のノイズ尺度
+    symbol: '\sigma_{\max}'
+    formula: '0<@sigmaMin<@self'
+    text: ノイズが最も強い時点の尺度である．元データの広がりに比べて大きく取ると，元の構造が見えにくくなる．
+
+example:
+  torch: |
+    import torch
+
+    def ve_step(x, t, dt, eps, low=0.1, high=10.):  # @odeState @flowTime @odeStep @diffusionNoise @sigmaMin @sigmaMax
+        ratio = t.new_tensor(high / low)
+        sigma = low * torch.pow(ratio, t)  # @veSigma
+        g = sigma * torch.sqrt(2 * ratio.log())  # @veAmplitude @sqrt
+        dw = dt.sqrt() * eps  # @brownianStep
+        return torch.addcmul(x, g, dw)  # @veSde
+  scratch: |
+    import torch
+    import math
+
+    def ve_step(x, t, dt, eps, low=0.1, high=10.):  # @odeState @flowTime @odeStep @diffusionNoise @sigmaMin @sigmaMax
+        slope = math.log(high) - math.log(low)
+        sigma = low * (t * slope).exp()  # @veSigma
+        g = sigma * (2 * slope)**0.5  # @veAmplitude @sqrt
+        dw = dt**0.5 * eps  # @brownianStep
+        return x + g * dw  # @veSde
+  sample: |
+    x = torch.tensor([1., -1.])
+    t = torch.tensor([[0.], [0.5]])
+    eps = torch.tensor([0.5, 0.2])
+    print(ve_step(x, t, torch.tensor(0.01), eps))

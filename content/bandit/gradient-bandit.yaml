@@ -1,0 +1,60 @@
+page:
+  name: 勾配バンディット
+  english: Gradient Bandit
+  order: 18
+  root: gradientBandit
+  legend: [armPreference, centeredReward, preferenceScore, learningRate]
+  paper: '@mcValue'
+
+formulas:
+  gradientBandit:
+    name: 報酬に応じた腕の選好度の更新
+    symbol: 'H_{t+1}(a)'
+    formula: '@self=@armPreference\allowbreak +@learningRate\,@centeredReward\,@preferenceScore'
+    text: 基準より大きな報酬を得たら，選んだ腕を次回に選びやすくする．例は3本の腕を等確率で選ぶところから始める．1番の腕だけ選好度が0.1上がり，残りは0.05ずつ下がる．
+    keywords: gradient bandit preference policy gradient ソフトマックス方策
+    related: [baseReinforce, boltzmann]
+
+  armPreference:
+    name: 腕ごとの選好度
+    symbol: 'H_t(a)'
+    formula: '@armProbability=@softmax(H_t)_a'
+    text: 各腕の選ばれやすさを表す実数である．全成分に同じ定数を足しても，Softmaxで得る確率は変わらない．
+
+  centeredReward:
+    name: 基準を引いた報酬
+    symbol: '(@reward-@baseline{b_t})'
+    text: 選択前までの平均報酬など，今回選んだ腕に依存しない値を引く．例の報酬は1，基準は0.5なので差は0.5である．
+    related: [banditMean]
+
+  preferenceScore:
+    name: 選択した腕の対数確率の勾配
+    short: '\nabla_H\log\pi'
+    symbol: '(@indicator{\mathbf1\{@action=a\}}-@armProbability)'
+    formula: '@self=\frac{\partial\log\pi_t(a_t)}{\partial H_t(a)}'
+    text: 選んだ腕の位置だけ1を立て，そこから全腕の選択確率を引く．交差エントロピーの勾配と符号が逆になる．全成分の和は0である．
+    related: [ceGrad]
+
+  armProbability:
+    name: 選択時の腕の確率
+    symbol: '\pi_t(a)'
+    text: 更新前の選好度から計算する．頻繁に選ぶ腕ほど，その腕を選んだときの1からの差が小さくなる．
+
+example:
+  uses: [ceGrad]
+  torch: |
+    import torch
+
+    def gradient_bandit(h, arm, reward, baseline, lr):  # @armPreference @action @reward @baseline @learningRate
+        diff = reward - baseline  # @centeredReward
+        score = -ce_gradient(h, arm)  # @preferenceScore @armProbability @indicator @softmax
+        return torch.add(h, diff * score, alpha=lr)  # @gradientBandit
+  scratch: |
+    import torch
+
+    def gradient_bandit(h, arm, reward, baseline, lr):  # @armPreference @action @reward @baseline @learningRate
+        diff = reward - baseline  # @centeredReward
+        score = -ce_gradient(h, arm)  # @preferenceScore @armProbability @indicator @softmax
+        return h + lr * diff * score  # @gradientBandit
+  sample: |
+    print(gradient_bandit(torch.zeros(3), torch.tensor(1), 1., 0.5, 0.3))

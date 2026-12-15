@@ -1,0 +1,67 @@
+page:
+  name: Baum–Welch法
+  english: Baum-Welch Transition Update
+  order: 7
+  root: baumWelch
+  legend: [pairPosterior, expectedJumps, jumpTotal]
+  paper: '@hmmForward'
+
+formulas:
+  baumWelch:
+    name: 遷移行列の再推定
+    symbol: 'A^{\rm new}_{ij}'
+    formula: '@self=\frac{@expectedJumps}{@jumpTotal},\quad\allowbreak @expectedJumps=\sum_{t=1}^{T-1}@pairPosterior'
+    text: HMMのEM法から遷移行列の更新を取り出す．状態列が未知なので，各遷移の回数を事後確率で数える．例では1系列を使い，各状態から少なくとも1回は遷移する可能性があるとする．
+    keywords: Baum Welch バウムウェルチ HMM M-step
+    related: [hmmPosterior, emUpdate]
+
+  pairPosterior:
+    name: 隣り合う2状態の事後確率
+    symbol: '\xi_t(i,j)'
+    formula: '\log @self=@hmmForward{a_t(i)}+\log @markovTrans\allowbreak +@hmmFuture-@hmmLikelihood{\ell}'
+    text: iに着くまでの確率，iからjへの遷移確率，jから残りの観測を得る確率を掛ける．対数で計算し，観測列の対数尤度ℓを引くと，同じ時刻の全組で確率の和が1になる．
+    keywords: xi 二時点 周辺確率
+
+  expectedJumps:
+    name: 遷移回数の期待値
+    symbol: 'N_{ij}'
+    text: 各時刻の遷移確率を時間方向に合計する．3日間なら遷移は2回なので，行列の全成分を足すと2になる．
+
+  jumpTotal:
+    name: 状態iから出る回数の期待値
+    symbol: '\sum_k @expectedJumps{N_{ik}}'
+    text: 遷移先だけを足す．最後の時刻は次の状態を持たないため，出発回数には含めない．
+
+example:
+  uses: [hmmForward, hmmBackward]
+  torch: |
+    import torch
+
+    def reestimate(f, g, trans, emit):  # @hmmForward @hmmBackward @markovTrans @hmmEmit
+        future = emit[1:] + g[1:]  # @hmmFuture
+        scores = f[:-1, :, None] + trans + future[:, None, :]
+        xi = scores.flatten(1).softmax(1).reshape_as(scores)  # @pairPosterior
+        counts = xi.sum(0)  # @expectedJumps
+        return counts / counts.sum(1, keepdim=True)  # @baumWelch @jumpTotal
+  scratch: |
+    import torch
+
+    def reestimate(f, g, trans, emit):  # @hmmForward @hmmBackward @markovTrans @hmmEmit
+        counts = torch.zeros_like(trans)
+        for t in range(len(f)-1):
+            future = emit[t+1] + g[t+1]  # @hmmFuture
+            scores = f[t, :, None] + trans + future
+            mass = (scores - scores.max()).exp()
+            xi = mass / mass.sum()  # @pairPosterior
+            counts += xi  # @expectedJumps
+        rows = [row / row.sum() for row in counts]  # @jumpTotal
+        return torch.stack(rows)  # @baumWelch
+  sample: |
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    emit = b.T[x].log()
+    f = forward_scores(start.log(), a.log(), emit)
+    g = backward_scores(a.log(), emit)
+    print(reestimate(f, g, a.log(), emit))

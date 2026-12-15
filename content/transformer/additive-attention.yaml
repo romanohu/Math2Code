@@ -1,0 +1,63 @@
+page:
+  name: 加法的注意
+  english: Bahdanau Additive Attention
+  order: 17
+  root: additiveAttn
+  legend: [additiveScore, additiveHidden, softmax, attnValue]
+  paper:
+    title: Neural Machine Translation by Jointly Learning to Align and Translate
+    url: https://arxiv.org/abs/1409.0473
+
+formulas:
+  additiveAttn:
+    name: 小さなニューラルネットで測る相性
+    symbol: 'o_i'
+    formula: '@self=\sum_j @softmax_j(@additiveScore)\,@attnValue{v_j},\quad\allowbreak @additiveScore=@additiveVector^{\mathsf T}@additiveHidden'
+    text: 1つのクエリに対する各キーのスコアを求め，キー方向に正規化してバリューを足し合わせる．クエリとキーを別々に射影するので，元の次元が異なっていても比較できる．
+    keywords: 加算型アテンション Bahdanau attention アライメント alignment
+    related: [attention, crossAttention, biRnn]
+
+  additiveScore:
+    name: 位置iと位置jのスコア
+    symbol: 'e_{ij}'
+    text: 1組のクエリとキーから得る実数である．同じクエリに対して高い値を取った位置ほど出力への重みが大きい．
+
+  additiveHidden:
+    name: 2つの射影を足した隠れ表現
+    short: 'h_{ij}'
+    symbol: '@tanh(W_q @query{q_i}+W_k @key{k_j})'
+    text: 例では2次元のクエリと3次元のキーを，ともに2次元へ写して足す．非線形関数を外すと，クエリだけで決まる加算分はSoftmaxで打ち消される．
+    related: [affine]
+
+  additiveVector:
+    name: 相性を読み取る学習ベクトル
+    symbol: 'u'
+    text: 隠れ表現との内積でスコアを取り出す．全クエリと全キーの組で同じベクトルを使う．
+    related: [dotProduct]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def additive(q, k, v, wq, wk, u):  # @query @key @attnValue @additiveVector
+        h = F.linear(q, wq)[:, None] + F.linear(k, wk)  # @additiveHidden
+        score = torch.tanh(h) @ u  # @tanh @additiveScore
+        return score.softmax(-1) @ v  # @additiveAttn @softmax
+  scratch: |
+    import torch
+
+    def additive(q, k, v, wq, wk, u):  # @query @key @attnValue @additiveVector
+        out = []
+        for qi in q:
+            h = [(wq @ qi + wk @ kj).tanh() for kj in k]  # @additiveHidden @tanh
+            score = torch.stack([u @ a for a in h])  # @additiveScore
+            w = (score - score.max()).exp()  # @softmax
+            out.append((w[:, None] * v).sum(0) / w.sum())  # @additiveAttn
+        return torch.stack(out)
+  sample: |
+    q = torch.eye(2)
+    k = torch.eye(3)
+    v = torch.tensor([[1.], [2.], [-1.]])
+    wk = torch.tensor([[1., 0., 1.], [0., 1., -1.]])
+    print(additive(q, k, v, q, wk, torch.tensor([1., -1.])))

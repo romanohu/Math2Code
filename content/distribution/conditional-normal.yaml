@@ -1,0 +1,78 @@
+page:
+  name: 多変量正規分布の条件付け
+  english: Conditional Multivariate Normal
+  order: 46
+  root: conditionalGaussian
+  legend: [conditionGain, conditionResidual, crossCov, priorCov]
+
+formulas:
+  conditionalGaussian:
+    name: 一部の変数を観測した後の平均と共分散
+    symbol: 'X\mid Y=y'
+    formula: '@self\sim @mvn{\mathcal N}(m,S),\quad\allowbreak m=@mvMean{\mu_X}+@conditionGain\,@conditionResidual,\quad\allowbreak S=@priorCov-@conditionGain @crossCov^{\mathsf T}'
+    text: XとYがまとめて正規分布に従うとき，Yの値からXの分布を更新する．平均は観測と予測のずれに応じて動く．共分散は観測した値そのものには依存しない．例では平均が0から1に動き，分散が2から1.75に減る．
+    keywords: conditional Gaussian Schur complement 条件付き正規分布 シューア補行列
+    related: [conditional, normalUpdate]
+
+  conditionGain:
+    name: 観測のずれを補正量に変える行列
+    symbol: 'K'
+    formula: '@self=@crossCov @observedCov^{-1}'
+    text: 観測側の分散でずれの尺度をそろえてから，Xとの共分散を掛ける．逆行列を直接作らず，右辺を転置して連立方程式を解く．
+    related: [solve, cholesky]
+
+  conditionResidual:
+    name: 観測値と観測前の平均の差
+    symbol: '(y-@mvMean{\mu_Y})'
+    text: 予想通りの値を観測すれば補正は0になる．その場合でも，観測したことで不確かさが減ることがある．
+
+  crossCov:
+    name: 2つの変数群の交差共分散
+    symbol: 'C'
+    formula: '@self=\operatorname{Cov}(X,Y)'
+    text: 行がXの成分，列がYの成分である．全成分が0なら，この同時正規分布ではXとYは独立である．
+    related: [cov]
+
+  priorCov:
+    name: 推定したい変数の共分散
+    symbol: '\Sigma_X'
+    formula: '@self=\operatorname{Cov}(X,X)'
+    text: Yを見る前のXのばらつきである．例ではXが1次元なので，分散2を1行1列の行列で渡す．
+    related: [covMatrix]
+
+  observedCov:
+    name: 観測する変数の共分散
+    symbol: '\Sigma_Y'
+    formula: '@self=\operatorname{Cov}(Y,Y)'
+    text: 観測前のYのばらつきを表す．ここでは正定値とする．例では分散が1なので，観測からの補正に掛ける係数は交差共分散と同じ0.5になる．
+
+example:
+  torch: |
+    import torch
+
+    def conditioning_gain(cross, observed):  # @crossCov @observedCov
+        return torch.linalg.solve(observed, cross.T).T  # @conditionGain
+
+    def condition(mean, cov, cross, observed, residual):  # @mvMean @priorCov @conditionResidual
+        gain = conditioning_gain(cross, observed)  # @conditionGain
+        center = torch.addmv(mean, gain, residual)  # @conditionalGaussian
+        updated = torch.addmm(cov, gain, cross.T, alpha=-1)  # @conditionalGaussian @crossCov
+        return center, updated
+  scratch: |
+    import torch
+
+    def conditioning_gain(cross, observed):  # @crossCov @observedCov
+        lower = torch.linalg.cholesky(observed)
+        tmp = torch.linalg.solve_triangular(lower, cross.T, upper=False)
+        return torch.linalg.solve_triangular(lower.T, tmp, upper=True).T  # @conditionGain
+
+    def condition(mean, cov, cross, observed, residual):  # @mvMean @priorCov @conditionResidual
+        gain = conditioning_gain(cross, observed)  # @conditionGain
+        center = mean + gain @ residual  # @conditionalGaussian
+        updated = cov - gain @ cross.T  # @conditionalGaussian @crossCov
+        return center, updated
+  sample: |
+    mean, cov = torch.tensor([0.]), torch.tensor([[2.]])
+    cross, observed = torch.tensor([[0.5]]), torch.tensor([[1.]])
+    residual = torch.tensor([2.]) - torch.tensor([0.])
+    print(condition(mean, cov, cross, observed, residual))

@@ -1,0 +1,67 @@
+page:
+  name: カルマンフィルタの更新
+  english: Kalman Filter Measurement Update
+  order: 34
+  root: kalmanUpdate
+  legend: [kalmanGain, kalmanInnovation, filteredMean, filteredCov]
+  paper: '@kalmanPredict'
+
+formulas:
+  kalmanUpdate:
+    name: 観測を取り込んだ状態の推定
+    symbol: '(m_t,P_t)'
+    formula: '@filteredMean=@predictedState+@kalmanGain @kalmanInnovation,\quad\allowbreak @filteredCov=@predictedCov-@kalmanGain @stateObsCov^{\mathsf T}'
+    text: 状態と観測の同時正規分布を，今回の観測で条件付ける．例では位置と速度の予測に正の相関がある．位置しか測っていなくても，位置が1から1.3に，速度も1から1.05に更新される．
+    keywords: Kalman update filtering posterior correction 観測更新 ベイズフィルタ
+    related: [conditionalGaussian, kalmanPredict]
+
+  kalmanGain:
+    name: カルマンゲイン
+    symbol: 'K_t'
+    formula: '@self=@stateObsCov @innovationCov^{-1}'
+    text: 観測との差を，状態の各成分にどれだけ反映するか決める．例のゲインは位置が0.6，速度が0.1である．測定ノイズを大きく見積もると，観測による補正は小さくなる．
+    keywords: Kalman gain
+    related: [conditionalGaussian]
+
+  stateObsCov:
+    name: 予測した状態と観測の交差共分散
+    symbol: 'C_t'
+    formula: '@self=@predictedCov @observationMatrix^{\mathsf T}'
+    text: 観測した量と一緒に変化する状態成分を見つける．例では位置に対応する列を予測共分散から取り出し，0.6と0.1を得る．
+
+  filteredMean:
+    name: 観測後の状態平均
+    symbol: 'm_t'
+    formula: '@self=\mathbb E[@gaussianSsm\mid @measurement{y_{1:t}}]'
+    text: 時刻tまでの観測を使った状態の推定値である．この平均を次の予測の出発点にする．
+    related: [kalmanPredict]
+
+  filteredCov:
+    name: 観測後の誤差共分散
+    symbol: 'P_t'
+    formula: '@self=\operatorname{Cov}(@gaussianSsm\mid @measurement{y_{1:t}})'
+    text: 観測で得た情報に応じて予測の不確かさが減る．例では位置の分散は0.6から0.24に，速度の分散は0.2から0.19に減る．
+    related: [kalmanPredict]
+
+example:
+  uses: [kalmanInnovation, conditionalGaussian]
+  torch: |
+    import torch
+
+    def correct_state(mean, cov, h, residual, s):  # @predictedState @predictedCov @kalmanInnovation @innovationCov
+        cross = torch.mm(cov, h.T)  # @stateObsCov @observationMatrix
+        m, p = condition(mean, cov, cross, s, residual)  # @conditionalGaussian @kalmanGain
+        return m, p  # @kalmanUpdate @filteredMean @filteredCov
+  scratch: |
+    import torch
+
+    def correct_state(mean, cov, h, residual, s):  # @predictedState @predictedCov @kalmanInnovation @innovationCov
+        cross = cov @ h.T  # @stateObsCov @observationMatrix
+        m, p = condition(mean, cov, cross, s, residual)  # @conditionalGaussian @kalmanGain
+        return m, p  # @kalmanUpdate @filteredMean @filteredCov
+  sample: |
+    mean = torch.tensor([1., 1.])
+    cov = torch.tensor([[0.6, 0.1], [0.1, 0.2]])
+    h, r = torch.tensor([[1., 0.]]), torch.tensor([[0.4]])
+    residual, s = innovation(mean, cov, h, r, torch.tensor([1.5]))
+    print(correct_state(mean, cov, h, residual, s))

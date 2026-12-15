@@ -1,0 +1,60 @@
+page:
+  name: HMMの後ろ向き計算
+  english: HMM Backward Algorithm
+  order: 5
+  root: hmmBackward
+  legend: [hmmEnd, hmmFuture, markovTrans, logSumExp]
+  paper: '@hmmForward'
+
+formulas:
+  hmmBackward:
+    name: 現在の状態から残りの観測を得る対数確率
+    symbol: 'b_t(i)'
+    formula: '@hmmEnd,\quad\allowbreak @self=@logSumExp_j\big(\log @markovTrans\allowbreak +@hmmFuture\big)'
+    text: 時刻tの状態をiに固定し，その次から最後までの観測が得られる確率を対数で求める．最後の日から逆順に計算する．今日の観測は前向き計算に含まれるので，ここでは明日の観測から使う．
+    keywords: backward algorithm β 後向き確率
+    related: [hmmForward]
+
+  hmmEnd:
+    name: 最終時刻での境界条件
+    symbol: 'b_T(i)=0'
+    text: 最終時刻より後に観測は残っていない．どの状態でも空の列を得る確率は1なので，その対数は0である．
+
+  hmmFuture:
+    name: 次の観測とそれより後の寄与
+    short: '\log B_j+b_{t+1}'
+    symbol: '\log @hmmEmit{B_j(x_{t+1})}+@hmmBackward{b_{t+1}(j)}'
+    formula: '@self\allowbreak =\log p(x_{t+1:T}\mid z_{t+1}=j)'
+    text: 明日が状態jなら，明日の観測確率に明後日以降の観測確率を掛ける．対数では足し算になる．遷移先ごとにこの値を用意する．
+
+example:
+  torch: |
+    import torch
+
+    def backward_scores(trans, emit):  # @markovTrans @hmmEmit
+        rows = [torch.zeros_like(emit[-1])]  # @hmmEnd
+        for obs in emit[1:].flip(0):
+            future = obs + rows[-1]  # @hmmFuture
+            rows.append(torch.logsumexp(trans + future, 1))  # @logSumExp @hmmBackward
+        return torch.stack(rows).flip(0)
+  scratch: |
+    import torch
+
+    def backward_scores(trans, emit):  # @markovTrans @hmmEmit
+        rows = [torch.zeros_like(emit[-1])]  # @hmmEnd
+        for t in range(len(emit)-1, 0, -1):
+            future = emit[t] + rows[-1]  # @hmmFuture
+            row = []
+            for jumps in trans:
+                via = jumps + future
+                s = via[0]
+                for v in via[1:]:
+                    s = torch.logaddexp(s, v)  # @logSumExp
+                row.append(s)  # @hmmBackward
+            rows.append(torch.stack(row))
+        return torch.stack(rows[::-1])
+  sample: |
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    print(backward_scores(a.log(), b.T[x].log()))

@@ -1,0 +1,51 @@
+page:
+  name: マルコフ連鎖
+  english: Markov Chain
+  order: 1
+  root: markovStep
+  legend: [markovDist, markovTrans]
+  paper:
+    title: An Example of Statistical Investigation of the Text Eugene Onegin Concerning the Connection of Samples in Chains
+    url: https://doi.org/10.1017/S0269889706001074
+    label: 基礎論文
+
+formulas:
+  markovStep:
+    name: 次の時刻の状態分布
+    symbol: '\mu_{t+1}(j)'
+    formula: '@self=\sum_i @markovDist\,@markovTrans'
+    text: 今の状態が決まれば，次の状態の分布はそれ以前の履歴に依存しないと仮定する．例では晴れと雨の2状態を使う．明日が晴れる確率は0.6×0.7＋0.4×0.2で0.5になる．
+    keywords: 離散時間マルコフ過程 Markov property 推移確率
+    related: [totalProb, policyEval]
+
+  markovDist:
+    name: 現在の状態の確率
+    symbol: '\mu_t(i)'
+    formula: '@self=P(z_t=i)'
+    text: 各状態にいる確率を行ベクトルに並べる．例では晴れが0.6，雨が0.4で，和は1である．
+    related: [categorical]
+
+  markovTrans:
+    name: 状態iから状態jへの遷移確率
+    symbol: 'A_{ij}'
+    formula: '@self=P(z_{t+1}=j\mid z_t=i)'
+    text: 行が出発点，列が到着点である．同じ行の確率は合計1になる．例の2行目は，雨の翌日に晴れる確率が0.2，雨が続く確率が0.8であることを表す．
+    keywords: transition matrix 遷移行列
+    related: [conditional]
+
+example:
+  torch: |
+    import torch
+
+    def predict(mu, a):  # @markovDist @markovTrans
+        return torch.matmul(mu, a)  # @markovStep
+  scratch: |
+    import torch
+
+    def predict(mu, a):
+        mass = mu[:, None] * a  # @markovDist @markovTrans
+        return mass.sum(0)  # @markovStep
+  sample: |
+    mu = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    print(predict(mu, a))

@@ -1,0 +1,61 @@
+page:
+  name: 離散版SAC
+  english: Discrete Soft Actor-Critic
+  order: 84
+  root: discreteSac
+  legend: [discreteSoft, discreteTarget, targetSoft, notTerminal]
+  paper: '@discreteSoft'
+
+formulas:
+  discreteSac:
+    name: 離散行動の方策損失とTD目標
+    symbol: 'J_\pi'
+    formula: '@self=-\frac1N\sum_i @discreteSoft{V_{\rm soft}(s_i)},\quad\allowbreak @discreteTarget=@reward+@gamma @notTerminal @targetSoft'
+    text: 方策の更新では現在の状態でのソフト価値を最大化する．クリティックの更新では，次状態のソフト価値を使って目標を作る．例では温度を固定し，方策の更新時は各行動のQ値に勾配を流さない．
+    keywords: SAC-Discrete discrete SAC 離散制御
+    related: [sac, sacTarget, dqn]
+
+  discreteTarget:
+    name: クリティックの教師信号
+    symbol: 'y_t'
+    text: 終端なら即時報酬だけを使う．目標を作る部分全体を勾配の計算から外す．
+    related: [sacTarget]
+
+  targetSoft:
+    name: ターゲットネットによる次状態のソフト価値
+    symbol: '\bar V_{\rm soft}(s_{t+1})'
+    text: 次状態での各行動の確率は現在の方策で求め，Q値だけは更新を遅らせた2つのネットワークで計算する．
+    related: [discreteSoft, softUpdate]
+
+example:
+  uses: [discreteSoft]
+  torch: |
+    import torch
+
+    def actor(z, q1, q2, alpha):
+        v = soft_value(z, q1.detach(), q2.detach(), alpha)  # @discreteSoft
+        return -v.mean()  # @discreteSac
+
+    @torch.no_grad()
+    def target(r, end, z_next, q1_next, q2_next, alpha, gamma):  # @reward @gamma
+        v = soft_value(z_next, q1_next, q2_next, alpha)  # @targetSoft
+        return r + gamma * v.masked_fill(end, 0.)  # @discreteTarget @notTerminal
+  scratch: |
+    import torch
+
+    def actor(z, q1, q2, alpha):
+        v = soft_value(z, q1.detach(), q2.detach(), alpha)  # @discreteSoft
+        return -sum(v) / len(v)  # @discreteSac
+
+    @torch.no_grad()
+    def target(r, end, z_next, q1_next, q2_next, alpha, gamma):  # @reward @gamma
+        v = soft_value(z_next, q1_next, q2_next, alpha)  # @targetSoft
+        return torch.where(end, r, r + gamma*v)  # @discreteTarget @notTerminal
+  sample: |
+    logits = torch.tensor([[0., 0.], [1., -1.]])
+    q1 = torch.tensor([[2., 4.], [3., 1.]])
+    q2 = torch.tensor([[1., 5.], [4., 0.]])
+    print(actor(logits, q1, q2, 0.2))
+    r = torch.tensor([1., 2.])
+    end = torch.tensor([False, True])
+    print(target(r, end, logits.flip(0), q1 + 1, q2 + 1, 0.2, 0.9))

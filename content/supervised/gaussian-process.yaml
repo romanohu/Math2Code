@@ -1,0 +1,55 @@
+page:
+  name: ガウス過程
+  english: Gaussian Process Prior
+  order: 60
+  root: gpPrior
+  legend: [gpKernel, trainCov, observationVariance, responseVector]
+  paper:
+    title: Gaussian Processes for Regression
+    url: https://papers.neurips.cc/paper_files/paper/1995/file/7cce53cf90577442771720a370c3c723-Paper.pdf
+    label: 基礎論文
+
+formulas:
+  gpPrior:
+    name: 関数値とノイズを含む観測値の分布
+    symbol: 'f_X'
+    formula: '@self\sim @mvn{\mathcal N}(0,@gpKernel),\quad\allowbreak @responseVector\sim @mvn{\mathcal N}(0,@trainCov),\quad\allowbreak @trainCov=@gpKernel+@observationVariance I'
+    text: どの有限個の入力を選んでも，その点での関数値がまとめて正規分布に従う．ここでは平均を0とし，RBFカーネルで共分散を決める．例では3点について観測値の共分散を返す．
+    keywords: GP Gaussian processes ガウス過程 事前分布 kernel function space
+    related: [kernelRidge, linearPosterior]
+
+  gpKernel:
+    name: 入力同士の共分散行列
+    symbol: 'K_{XX}'
+    formula: '(@self)_{ij}=@rbfKernel{k(x_i,x_j)}'
+    text: 例では近い入力ほど関数値が似るという仮定を置く．RBFカーネルでは同じ点どうしの値が1なので，対角成分は全て1になる．
+    related: [gramMatrix]
+
+  trainCov:
+    name: 学習データの観測共分散
+    symbol: 'K_y'
+    formula: '@self=\operatorname{Cov}(@responseVector,@responseVector)'
+    text: 関数値に独立な観測ノイズを足すと，対角成分だけがノイズ分散の分だけ増える．例では対角が1.1になり，異なる点どうしの共分散は変わらない．
+    related: [covMatrix]
+
+example:
+  uses: [rbfKernel]
+  torch: |
+    import torch
+
+    def train_cov(x, gamma, noise):  # @layerInput @rbfGamma @observationVariance
+        kernel = rbf(x, x, gamma)  # @gpPrior @gpKernel @rbfKernel
+        eye = torch.eye(len(x), dtype=x.dtype, device=x.device)
+        return kernel + noise * eye  # @trainCov
+  scratch: |
+    import torch
+
+    def train_cov(x, gamma, noise):  # @layerInput @rbfGamma @observationVariance
+        kernel = rbf(x, x, gamma)  # @gpPrior @gpKernel @rbfKernel
+        cov = kernel.clone()
+        for i in range(len(x)):
+            cov[i, i] += noise  # @trainCov
+        return cov
+  sample: |
+    train = torch.tensor([[-1.], [0.], [1.]])
+    print(train_cov(train, 1., 0.1))

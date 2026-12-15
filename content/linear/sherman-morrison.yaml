@@ -1,0 +1,61 @@
+page:
+  name: Sherman–Morrisonの公式
+  english: Sherman–Morrison Formula
+  order: 72
+  root: shermanMorrison
+  legend: [smDenominator, smLeft, smRight, oldInverse]
+  paper:
+    title: Adjustment of an Inverse Matrix Corresponding to a Change in One Element of a Given Matrix
+    url: https://doi.org/10.1214/aoms/1177729893
+
+formulas:
+  shermanMorrison:
+    name: ランク1の変更に対する逆行列の更新
+    symbol: '(A+uv^{\mathsf T})^{-1}'
+    formula: '(A+@outerProduct{uv^{\mathsf T}})^{-1}=@oldInverse\allowbreak -\frac{(@smLeft)(@smRight)}{@smDenominator}'
+    text: 逆行列が既知の行列に，2つのベクトルの外積を足す場合を考える．更新後の逆行列は，元の逆行列から1つの外積を定数で割って引けば求まる．例は単位行列の左上を1から2に増やす．
+    keywords: Sherman Morrison rank one inverse update ランク1更新 逐次最小二乗
+
+  oldInverse:
+    name: 更新前の逆行列
+    symbol: 'M'
+    formula: '@self=@inverse'
+    text: 元の行列Aは正則とする．実装は逆行列を引数として受け取り，更新後の逆行列を返す．
+
+  smLeft:
+    name: 補正に使う列ベクトル
+    symbol: '@oldInverse u'
+    text: 逆行列を左からuに掛ける．例でuは第1成分だけが1なので，逆行列の第1列がそのまま残る．
+
+  smRight:
+    name: 補正に使う行ベクトル
+    symbol: 'v^{\mathsf T}@oldInverse'
+    text: vを行ベクトルにして右から逆行列を掛ける．2つのベクトルが同じで逆行列が対称なら，補正に使う列ベクトルの転置に一致する．
+
+  smDenominator:
+    name: 更新が可能かを決める分母
+    symbol: '1+v^{\mathsf T}@oldInverse u'
+    formula: '@self\ne0'
+    text: この値が0だと更新後の行列が特異になる．Aが正定値でuとvが同じなら，二次形式が非負なので分母は1以上になる．
+
+example:
+  torch: |
+    import torch
+
+    def rank_one_inverse(inv, u, v):  # @oldInverse
+        left = torch.mv(inv, u)  # @smLeft
+        right = torch.mv(inv.T, v)  # @smRight
+        denom = 1 + torch.dot(v, left)  # @smDenominator
+        return inv - torch.outer(left, right) / denom  # @shermanMorrison @outerProduct
+  scratch: |
+    import torch
+
+    def rank_one_inverse(inv, u, v):  # @oldInverse
+        left = (inv * u).sum(1)  # @smLeft
+        right = (inv * v[:, None]).sum(0)  # @smRight
+        denom = 1 + (v * left).sum()  # @smDenominator
+        update = left[:, None] * right[None, :]  # @outerProduct
+        return inv - update / denom  # @shermanMorrison
+  sample: |
+    u = torch.tensor([1., 0.])
+    print(rank_one_inverse(torch.eye(2), u, u))

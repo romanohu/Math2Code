@@ -1,0 +1,45 @@
+page:
+  name: スペクトルノルム
+  english: Matrix Spectral Norm
+  order: 41
+  root: operatorNorm
+  legend: [stretchRatio, largestSingular, gramMatrix]
+
+formulas:
+  operatorNorm:
+    name: 線形変換による長さの最大倍率
+    symbol: '\lVert W\rVert_2'
+    formula: '@self=\max_{x\ne0}@stretchRatio\allowbreak =@largestSingular=@sqrt{\sqrt{\lambda_{\max}(@gramMatrix{W^{\mathsf T}W})}}'
+    text: すべての入力方向のうち，長さが最も大きく伸びる倍率を求める．対角成分が3と4なら最大倍率は4で，成分の二乗和から計算するフロベニウスノルムは5になる．
+    keywords: spectral norm 作用素ノルム 誘導2ノルム matrix_norm Lipschitz
+    related: [svd, frobenius, eigen]
+
+  stretchRatio:
+    name: 特定の入力に対する伸び率
+    short: '\rho(x)'
+    symbol: '\frac{@lTwo{\lVert Wx\rVert_2}}{@lTwo{\lVert x\rVert_2}}'
+    text: 変換後の長さを変換前の長さで割る．入力の長さを変えても比は変わらないため，単位ベクトルに限って最大化してもよい．
+
+  largestSingular:
+    name: 最大特異値
+    symbol: '\sigma_{\max}(W)'
+    formula: '@self=\max_i @singularValues{\sigma_i}'
+    text: 特異値分解の対角に並ぶ伸縮倍率の最大値である．実数行列ではグラム行列の最大固有値の平方根に等しい．
+
+example:
+  torch: |
+    import torch
+
+    def spectral_norm(w):
+        return torch.linalg.matrix_norm(w, ord=2)  # @operatorNorm @stretchRatio @largestSingular
+  scratch: |
+    import torch
+
+    def spectral_norm(w):
+        gram = w.T @ w
+        values = torch.linalg.eigvalsh(gram)
+        largest = values[-1].clamp_min(0).sqrt()  # @largestSingular @stretchRatio
+        return largest  # @operatorNorm
+  sample: |
+    w = torch.tensor([[3., 0.], [0., 4.]])
+    print(spectral_norm(w))

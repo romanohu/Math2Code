@@ -1,0 +1,39 @@
+page:
+  name: GEGLU
+  english: GELU Gated Linear Unit
+  order: 55
+  root: geGlu
+  legend: [gelu, gateProjection, upProjection, linearOut]
+  paper: '@swiGlu'
+
+formulas:
+  geGlu:
+    name: GELUを使うゲート付きFFN
+    symbol: '\operatorname{GEGLU}'
+    formula: '@self(X)=\allowbreak\left[@gelu(@gateProjection)\odot @upProjection\right]@linearOut'
+    text: 入力を2方向に射影し，片方にGELUを適用してもう片方に掛ける．SwiGLUと同じ入力と重みを使い，ゲートの活性化関数だけを変えた場合の差を確かめる．
+    keywords: GEGLU ゲート付きフィードフォワード
+    related: [swiGlu, ffn, glu]
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def geglu(x, wg, wu, wo):  # @layerInput
+        g = F.linear(x, wg.T)  # @gateProjection
+        u = F.linear(x, wu.T)  # @upProjection
+        return F.linear(F.gelu(g) * u, wo.T)  # @geGlu @gelu @normalCdf @linearOut
+  scratch: |
+    import torch
+
+    def geglu(x, wg, wu, wo):  # @layerInput
+        gate = x @ wg  # @gateProjection
+        signal = x @ wu  # @upProjection
+        cdf = 0.5 * (1 + torch.erf(gate / 2**0.5))  # @normalCdf
+        hidden = gate * cdf * signal  # @gelu
+        return hidden @ wo  # @geGlu @linearOut
+  sample: |
+    x = torch.eye(2)
+    w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])
+    print(geglu(x, w, -w, w.T))

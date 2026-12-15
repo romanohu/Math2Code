@@ -1,0 +1,55 @@
+page:
+  name: IPS
+  english: Inverse Propensity Scoring
+  order: 45
+  root: ips
+  legend: [loggedWeight, loggedReward, behaviorProb]
+  paper:
+    label: 基礎論文
+    title: A Generalization of Sampling Without Replacement from a Finite Universe
+    url: https://doi.org/10.1080/01621459.1952.10483446
+
+formulas:
+  ips:
+    name: 記録された選択確率で補正した平均報酬
+    symbol: '\hat V_{\rm IPS}'
+    formula: '@self=\frac1n\sum_{i=1}^n @loggedWeight\,@loggedReward,\quad\allowbreak @loggedWeight=@behaviorRatio{\frac{@policy{\pi(a_i\mid x_i)}}{@behaviorProb{\mu(a_i\mid x_i)}}}'
+    text: 同じ文脈で別の方策を使った場合の平均報酬を推定する．評価方策が選ぶ腕は収集方策でも選ばれる必要がある．例では1件目の報酬1に1.6を掛け，2件目の報酬0と合わせて2で割るので0.8になる．
+    keywords: IPS inverse propensity weighting IPW 逆傾向スコア 反実仮想評価 ログ
+    related: [importanceSampling, offPolicy, expThree]
+
+  loggedWeight:
+    name: 1件の記録に対する重要度比
+    symbol: 'w_i'
+    text: 実際に選んだ腕について両方の方策の確率を比較する．例の1件目は，評価方策の確率0.8を記録された確率0.5で割って1.6倍にする．
+    related: [trajectoryRatio]
+
+  loggedReward:
+    name: 選んだ腕から得た報酬
+    symbol: 'r_i'
+    formula: '@self=@reward{R_i(a_i)}'
+    text: ログには選んだ腕の報酬だけが残る．選ばなかった腕の報酬は未知のまま扱う．
+
+example:
+  torch: |
+    import torch
+
+    def ips(rewards, policy, actions, propensities):  # @loggedReward @action @behaviorProb
+        chosen = policy.gather(1, actions[:, None]).squeeze(1)  # @policy
+        w = chosen / propensities  # @loggedWeight @behaviorRatio
+        return torch.dot(w, rewards) / len(rewards)  # @ips
+  scratch: |
+    import torch
+
+    def ips(rewards, policy, actions, propensities):  # @loggedReward @action @behaviorProb
+        total = rewards.new_zeros(())
+        for i, arm in enumerate(actions):
+            chosen = policy[i, arm]  # @policy
+            w = chosen / propensities[i]  # @loggedWeight @behaviorRatio
+            total = total + w * rewards[i]  # @ips
+        return total / len(rewards)
+  sample: |
+    policy = torch.tensor([[0.8, 0.2], [0.75, 0.25]])
+    actions = torch.tensor([0, 1])
+    propensities = torch.tensor([0.5, 0.5])
+    print(ips(torch.tensor([1., 0.]), policy, actions, propensities))

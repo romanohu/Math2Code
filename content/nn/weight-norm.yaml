@@ -1,0 +1,47 @@
+page:
+  name: WeightNorm
+  english: Weight Normalization
+  order: 46
+  root: weightNorm
+  legend: [weightLength, weightDirection, lTwo]
+  paper:
+    title: "Weight Normalization: A Simple Reparameterization to Accelerate Training of Deep Neural Networks"
+    url: https://arxiv.org/abs/1602.07868
+
+formulas:
+  weightNorm:
+    name: 向きと倍率から重みを作る変換
+    symbol: '\mathcal W'
+    formula: '@self(@weightDirection,@weightLength)=\allowbreak @weightLength\frac{@weightDirection}{@lTwo{\lVert v_i\rVert_2}}'
+    text: 全結合層の重みを出力ごとに分け，各行の方向と倍率を別々に学習する．活性値の統計量を使わないので他のサンプルに依存しない．例では各行のノルムが正で，安定化の下限を上回るとする．
+    keywords: weight_norm 重み正規化 再パラメータ化
+    related: [affine, unitVector]
+
+  weightDirection:
+    name: 向きを決める行ベクトル
+    symbol: 'v_i'
+    text: 正の定数を掛けても正規化後の向きは変わらない．例の1行目は3，4なので，長さ5で割ると0.6，0.8になる．
+
+  weightLength:
+    name: 出力ごとの倍率
+    symbol: 'g_i'
+    formula: '\lVert w_i\rVert_2=\lvert @self\rvert'
+    text: 正規化した向きに掛けるスカラーである．絶対値が重みの長さになり，負なら向きも反転する．各行に1個ずつ持たせる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def weight_norm(v, g):  # @weightDirection @weightLength
+        direction = F.normalize(v, p=2, dim=1)  # @lTwo
+        return g[:, None] * direction  # @weightNorm
+  scratch: |
+    import torch
+
+    def weight_norm(v, g):  # @weightDirection @weightLength
+        length = (v * v).sum(1, keepdim=True).sqrt()  # @lTwo
+        return g[:, None] * (v / length)  # @weightNorm
+  sample: |
+    v = torch.tensor([[3., 4.], [1., 0.]])
+    print(weight_norm(v, torch.tensor([2., 0.5])))

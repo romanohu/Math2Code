@@ -1,0 +1,51 @@
+page:
+  name: 軌跡の重要度比
+  english: Trajectory Importance Ratio
+  order: 31
+  root: trajectoryRatio
+  legend: [behaviorRatio, pathLogRatio]
+  paper: '@treeBackup'
+
+formulas:
+  trajectoryRatio:
+    name: 観測した行動列の確率比
+    symbol: '\rho_{0:t}'
+    formula: '@self=\prod_{k=0}^{t}@behaviorRatio{w_k}\allowbreak =\exp\!\left(@pathLogRatio\right)'
+    text: 初期分布と環境の遷移が同じなら，軌跡の尤度比から環境の項が相殺され，行動の確率比だけが残る．評価方策が選びうる行動には収集方策も正の確率を置くとする．
+    keywords: trajectory importance sampling off-policy evaluation OPE 重要度サンプリング
+    related: [importanceSampling, vTrace]
+
+  behaviorProb:
+    name: 収集方策が記録した行動を選ぶ確率
+    symbol: '\mu(@action\mid @state)'
+    text: データを集めた時点の方策を使う．実際に選んだ行動の確率だけを取り出す．すべての行動に割り当てた確率を足すと常に1になり，補正には使えない．
+    keywords: behavior policy 行動方策
+
+  pathLogRatio:
+    name: 対数確率の差を時刻tまで足した値
+    short: '\log\rho_{0:t}'
+    symbol: '\sum_{k=0}^t\log @behaviorRatio{w_k}'
+    text: 各行が1エピソードで，列方向に対数確率の差を累積する．1行目では1.6倍，次に0.5倍なので，2行動を合わせた比は0.8になる．スクラッチ版では比を直接掛ける．
+
+example:
+  torch: |
+    import torch
+
+    def prefix_ratio(pi, mu):  # @policy @behaviorProb
+        log_w = pi.log() - mu.log()  # @behaviorRatio
+        log_path = torch.cumsum(log_w, dim=-1)  # @pathLogRatio
+        return log_path.exp()  # @trajectoryRatio
+  scratch: |
+    import torch
+
+    def prefix_ratio(pi, mu):  # @policy @behaviorProb
+        ratios = pi / mu  # @behaviorRatio
+        acc = torch.ones_like(ratios[..., 0])
+        out = []
+        for w in ratios.unbind(-1):
+            acc = acc * w  # @pathLogRatio
+            out.append(acc)
+        return torch.stack(out, -1)  # @trajectoryRatio
+  sample: |
+    pi = torch.tensor([[0.8, 0.25], [0.2, 0.75]])
+    print(prefix_ratio(pi, torch.full_like(pi, 0.5)))

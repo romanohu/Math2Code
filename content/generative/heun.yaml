@@ -1,0 +1,57 @@
+page:
+  name: ホイン法
+  english: Heun's Method
+  order: 81
+  root: heun
+  legend: [heunFirst, heunSecond, odeStep, odeState]
+  paper:
+    title: Neue Methode zur approximativen Integration der Differentialgleichungen einer unabhängigen Veränderlichen
+    url: https://gdz.sub.uni-goettingen.de/id/PPN599415665_0045?tify=%7B%22pages%22%3A%5B29%5D%7D
+    label: 基礎論文
+
+formulas:
+  heun:
+    name: 始点と予測した終点の速度を平均する更新
+    symbol: 'x_{t+h}'
+    formula: '@self=@odeState+@odeStep\,\frac{@heunFirst+@heunSecond}{2}'
+    text: まずオイラー法で仮の終点を求め，そこで速度をもう一度計算する．例の速度は時刻tの2倍である．時刻0から0.5まで進むと，始点の速度は0，終点の速度は1なので位置は0.25増える．
+    keywords: improved Euler explicit trapezoidal method RK2 ルンゲ・クッタ法 改良オイラー法 Heun
+    related: [trapezoid]
+
+  heunFirst:
+    name: 始点での速度
+    symbol: 'k_1'
+    formula: '@self=@flowPred'
+    text: 現在位置と現在時刻から求める．この速度だけを使って1ステップ進んだ位置が，次の速度を評価するための仮の終点になる．
+
+  heunSecond:
+    name: 仮の終点での速度
+    symbol: 'k_2'
+    formula: '@self=@flowPred{v_\theta}(@euler{\tilde x_{t+h}},t+@odeStep)'
+    text: オイラー法で予測した位置と移動先の時刻で，速度をもう一度求める．2つの速度の平均を使って，始点からの移動量を計算し直す．
+
+example:
+  uses: [euler]
+  torch: |
+    import torch
+
+    def heun(x, t, t_next, velocity):  # @odeState @flowPred
+        h = t_next - t  # @odeStep
+        k1 = velocity(x, t)  # @heunFirst
+        trial = euler(x, k1, h)  # @euler
+        k2 = velocity(trial, t_next)  # @heunSecond
+        return euler(x, torch.lerp(k1, k2, 0.5), h)  # @heun
+  scratch: |
+    import torch
+
+    def heun(x, t, t_next, velocity):  # @odeState @flowPred
+        h = t_next - t  # @odeStep
+        k1 = velocity(x, t)  # @heunFirst
+        trial = euler(x, k1, h)  # @euler
+        k2 = velocity(trial, t_next)  # @heunSecond
+        return x + h * (k1 + k2) / 2  # @heun
+  sample: |
+    def speed(x, t):
+        return torch.full_like(x, 2*t)
+
+    print(heun(torch.tensor([0., 1.]), 0., 0.5, speed))

@@ -1,0 +1,48 @@
+page:
+  name: 行動ごとの重要度補正
+  english: Per-Decision Importance Sampling
+  order: 33
+  root: perDecision
+  legend: [prefixContribution, trajectoryRatio, reward, gamma]
+  paper: '@treeBackup'
+
+formulas:
+  perDecision:
+    name: 報酬を得た時点までの比を使う推定
+    symbol: '\hat V_{\rm PDIS}'
+    formula: '@self=\frac1N\sum_i\sum_{t=0}^{T-1}\allowbreak @prefixContribution'
+    text: ある報酬を受け取ったあとに選んだ行動は，その報酬には影響しない．各報酬に，その時点までの行動の重要度比だけを掛ける．例では方策外評価のページと同じ2本の軌跡を使う．
+    keywords: PDIS per decision importance sampling 逐次重点サンプリング
+    related: [offPolicy, discounted]
+
+  prefixContribution:
+    name: 1つの報酬の寄与
+    short: '\gamma^t\rho R_t'
+    symbol: '@gamma^t @trajectoryRatio{\rho^{(i)}_{0:t}} @reward{R_t^{(i)}}'
+    text: 1本目の最初の報酬1には，最初の行動の比1.6を掛ける．2番目の報酬2には，割引率0.9と2行動分の比0.8を掛ける．
+
+example:
+  uses: [trajectoryRatio]
+  torch: |
+    import torch
+
+    def pdis(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
+        rho = prefix_ratio(pi, mu)  # @trajectoryRatio
+        t = torch.arange(r.size(1), device=r.device, dtype=r.dtype)
+        terms = (gamma ** t) * rho * r  # @prefixContribution
+        return terms.sum(1).mean()  # @perDecision
+  scratch: |
+    import torch
+
+    def pdis(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
+        rho = prefix_ratio(pi, mu)  # @trajectoryRatio
+        total = r.new_zeros(())
+        for i in range(len(r)):
+            for t in range(r.size(1)):
+                total += gamma**t * rho[i, t] * r[i, t]  # @prefixContribution
+        return total / len(r)  # @perDecision
+  sample: |
+    pi = torch.tensor([[0.8, 0.25], [0.2, 0.75]])
+    mu = torch.full_like(pi, 0.5)
+    r = torch.tensor([[1., 2.], [3., 1.]])
+    print(pdis(r, pi, mu, 0.9))

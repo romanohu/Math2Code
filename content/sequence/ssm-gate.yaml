@@ -1,0 +1,61 @@
+page:
+  name: SSMとゲートの対応
+  english: Selective SSM as a Gated Recurrence
+  order: 46
+  root: ssmGate
+  legend: [selectDelta, inputGateSSM, ssmRetention, hiddenPrev]
+  paper: '@mamba'
+
+formulas:
+  ssmGate:
+    name: 時間幅で新旧の情報を混ぜる仕組み
+    symbol: 'h_t'
+    formula: '@self=@ssmRetention @hiddenPrev+@inputGateSSM @seqInput,\quad\allowbreak @inputGateSSM=1-e^{-@selectDelta}'
+    text: 連続時間の変化率を−1，入力係数を1とした1次元の状態を零次ホールドで離散化する．時間幅をSoftplusで決めると，厳密にSigmoidゲートと同じ更新になる．
+    keywords: Mamba Theorem 1 選択機構 input-dependent gate
+    related: [zoh, gru]
+
+  selectDelta:
+    name: 入力から決める時間幅
+    symbol: '\Delta_t'
+    formula: '@self=@softplus(@stepLogit)'
+    text: 時刻ごとに異なる実数を正の値に変換する．例では入力を線形変換した後の値を直接渡す．
+    related: [zoh]
+
+  stepLogit:
+    name: 時間幅の変換前の値
+    symbol: 's_t'
+    formula: '@self=w^{\mathsf T}@seqInput+b'
+    text: 入力から計算するスカラーである．0ならSoftplusの出力がlog 2になり，過去の状態が半分残る．
+
+  inputGateSSM:
+    name: 新しい入力を採用する割合
+    symbol: 'g_t'
+    formula: '@self=1-\frac{1}{1+e^{@stepLogit}}=@sigmoid(s_t)'
+    text: sが大きいほど1に近づく．零次ホールドで求めた入力の積分係数と一致する．
+
+  ssmRetention:
+    name: 前の状態を残す割合
+    symbol: '(1-@inputGateSSM)'
+    formula: '1-@inputGateSSM=e^{-@selectDelta}'
+    text: 変化率が−1なので，時間幅が小さいと過去の状態がほぼそのまま残る．
+
+example:
+  torch: |
+    import torch
+
+    def gated(h, x, s):  # @hiddenPrev @seqInput @stepLogit
+        g = torch.sigmoid(s)  # @inputGateSSM @sigmoid @selectDelta
+        return torch.lerp(h, x, g)  # @ssmRetention @ssmGate
+  scratch: |
+    import torch
+
+    def gated(h, x, s):  # @hiddenPrev @seqInput @stepLogit
+        dt = s.clamp_min(0) + (-s.abs()).exp().log1p()  # @selectDelta
+        keep = (-dt).exp()  # @ssmRetention
+        g = -(-dt).expm1()  # @inputGateSSM @sigmoid
+        return keep * h + g * x  # @ssmGate
+  sample: |
+    h = torch.tensor([2., 2., 2.])
+    x = torch.tensor([8., 8., 8.])
+    print(gated(h, x, torch.tensor([-3., 0., 3.])))

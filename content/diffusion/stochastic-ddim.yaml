@@ -1,0 +1,63 @@
+page:
+  name: 確率的DDIM
+  english: Stochastic DDIM
+  order: 51
+  root: stochasticDdim
+  legend: [jumpStd, directionScale, predictClean, reverseNoise]
+  paper: '@ddim'
+
+formulas:
+  stochasticDdim:
+    name: 新しいノイズを加える逆過程
+    symbol: 'x_s'
+    formula: '@self=@earlierSignal\,@predictClean\allowbreak +@directionScale\,@noisePred\allowbreak +@jumpStd\,@reverseNoise'
+    text: 時刻tからsへ戻るとき，移動先のノイズ分散を予測方向と新しい乱数に配分する．例の1行目は乱数を使わず，2行目は隣の時刻へのDDPMの事後分散を使う．
+    keywords: DDIM eta stochastic sampling 確率的サンプリング
+    related: [ddim, reverseStep]
+
+  jumpStd:
+    name: 新しいノイズの標準偏差
+    symbol: '\sigma_{t\to s}'
+    formula: '@self=@ddimEta\,@sqrt{\sqrt{\frac{1-@jumpAlpha}{1-@alphaBar}\left(1-\frac{@alphaBar}{@jumpAlpha}\right)}}'
+    text: 時刻を飛ばすときも，出発点と到着点の累積残存率から求まる．sがt−1でηが1なら，二乗した値はDDPMの事後分散と一致する．
+    related: [posteriorVar]
+
+  directionScale:
+    name: 予測ノイズに残す大きさ
+    short: 'c_{t\to s}'
+    symbol: '\sqrt{1-@jumpAlpha-@jumpStd^2}'
+    text: 移動先の総分散から，新しい乱数に割り当てた分散を引いて平方根を取る．ηが0のときは決定論的DDIMの係数になる．
+    related: [ddim]
+
+  ddimEta:
+    name: 乱数を加える強さ
+    symbol: '\eta'
+    formula: '0\le @self\le1'
+    text: ここでは0から1の範囲で動かす．0にすると同じ入力とモデル予測から毎回同じ結果が得られる．
+
+example:
+  torch: |
+    import torch
+
+    def ddim_step(x0_hat, pred, at, a_s, eta, z):  # @predictClean @noisePred @alphaBar @jumpAlpha @ddimEta @reverseNoise
+        var = (1 - a_s) / (1 - at) * (1 - at / a_s)  # @jumpStd
+        std = eta * torch.sqrt(var)  # @jumpStd @sqrt
+        direction = (1 - a_s - std.square()).clamp_min(0).sqrt()  # @directionScale
+        mean = torch.addcmul(a_s.sqrt() * x0_hat, direction, pred)  # @earlierSignal
+        return torch.addcmul(mean, std, z)  # @stochasticDdim
+  scratch: |
+    import torch
+
+    def ddim_step(x0_hat, pred, at, a_s, eta, z):  # @predictClean @noisePred @alphaBar @jumpAlpha @ddimEta @reverseNoise
+        beta = 1 - at / a_s
+        std = eta * ((1 - a_s) * beta / (1 - at))**0.5  # @jumpStd @sqrt
+        rest = (1 - a_s - std**2).clamp_min(0)**0.5  # @directionScale
+        signal = a_s**0.5 * x0_hat  # @earlierSignal
+        return signal + rest*pred + std*z  # @stochasticDdim
+  sample: |
+    x0_hat = torch.tensor([1., -1.])
+    pred = torch.tensor([0.5, 0.2])
+    at, a_s = torch.tensor([0.64, 0.8])
+    eta = torch.tensor([[0.], [1.]])
+    z = torch.tensor([1., -1.])
+    print(ddim_step(x0_hat, pred, at, a_s, eta, z))

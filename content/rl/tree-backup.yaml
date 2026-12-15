@@ -1,0 +1,44 @@
+page:
+  name: Tree Backup
+  english: Tree Backup with Eligibility Traces
+  order: 48
+  root: treeBackup
+  legend: [treeCoeff, traceUpdate, expectedTd, traceTail]
+  paper:
+    title: Eligibility Traces for Off-Policy Policy Evaluation
+    url: https://papersdb.cs.ualberta.ca/~papersdb/uploaded_files/467/paper_PSS-00.pdf
+
+formulas:
+  treeBackup:
+    name: 評価方策の確率で先の補正を重み付けする目標
+    symbol: 'G_t'
+    formula: '@self=@traceUpdate,\quad\allowbreak @treeCoeff=@lambda @actionProb{\pi(a_t\mid s_t)}'
+    text: 次状態の行動は全候補で平均し，実際に観測した枝だけを先に伸ばす．その枝の確率が小さければ遠い時刻の情報は届きにくい．収集方策の行動確率を使わずに計算できる．
+    keywords: TB(λ) Tree-Backup 木のバックアップ off-policy
+    related: [expectedSarsa, sarsaLambda]
+
+  treeCoeff:
+    name: 観測した枝から情報を戻す割合
+    symbol: 'c_t'
+    text: 評価方策での行動確率とλを掛ける．例では2番目の行動の確率が0.8でλも0.8なので，最初の時刻に戻す補正の係数は割引前で0.64になる．
+
+example:
+  uses: [traceUpdate]
+  torch: |
+    import torch
+
+    def tree_backup(r, q, next_v, pi, gamma, lam):  # @actionProb @lambda
+        c = torch.mul(pi, lam)  # @treeCoeff
+        return trace_return(r, q, next_v, c, gamma)  # @treeBackup
+  scratch: |
+    import torch
+
+    def tree_backup(r, q, next_v, pi, gamma, lam):  # @actionProb @lambda
+        c = torch.stack([lam * p for p in pi])  # @treeCoeff
+        return trace_return(r, q, next_v, c, gamma)  # @treeBackup
+  sample: |
+    r = torch.tensor([1., 0., 2.])
+    q = torch.tensor([0.5, 0.8, 1.])
+    next_v = torch.tensor([0.6, 1.2, 0.])
+    pi = torch.tensor([0.5, 0.8, 0.25])
+    print(tree_backup(r, q, next_v, pi, 0.9, 0.8))

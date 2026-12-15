@@ -32,12 +32,12 @@ formulas:
     keywords: trace cutting
 
   behaviorRatio:
-    name: 学習中の方策と収集方策の確率比
+    name: 評価方策と収集方策の確率比
     symbol: 'w_t'
-    formula: '@self=\frac{@policy}{\mu(@action\mid @state)}'
+    formula: '@self=\frac{@policy}{@behaviorProb}'
     text: 分母は実際にその行動を選んだ方策の確率である．両方の方策で対応する行動の対数確率を求め，差を指数関数に通す．
     keywords: behavior policy importance ratio
-    related: [ppo]
+    related: [ppo, importanceSampling, trajectoryRatio]
 
 example:
   torch: |
@@ -45,7 +45,7 @@ example:
 
     @torch.no_grad()
     def v_trace(r, v, log_pi, log_mu, gamma, rho_max=1., c_max=1.):  # @reward @value @policy @gamma
-        ratio = (log_pi - log_mu).exp()  # @behaviorRatio
+        ratio = (log_pi - log_mu).exp()  # @behaviorRatio @behaviorProb
         rho = ratio.clamp_max(rho_max)  # @vTraceRho
         c = ratio.clamp_max(c_max)  # @vTraceCarry
         delta = r + gamma * v[1:] - v[:-1]  # @delta
@@ -60,7 +60,7 @@ example:
 
     @torch.no_grad()
     def v_trace(r, v, log_pi, log_mu, gamma, rho_max=1., c_max=1.):  # @reward @value @policy @gamma
-        w = torch.exp(log_pi - log_mu)  # @behaviorRatio
+        w = torch.exp(log_pi - log_mu)  # @behaviorRatio @behaviorProb
         out = v[:-1].clone()
         for start in range(len(r)):
             factor = 1.

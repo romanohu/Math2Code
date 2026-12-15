@@ -1,0 +1,82 @@
+page:
+  name: Mamba
+  english: Selective State Space Model
+  order: 48
+  root: mamba
+  legend: [selectCarry, selectWrite, selectRead, selectDelta]
+  paper:
+    title: "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
+    url: https://arxiv.org/abs/2312.00752
+
+formulas:
+  mamba:
+    name: 入力に応じて係数を変える選択的SSM
+    symbol: 'h_t'
+    formula: '@self=@selectCarry+@selectWrite,\quad\allowbreak y_t=@selectRead'
+    text: Mambaの選択的スキャンから1チャネルを取り出す．入力から射影した値を受け取り，時間幅をSoftplusで求める．係数が時刻ごとに変わるので，固定カーネルの代わりに状態更新を合成する．
+    keywords: S6 selective scan マンバ 選択的状態空間モデル
+    related: [ssmKernel, parallelScan, ssmGate]
+
+  selectCarry:
+    name: 状態ごとに異なる減衰
+    symbol: 'e^{@selectDelta @ssmRates}\odot @hiddenPrev'
+    formula: '\bar A_{t,i}=\exp(@selectDelta @zohRate)'
+    text: 時間幅に各状態の負の変化率を掛けて指数を取る．同じ時間幅なら，変化率が−1の成分は−0.2の成分より速く減衰する．
+
+  ssmRates:
+    name: 対角に並ぶ変化率
+    symbol: 'a'
+    formula: '@self=(@zohRate{a_1},\ldots,@zohRate{a_N})'
+    text: 1チャネルにN個の実数の状態を持たせる．例では長さ2のベクトルと時刻ごとの時間幅を掛け，時刻×状態次元の配列を得る．
+
+  selectWrite:
+    name: 時刻ごとの書き込み
+    symbol: '@selectDelta\,@selectB\cdot @seqInput'
+    formula: '\bar B_t=@selectDelta @selectB'
+    text: 参照実装のselective_scan_refと同じく，入力側は時間幅とBの積で近似する．零次ホールドで入力係数を厳密に積分した場合とは値が異なる．
+    related: [zoh]
+
+  selectB:
+    name: 入力から求めた書き込みベクトル
+    symbol: 'B_t'
+    text: その時刻の入力をどの成分に書くかを決める．例では2番目の入力を状態の2成分目だけに加える．
+
+  selectC:
+    name: 入力から求めた読み出しベクトル
+    symbol: 'C_t'
+    text: 現在の入力に応じて内部状態のどの成分を取り出すかを決める．例の最後の時刻では両成分を足す．
+
+  selectRead:
+    name: 入力に応じた読み出し
+    symbol: '@selectC^{\mathsf T}h_t'
+    text: 各時刻の状態と，その時刻専用のベクトルの内積を取る．例ではスキップ接続と出力ゲートを省き，スキャンの出力だけを比較する．
+    related: [dotProduct, ssm]
+
+example:
+  uses: [parallelScan]
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def selective(x, s, a, b, c):  # @seqInput @stepLogit @ssmRates
+        dt = F.softplus(s)[:, None]  # @selectDelta
+        decay = (dt * a).exp()  # @selectCarry @zohRate
+        write = dt * b * x[:, None]  # @selectWrite @selectB
+        h = scan(decay, write)  # @mamba
+        return torch.einsum("tn,tn->t", c, h)  # @selectRead @selectC
+  scratch: |
+    import torch
+
+    def selective(x, s, a, b, c):  # @seqInput @stepLogit @ssmRates
+        dt = s.clamp_min(0) + (-s.abs()).exp().log1p()  # @selectDelta
+        decay = torch.stack([(d*a).exp() for d in dt])  # @selectCarry @zohRate
+        write = torch.stack([d*v*u for d, v, u in zip(dt, b, x)])  # @selectWrite @selectB
+        h = scan(decay, write)  # @mamba
+        return torch.stack([v @ state for v, state in zip(c, h)])  # @selectRead @selectC
+  sample: |
+    x = torch.tensor([1., 2., -1.])
+    s = torch.tensor([-2., 0., 1.])
+    a = torch.tensor([-1., -0.2])
+    b = torch.tensor([[1., 1.], [0., 1.], [1., 0.]])
+    c = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(selective(x, s, a, b, c))

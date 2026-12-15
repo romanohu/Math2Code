@@ -1,0 +1,58 @@
+page:
+  name: ベルヌーイ分布のKL
+  english: Bernoulli KL Divergence
+  order: 31
+  root: bernoulliKl
+  legend: [successKl, failureKl, success, refSuccess]
+  paper: '@kl'
+
+formulas:
+  bernoulliKl:
+    name: 成功と失敗の2項に分けた相対エントロピー
+    symbol: 'd(p,q)'
+    formula: '@self=@successKl\allowbreak +@failureKl'
+    text: 成功確率がpの分布から見た，成功確率がqの分布との隔たりである．等しいときは0になる．基準側で確率0の事象の寄与は，対数を掛けた極限の値0とする．
+    keywords: binary KL binary relative entropy 二値KL Bernoulli
+    related: [kl, bernoulli]
+
+  successKl:
+    name: 成功したときの寄与
+    short: 'p\log(p/q)'
+    symbol: '@success\log\frac{@success}{@refSuccess}'
+    text: 成功の対数確率の差を成功確率pで重み付けする．qが0なのにpが正なら，成功を説明できずに無限大になる．
+
+  failureKl:
+    name: 失敗したときの寄与
+    short: '(1-p)\log\frac{1-p}{1-q}'
+    symbol: '(1-@success)\log\frac{1-@success}{1-@refSuccess}'
+    text: 失敗の確率は成功確率の補数である．どちらかの項が負でも，成功と失敗を合わせたKLは非負になる．
+
+  refSuccess:
+    name: 比較先の成功確率
+    symbol: 'q'
+    formula: '0\le @self\le 1'
+    text: KL-UCBでは，比較先の成功確率を標本平均から1の方向に動かして，上限を探す．
+
+example:
+  torch: |
+    import torch
+
+    def bernoulli_kl(p, q):  # @success @refSuccess
+        yes = torch.xlogy(p, p) - torch.xlogy(p, q)  # @successKl
+        no = torch.xlogy(1-p, 1-p) - torch.xlogy(1-p, 1-q)  # @failureKl
+        return yes + no  # @bernoulliKl
+  scratch: |
+    import torch
+
+    def bernoulli_kl(p, q):  # @success @refSuccess
+        def term(x, y):
+            a = torch.where(x == 0, 1., x)
+            b = torch.where(x == 0, 1., y)
+            return x * (a.log() - b.log())
+
+        yes = term(p, q)  # @successKl
+        no = term(1-p, 1-q)  # @failureKl
+        return yes + no  # @bernoulliKl
+  sample: |
+    p = torch.tensor([0., 0.6, 1.])
+    print(bernoulli_kl(p, torch.tensor([0.5, 0.6, 0.5])))

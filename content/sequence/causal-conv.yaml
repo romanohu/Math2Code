@@ -1,0 +1,63 @@
+page:
+  name: 因果畳み込み
+  english: Dilated Causal Convolution
+  order: 25
+  root: causalConv
+  legend: [timeKernel, causalSample, dilation, leftPad]
+  paper:
+    label: 基礎論文
+    title: "WaveNet: A Generative Model for Raw Audio"
+    url: https://arxiv.org/abs/1609.03499
+
+formulas:
+  causalConv:
+    name: 現在と過去だけを使う1次元畳み込み
+    symbol: 'y_t'
+    formula: '@self=\sum_{\ell=0}^{@kernelWidth{K}-1}@timeKernel\,@causalSample,\quad\allowbreak @leftPad=@dilation(@kernelWidth{K}-1)'
+    text: カーネルの先頭を現在，その次を過去に対応させる．PyTorchのconv1dは相互相関なので重みを反転し，入力の左だけを0で埋める．出力の長さは元の系列長と等しい．
+    keywords: dilated convolution 時間畳み込み TCN Conv1d 拡張畳み込み
+    related: [conv, causal]
+
+  timeKernel:
+    name: 遅れごとの係数
+    symbol: 'k_\ell'
+    formula: 'k=(k_0,\ldots,k_{K-1})'
+    text: 現在の入力に掛ける値が先頭である．例では今の値から2時刻前の値を半分引く．
+
+  causalSample:
+    name: 過去から参照する入力
+    symbol: 'x_{t-@dilation\ell}'
+    formula: 'x_s=0\quad(s<0)'
+    text: 時刻を0から数える．遅れが0なら現在の入力，系列の先頭より前なら0を使う．
+
+  leftPad:
+    name: 左側に補う長さ
+    symbol: 'P_{\rm left}'
+    text: いちばん古い参照先までの距離である．右側には追加しないので未来の入力が混ざらない．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def causal_conv(x, k, d=1):  # @dilation
+        pad = d * (len(k) - 1)  # @leftPad @kernelWidth
+        seq = F.pad(x, (pad, 0))  # @causalSample
+        w = k.flip(0)[None, None, :]  # @timeKernel
+        return F.conv1d(seq[None, None], w, dilation=d)[0, 0]  # @causalConv
+  scratch: |
+    import torch
+
+    def causal_conv(x, k, d=1):  # @dilation
+        out = []
+        for t in range(len(x)):
+            y = x.new_zeros(())
+            for lag, weight in enumerate(k):  # @timeKernel @kernelWidth
+                s = t - d * lag  # @causalSample
+                if s >= 0:  # @leftPad
+                    y = y + weight * x[s]
+            out.append(y)
+        return torch.stack(out)  # @causalConv
+  sample: |
+    x = torch.tensor([1., 2., 3., 4., 5.])
+    print(causal_conv(x, torch.tensor([1., -0.5]), d=2))

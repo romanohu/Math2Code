@@ -1,0 +1,58 @@
+page:
+  name: PPOのKL係数の調整
+  english: Adaptive KL Penalty Coefficient
+  order: 62
+  root: updateKlBeta
+  legend: [klSmall, klLarge, targetKl, penaltyBeta]
+  paper: '@ppo'
+
+formulas:
+  updateKlBeta:
+    name: 実測した方策の変化量に応じた係数更新
+    symbol: '\beta_{\rm next}'
+    formula: '@self=\begin{cases}@penaltyBeta/2&@klSmall\\2@penaltyBeta&@klLarge\\@penaltyBeta&\text{otherwise}\end{cases}'
+    text: 方策更新後の平均KLをdとする．小さければ次回の罰則を弱め，大きければ強める．例は係数2から始め，3つの実測値についてそれぞれ別の更新を計算する．
+    keywords: adaptive KL coefficient beta schedule PPO-Penalty
+    related: [ppoPenalty, policyKl]
+
+  targetKl:
+    name: 目安とする平均KL
+    symbol: 'd_{\rm targ}'
+    formula: '@self>0'
+    text: 1回の更新でどの程度方策を変えたいかを表す．TRPOのような制約の上限とは役割が異なる．
+    related: [trpo]
+
+  klSmall:
+    name: 変化が小さすぎる条件
+    symbol: 'd<@targetKl/1.5'
+    formula: 'd=@policyKl'
+    text: 目標値を1.5で割った値より小さい場合，次の更新では係数を半分にする．等しいときは変更しない．
+
+  klLarge:
+    name: 変化が大きすぎる条件
+    symbol: 'd>1.5@targetKl'
+    text: 目標値の1.5倍を超えた場合，係数を2倍にする．原論文で使われた経験的な調整規則である．
+
+example:
+  torch: |
+    import torch
+
+    def adapt(beta, d, target):  # @penaltyBeta @policyKl @targetKl
+        smaller = torch.where(d < target / 1.5, beta / 2, beta)  # @klSmall
+        return torch.where(d > 1.5 * target, beta * 2, smaller)  # @klLarge @updateKlBeta
+  scratch: |
+    import torch
+
+    def adapt(beta, d, target):  # @penaltyBeta @policyKl @targetKl
+        out = []
+        for kl in d:
+            if kl < target / 1.5:  # @klSmall
+                out.append(beta / 2)
+            elif kl > 1.5 * target:  # @klLarge
+                out.append(beta * 2)
+            else:
+                out.append(beta)
+        return torch.stack(out)  # @updateKlBeta
+  sample: |
+    d = torch.tensor([0.004, 0.01, 0.02])
+    print(adapt(torch.tensor(2.), d, 0.01))

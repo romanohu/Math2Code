@@ -1,0 +1,54 @@
+page:
+  name: 特異値のべき乗法
+  english: Power Iteration for the Largest Singular Value
+  order: 23
+  root: powerIter
+  legend: [powerLeft, powerRight, linearWeight, unitVector]
+  paper:
+    title: Praktische Verfahren der Gleichungsauflösung
+    url: https://doi.org/10.1002/zamm.19290090206
+    label: 基礎論文
+
+formulas:
+  powerIter:
+    name: 行列と転置を交互に掛ける最大特異値の推定
+    symbol: '\hat\sigma'
+    formula: '@powerRight=@unitVector{\operatorname{unit}}(@linearWeight^{\mathsf T}u_{k-1}),\quad\allowbreak @powerLeft=@unitVector{\operatorname{unit}}(@linearWeight @powerRight),\quad\allowbreak @self=@powerLeft^{\mathsf T}@linearWeight @powerRight'
+    text: 左右の単位ベクトルを交互に更新し，その方向での倍率を見積もる．最大特異値が単独で，初期値が対応する左特異ベクトルと直交しなければ，反復とともに最大特異値に近づく．
+    keywords: power method power iteration パワーイテレーション べき乗反復
+    related: [operatorNorm, svd]
+
+  powerRight:
+    name: 右特異ベクトルの近似
+    symbol: 'v_k'
+    text: 現在の出力方向を転置行列で入力側に戻し，長さを1にする．入力特徴と同じ次元になる．
+
+  powerLeft:
+    name: 左特異ベクトルの近似
+    symbol: 'u_k'
+    text: 新しい入力方向に重みを掛け，出力側の方向を更新する．反復ごとに正規化すると，長さが極端に大きくなったり小さくなったりするのを防げる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def estimate(w, u, steps):  # @linearWeight
+        for _ in range(steps):
+            v = F.normalize(w.T @ u, dim=0)  # @powerRight @unitVector
+            u = F.normalize(w @ v, dim=0)  # @powerLeft @unitVector
+        return torch.dot(u, w @ v)  # @powerIter
+  scratch: |
+    import torch
+
+    def estimate(w, u, steps):  # @linearWeight
+        def unit(x):
+            return x / x.square().sum().sqrt().clamp_min(1e-12)  # @unitVector
+        for _ in range(steps):
+            v = unit((w * u[:, None]).sum(0))  # @powerRight
+            u = unit((w * v).sum(1))  # @powerLeft
+        return (u * (w @ v)).sum()  # @powerIter
+  sample: |
+    w = torch.tensor([[3., 0.], [0., 4.]])
+    for steps in (1, 5, 20):
+        print(estimate(w, torch.ones(2), steps))

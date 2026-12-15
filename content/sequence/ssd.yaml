@@ -1,0 +1,76 @@
+page:
+  name: Mamba-2とSSD
+  english: State Space Duality
+  order: 50
+  root: ssd
+  legend: [ssdMix, ssdMask, ssdState, ssdOutput]
+  paper:
+    title: "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality"
+    url: https://arxiv.org/abs/2405.21060
+
+formulas:
+  ssd:
+    name: 状態更新と因果的な行列積の対応
+    symbol: 'Y'
+    formula: '@self=\left[@ssdMix\odot @ssdMask\right]X,\quad\allowbreak @ssdState,\quad @ssdOutput'
+    text: Mamba-2の1ヘッドで，全状態に同じ係数を掛ける場合を扱う．初期状態が0なら，過去の入力をどれだけ残すかを下三角行列で表せる．行列を作る計算と状態を持ち回る計算が同じ出力になる．
+    keywords: SSD Mamba2 structured state space duality 半分離行列 semiseparable
+    related: [mamba, linearAttn]
+
+  ssdMix:
+    name: 読み出しと書き込みの相性
+    symbol: '(CB^{\mathsf T})'
+    formula: '@self_{ti}=@selectC^{\mathsf T}@selectB{B_i}'
+    text: 時刻iに書いた内容を時刻tでどれだけ読み出すかを内積で求める．BとCは各時刻のベクトルを行ごとに積んだ行列で，入力の時間幅による倍率はBに含める．
+
+  ssdMask:
+    name: 区間ごとの減衰を表す行列
+    symbol: 'L'
+    formula: '@self_{ti}=\begin{cases}\prod_{j=i+1}^t @ssdDecay{a_j}&i\le t\\0&i>t\end{cases}'
+    text: 書き込んだ直後から現在までの係数を掛ける．対角成分は空の積なので1である．例は正の係数を使い，対数の累積和の差から積を求める．
+
+  ssdDecay:
+    name: 1時刻分の持ち越し率
+    symbol: 'a_t'
+    text: この例では各時刻にスカラーを1つ使い，状態行列の全成分を同じ割合で減衰させる．
+
+  ssdState:
+    name: 1ヘッドの状態更新
+    short: 'H_t'
+    symbol: 'H_t=@ssdDecay H_{t-1}+@selectB @seqInput^{\mathsf T}'
+    text: 過去の状態を減衰させたあと，書き込みベクトルと入力の外積を足す．状態次元がN，入力の幅がPなら，保持する行列はN行P列である．
+    related: [outerProduct, parallelScan]
+
+  ssdOutput:
+    name: 各時刻の出力
+    short: 'y_t'
+    symbol: 'y_t^{\mathsf T}=@selectC^{\mathsf T}H_t'
+    text: 更新後の状態に現在の読み出しベクトルを掛ける．出力を時刻順に行に並べるとYになる．
+
+example:
+  torch: |
+    import torch
+
+    def ssd(x, a, b, c):  # @seqInput @selectB @selectC
+        prefix = a.log().cumsum(0)  # @ssdDecay
+        gap = prefix[:, None] - prefix[None, :]
+        future = torch.ones_like(gap).triu(1).bool()
+        mask = gap.masked_fill(future, -torch.inf).exp()  # @ssdMask
+        weights = (c @ b.T) * mask  # @ssdMix @ssdState
+        return weights @ x  # @ssd @ssdOutput
+  scratch: |
+    import torch
+
+    def ssd(x, a, b, c):  # @seqInput @selectB @selectC
+        h = x.new_zeros(b.size(1), x.size(1))
+        out = []
+        for xt, decay, write, read in zip(x, a, b, c):  # @ssdDecay
+            h = decay * h + write[:, None] * xt  # @ssdMask @ssdState
+            out.append(read @ h)  # @ssdMix @ssdOutput
+        return torch.stack(out)  # @ssd
+  sample: |
+    x = torch.tensor([[2., 0.], [0., 3.], [4., 1.]])
+    a = torch.tensor([0.9, 0.5, 0.8])
+    b = torch.tensor([[1., 0.], [0., 1.], [1., 0.]])
+    c = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    print(ssd(x, a, b, c))

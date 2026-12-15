@@ -19,29 +19,35 @@ formulas:
 
   earlierSignal:
     name: 移動先の信号の係数
-    symbol: '\sqrt{\bar\alpha_s}'
-    formula: 'a_s=@signalCoeff{\sqrt{\bar\alpha_s}},\quad 0\le s<t'
+    symbol: '\sqrt{@jumpAlpha}'
+    formula: 'a_s=@signalCoeff{\sqrt{@jumpAlpha}},\quad 0\le s<t'
     text: 時刻sの累積積を使う．時刻0では1なので復元したデータがそのまま残る．
     related: [alphaBar]
 
   earlierNoise:
     name: 移動先のノイズの係数
-    symbol: '\sqrt{1-\bar\alpha_s}'
-    formula: '\sigma_s=@noiseCoeff{\sqrt{1-\bar\alpha_s}}'
+    symbol: '\sqrt{1-@jumpAlpha}'
+    formula: '\sigma_s=@noiseCoeff{\sqrt{1-@jumpAlpha}}'
     text: 時刻が早いほど小さくなる．時刻0では0なのでノイズ成分がなくなる．
+
+  jumpAlpha:
+    name: 移動先での累積残存率
+    symbol: '\bar\alpha_s'
+    formula: '@self=\left.@alphaBar\right|_{t=s},\quad 0\le s<t'
+    text: 拡散を巻き戻すため，出発点の累積残存率以上になる．時刻0なら1である．
 
 example:
   torch: |
     import torch
 
-    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred
+    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred @jumpAlpha
         signal = torch.sqrt(abar_s) * x0_hat  # @earlierSignal
         scale = torch.sqrt(1 - abar_s)  # @earlierNoise
         return torch.addcmul(signal, scale, pred)  # @ddim
   scratch: |
     import torch
 
-    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred
+    def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred @jumpAlpha
         a = abar_s ** 0.5  # @earlierSignal
         b = (1 - abar_s) ** 0.5  # @earlierNoise
         return a*x0_hat + b*pred  # @ddim

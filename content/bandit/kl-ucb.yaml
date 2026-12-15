@@ -1,0 +1,66 @@
+page:
+  name: KL-UCB
+  english: Kullback–Leibler Upper Confidence Bound
+  order: 12
+  root: klUcb
+  legend: [klUpper, klBudget, bernoulliKl, armMean]
+  paper:
+    title: The KL-UCB Algorithm for Bounded Stochastic Bandits and Beyond
+    url: https://arxiv.org/abs/1102.2490
+
+formulas:
+  klUcb:
+    name: KLで決めた成功確率の上限による選択
+    symbol: 'a_t'
+    formula: '@self=\arg\max_a @klUpper,\quad\allowbreak @klUpper=\max\{q\in[@armMean,1]:\allowbreak @bernoulliKl{d}(@armMean,@refSuccess)\le @klBudget\}'
+    text: 各腕を1回以上試した後，観測と矛盾しにくい範囲で最も高い成功確率を探す．例はUCB1と同じ平均と回数を使い，腕ごとの上限と選んだ腕を返す．
+    keywords: KLUCB ベルヌーイバンディット 信頼上限 二分探索
+    related: [ucb]
+
+  klUpper:
+    name: 腕ごとの楽観的な成功確率
+    symbol: 'U_a'
+    text: 標本平均から1に向かって候補を動かすと，KLは単調に増える．区間の中点が制約を満たせば下限を上げ，満たさなければ上限を下げる．標本平均が1ならそのまま1を返す．
+
+  klBudget:
+    name: 許容するKLの上限
+    symbol: '\frac{\log t}{@armVisits}'
+    formula: 't=1+\sum_a @armVisits'
+    text: 選択時刻tが同じなら，観測回数が多いほど許容範囲が狭くなる．原論文の追加項の係数cを0にした設定を使う．
+
+example:
+  uses: [bernoulliKl]
+  torch: |
+    import torch
+
+    def kl_ucb(mean, count):  # @armMean @armVisits
+        budget = (count.sum() + 1).to(mean).log() / count  # @klBudget
+        lo, hi = mean, torch.ones_like(mean)  # @klUpper
+        for _ in range(48):
+            q = torch.lerp(lo, hi, 0.5)  # @refSuccess
+            fits = bernoulli_kl(mean, q) <= budget  # @bernoulliKl
+            lo = torch.where(fits, q, lo)  # @klUpper
+            hi = torch.where(fits, hi, q)
+        return lo, lo.argmax()  # @klUcb
+  scratch: |
+    import torch
+    import math
+
+    def kl_ucb(mean, count):  # @armMean @armVisits
+        t = 1 + int(count.sum())
+        bounds = []
+        for p, n in zip(mean, count):
+            budget = math.log(t) / int(n)  # @klBudget
+            lo, hi = p, p.new_ones(())  # @klUpper
+            for _ in range(48):
+                q = (lo + hi) / 2  # @refSuccess
+                if bernoulli_kl(p, q) <= budget:  # @bernoulliKl
+                    lo = q  # @klUpper
+                else:
+                    hi = q
+            bounds.append(lo)
+        upper = torch.stack(bounds)
+        return upper, upper.argmax()  # @klUcb
+  sample: |
+    mean = torch.tensor([0.8, 0.6], dtype=torch.float64)
+    print(kl_ucb(mean, torch.tensor([40, 5])))

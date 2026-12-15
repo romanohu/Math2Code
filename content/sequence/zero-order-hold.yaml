@@ -1,0 +1,70 @@
+page:
+  name: SSMの離散化
+  english: Zero-Order Hold Discretization
+  order: 42
+  root: zoh
+  legend: [zohDecay, zohIntegral, zohRate, ssmDelta]
+  paper:
+    label: 基礎論文
+    title: On the Parameterization and Initialization of Diagonal State Space Models
+    url: https://arxiv.org/abs/2206.11893
+
+formulas:
+  zoh:
+    name: 区間内で入力を固定する零次ホールド
+    symbol: '(\bar A,\bar B)'
+    formula: '@ssmA{\bar A_{ii}}=@zohDecay,\quad\allowbreak @ssmB{\bar B_i}=@zohIntegral\,@zohInput'
+    text: 連続時間の線形モデルで，次の観測まで入力が変わらないと仮定する．状態遷移が対角の場合，各成分を独立に積分できる．例は行列指数による解と成分ごとの解を比較し，遷移行列の対角と入力係数を返す．
+    keywords: ZOH ゼロ次ホールド discretization S4D matrix_exp
+    related: [ssm]
+
+  zohDecay:
+    name: 経過時間に応じた持ち越し率
+    symbol: 'e^{@ssmDelta @zohRate}'
+    text: 変化率が負なら，時間の間隔が長いほど過去の影響が小さくなる．変化率が0なら状態はそのまま残る．
+
+  zohRate:
+    name: 連続時間での変化率
+    symbol: 'a_i'
+    formula: '\dot h_i=@self h_i+@zohInput x'
+    text: 入力を止めたとき，状態の時間微分が現在値の何倍かを表す．離散化後の持ち越し率と区別する．
+
+  zohInput:
+    name: 連続時間での入力係数
+    symbol: 'b_i'
+    text: 1単位の入力が状態の時間微分に与える寄与である．離散化では区間内の寄与を積分する．
+
+  ssmDelta:
+    name: サンプル間の時間幅
+    symbol: '\Delta'
+    formula: '@self>0'
+    text: 連続時間の状態をどの間隔で読み取るかを指定する．時間幅が小さいほど，入力1回あたりの書き込み量も小さくなる．
+
+  zohIntegral:
+    name: 区間内に蓄積する入力の係数
+    short: '\int e^{sa_i}ds'
+    symbol: '\int_0^{@ssmDelta}e^{s @zohRate}\,ds'
+    formula: '@self=\allowbreak\begin{cases}\dfrac{@zohDecay-1}{@zohRate}&a_i\ne0\\ @ssmDelta&a_i=0\end{cases}'
+    text: 変化率が0のときは時間幅をそのまま使う．0に近いときはexpから1を引く桁落ちを避けるためにexpm1を使う．
+
+example:
+  torch: |
+    import torch
+
+    def discretize(a, b, dt):  # @zohRate @zohInput @ssmDelta
+        top = torch.cat([a.diag(), b[:, None]], dim=1)
+        block = torch.cat([top, top.new_zeros(1, len(b)+1)])
+        exp = torch.linalg.matrix_exp(dt * block)  # @zoh
+        return exp[:-1, :-1].diagonal(), exp[:-1, -1]  # @zohDecay @zohIntegral
+  scratch: |
+    import torch
+
+    def discretize(a, b, dt):  # @zohRate @zohInput @ssmDelta
+        decay = (dt * a).exp()  # @zohDecay
+        safe = torch.where(a == 0, 1., a)
+        area = torch.where(a == 0, dt, (dt * a).expm1() / safe)  # @zohIntegral
+        return decay, area * b  # @zoh
+  sample: |
+    a = torch.tensor([-2., -0.5, 0.], dtype=torch.float64)
+    b = torch.tensor([1., 0.5, 2.], dtype=a.dtype)
+    print(discretize(a, b, 0.25))

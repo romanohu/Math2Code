@@ -1,0 +1,60 @@
+page:
+  name: ベイズ線形回帰の予測
+  english: Bayesian Linear Predictive Distribution
+  order: 17
+  root: bayesianPrediction
+  legend: [predictiveMean, weightUncertainty, observationVariance, queryPoint]
+  paper: '@linearPosterior'
+
+formulas:
+  bayesianPrediction:
+    name: 新しい観測値の予測平均と予測分散
+    symbol: 'y_\star\mid x_\star,X,y'
+    formula: '@self\sim\allowbreak @normalPdf{\mathcal N}\big(@predictiveMean,\,@observationVariance+@weightUncertainty\big)'
+    text: 予測平均には重みの事後平均を使う．予測分散は，観測そのもののノイズと，重みをまだ正確に知らないことによる分散の和である．実装は各入力で平均と分散を返す．
+    keywords: Bayesian prediction aleatoric epistemic uncertainty 事後予測分布
+    related: [linearPosterior, linearRegression]
+
+  predictiveMean:
+    name: 新しい特徴での平均予測
+    symbol: '@queryPoint^{\mathsf T}@bayesMean'
+    text: 特徴と事後平均の内積である．例の1行目は切片と傾きをそのまま足し，2行目は切片に傾きの3倍を足す．
+    related: [dotProduct]
+
+  weightUncertainty:
+    name: 係数の不確かさに由来する分散
+    short: 'x_\star^{\mathsf T}Sx_\star'
+    symbol: '@queryPoint^{\mathsf T}@bayesCov @queryPoint'
+    formula: '\mathrm{Var}(x_\star^{\mathsf T}w\mid X,y)=@self'
+    text: 重みの共分散を入力の方向に射影する．例では学習範囲の中央で約0.27，範囲外で1.6になる．観測分散を足す前の値である．
+    related: [linUcb]
+
+  queryPoint:
+    name: 予測したい点の特徴ベクトル
+    symbol: 'x_\star'
+    text: 学習時と同じ順に特徴を並べる．ここでは先頭の1が切片に対応し，2番目に予測したい位置を入れる．
+
+example:
+  uses: [linearPosterior]
+  torch: |
+    import torch
+
+    def predict_linear(query, mean, cov, var=1.):  # @queryPoint @bayesMean @bayesCov @observationVariance
+        center = torch.mv(query, mean)  # @predictiveMean
+        latent = torch.einsum("bi,ij,bj->b", query, cov, query)  # @weightUncertainty
+        return center, latent + var  # @bayesianPrediction
+  scratch: |
+    import torch
+
+    def predict_linear(query, mean, cov, var=1.):  # @queryPoint @bayesMean @bayesCov @observationVariance
+        centers, variances = [], []
+        for row in query:
+            centers.append((row * mean).sum())  # @predictiveMean
+            latent = ((cov @ row) * row).sum()  # @weightUncertainty
+            variances.append(var + latent)  # @bayesianPrediction
+        return torch.stack(centers), torch.stack(variances)
+  sample: |
+    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
+    mean, cov = bayes_linear(x, torch.tensor([1., 2., 3.]))
+    query = torch.tensor([[1., 1.], [1., 3.]])
+    print(predict_linear(query, mean, cov))

@@ -1,0 +1,47 @@
+page:
+  name: 前向き後ろ向き法
+  english: Forward-Backward Algorithm
+  order: 6
+  root: hmmPosterior
+  legend: [hmmForward, hmmBackward, stateLogMass, softmax]
+  paper: '@hmmForward'
+
+formulas:
+  hmmPosterior:
+    name: 全観測に基づく各時刻の状態確率
+    symbol: 'P(z_t=i\mid x_{1:T})'
+    formula: '@self=\allowbreak @softmax_i\!\left(@stateLogMass\right)'
+    text: 今日までの情報と明日以降の情報を合わせ，同じ日の全状態で正規化する．例では初日の傘なしだけなら晴れの確率は約82%だが，その後2日の傘ありも使うと約66%になる．
+    keywords: 平滑化 smoothing γ 事後確率 HMM
+    related: [bayes, hmmLikelihood]
+
+  stateLogMass:
+    name: 観測列と時刻tの状態の対数同時確率
+    symbol: '@hmmForward{a_t(i)}+@hmmBackward'
+    formula: '\log p(x_{1:T},z_t=i)=@self'
+    text: 時刻tの状態が決まると，それより後の観測は過去から独立になる．2方向の値を足すと，観測を重複させずに全区間を含められる．
+
+example:
+  uses: [hmmForward, hmmBackward]
+  torch: |
+    import torch
+
+    def smooth(f, g):  # @hmmForward @hmmBackward
+        log_mass = f + g  # @stateLogMass
+        return torch.softmax(log_mass, -1)  # @softmax @hmmPosterior
+  scratch: |
+    import torch
+
+    def smooth(f, g):  # @hmmForward @hmmBackward
+        score = f + g  # @stateLogMass
+        mass = (score - score.amax(-1, keepdim=True)).exp()  # @softmax
+        return mass / mass.sum(-1, keepdim=True)  # @hmmPosterior
+  sample: |
+    start = torch.tensor([0.6, 0.4])
+    a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
+    b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])
+    x = torch.tensor([0, 1, 1])
+    emit = b.T[x].log()
+    f = forward_scores(start.log(), a.log(), emit)
+    g = backward_scores(a.log(), emit)
+    print(smooth(f, g))

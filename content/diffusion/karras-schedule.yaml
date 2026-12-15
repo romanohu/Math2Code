@@ -1,0 +1,57 @@
+page:
+  name: Karrasスケジュール
+  english: Karras Noise Schedule
+  order: 74
+  root: karrasSchedule
+  legend: [karrasFraction, karrasPower, sigmaMax, sigmaMin]
+  paper: '@edm'
+
+formulas:
+  karrasSchedule:
+    name: 生成時にたどるノイズ量の列
+    symbol: '\sigma_i'
+    formula: '@self=\big[(1-@karrasFraction)@sigmaMax^{1/@karrasPower}\allowbreak +@karrasFraction\,@sigmaMin^{1/@karrasPower}\big]^{@karrasPower}'
+    text: 最大と最小のノイズ量をべき乗で変換してから等間隔に補間し，元の尺度へ戻す．最後に0を付け足す．例の5回の更新には，始点と終点を含めて6個の値を使う．
+    keywords: EDM noise schedule Karras sigmas rho サンプリング
+    related: [edm, cosineSchedule]
+
+  karrasFraction:
+    name: 正のノイズ量の列での位置
+    symbol: 'u_i'
+    formula: '@self=\frac{i}{@karrasSteps-1},\quad 0\le i<@karrasSteps'
+    text: 最初は0で最大のノイズ量を選び，最後は1で最小の正のノイズ量を選ぶ．
+
+  karrasSteps:
+    name: 逆過程の更新回数
+    symbol: 'N'
+    formula: '@self\ge 2,\quad \sigma_N=0'
+    text: 正のノイズ量をN個用意する．最後の更新で最小の正の値から0へ進む．
+
+  karrasPower:
+    name: 刻みの偏りを決める指数
+    symbol: '\rho'
+    formula: '@self>0'
+    text: 1ならノイズ量そのものを等間隔にする．原論文の設定の7では，ノイズ量が小さくなるほど刻みを細かくする．
+
+example:
+  torch: |
+    import torch
+
+    def karras(steps, low=0.002, high=80., rho=7.):  # @karrasSteps @sigmaMin @sigmaMax @karrasPower
+        u = torch.linspace(0, 1, steps, dtype=torch.float64)  # @karrasFraction
+        bounds = u.new_tensor([high, low]).pow(1 / rho)  # @karrasPower
+        sigmas = torch.lerp(bounds[0], bounds[1], u).pow(rho)  # @karrasSchedule
+        return torch.cat([sigmas, sigmas.new_zeros(1)])  # @karrasSteps
+  scratch: |
+    import torch
+
+    def karras(steps, low=0.002, high=80., rho=7.):  # @karrasSteps @sigmaMin @sigmaMax @karrasPower
+        start, end = high**(1/rho), low**(1/rho)  # @karrasPower
+        sigmas = []
+        for i in range(steps):
+            u = i / (steps - 1)  # @karrasFraction
+            sigmas.append(((1 - u)*start + u*end)**rho)  # @karrasSchedule
+        sigmas.append(0.)  # @karrasSteps
+        return torch.tensor(sigmas, dtype=torch.float64)
+  sample: |
+    print(karras(5))

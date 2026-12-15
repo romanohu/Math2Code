@@ -1,0 +1,67 @@
+page:
+  name: 時間方向の逆伝播
+  english: Backpropagation Through Time
+  order: 36
+  root: bptt
+  legend: [timeGrad, timeLocal, hiddenPrev, recurrentWeight]
+  paper:
+    label: 基礎論文
+    title: "Backpropagation through time: what it does and how to do it"
+    url: https://doi.org/10.1109/5.58337
+
+formulas:
+  bptt:
+    name: 全時刻で共有する重みの勾配
+    symbol: '\nabla_{W_h}L'
+    formula: '@self=\sum_{t=1}^T @timeLocal\,@hiddenPrev^{\mathsf T},\quad\allowbreak @timeGrad{g_{t-1}}=@recurrentWeight^{\mathsf T}@timeLocal'
+    text: RNNを時刻ごとに展開し，最後から順に勾配を戻す．同じ重みを繰り返し使うため，各時刻の外積を合計する．例は最終状態の成分和を損失とし，入力側の線形変換を恒等写像にする．
+    keywords: BPTT 時間逆伝播法 recurrent gradient 勾配消失 勾配爆発
+    related: [rnn, backprop, gradClip, outerProduct]
+
+  timeGrad:
+    name: 隠れ状態に届く勾配
+    symbol: 'g_t'
+    formula: '@self=\nabla_{h_t}L,\quad g_T=\mathbf 1'
+    text: 最終状態の各成分を1回ずつ足したので，最後の勾配はすべて1である．途中の時刻にも損失がある場合は，その勾配も足す．
+
+  timeLocal:
+    name: tanhを通して戻した勾配
+    symbol: '\delta_t'
+    formula: '@self=@timeGrad\odot(1-@rnn^{\odot 2})'
+    text: tanhの導関数を各要素に掛ける．隠れ状態の絶対値が1に近いほど，その成分から前に伝わる勾配は小さくなる．
+    related: [tanh, hadamard]
+
+  recurrentWeight:
+    name: 再帰結合の重み
+    symbol: 'W_h'
+    formula: '@self\in\mathbb R^{H\times H}'
+    text: 前の隠れ状態を現在の時刻に写す行列である．逆伝播では転置を掛けて，前の状態の各成分に勾配を戻す．
+
+example:
+  torch: |
+    import torch
+
+    def bptt(x, w):
+        w = w.detach().requires_grad_()  # @recurrentWeight
+        h = torch.zeros_like(x[0])  # @hiddenPrev
+        for xt in x:
+            h = torch.tanh(xt + w @ h)  # @rnn @timeLocal @hiddenPrev
+        return torch.autograd.grad(h.sum(), w)[0]  # @timeGrad @bptt
+  scratch: |
+    import torch
+
+    def bptt(x, w):  # @recurrentWeight
+        states = [torch.zeros_like(x[0])]
+        for xt in x:
+            states.append((xt + w @ states[-1]).tanh())  # @rnn
+        g = torch.ones_like(states[-1])  # @timeGrad
+        dw = torch.zeros_like(w)
+        for t in range(len(x), 0, -1):
+            delta = g * (1 - states[t].square())  # @timeLocal
+            dw += delta[:, None] * states[t-1]  # @hiddenPrev @bptt
+            g = w.T @ delta  # @timeGrad
+        return dw
+  sample: |
+    x = torch.tensor([[1., 0.], [0., -1.], [0.3, 0.2]])
+    w = torch.tensor([[0.5, 0.1], [-0.3, 0.4]])
+    print(bptt(x, w))

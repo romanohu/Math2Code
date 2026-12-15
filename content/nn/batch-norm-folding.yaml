@@ -1,0 +1,59 @@
+page:
+  name: BatchNormの融合
+  english: Linear and Batch Normalization Folding
+  order: 28
+  root: foldBn
+  legend: [foldScale, foldWeight, foldBias, runningMean]
+  paper: '@batchNorm'
+
+formulas:
+  foldBn:
+    name: 推論時に全結合層と正規化をまとめる変換
+    symbol: 'y_c'
+    formula: '@self=@foldWeight x+@foldBias,\quad\allowbreak @foldWeight=@foldScale @linearWeight{W_{c,:}},\quad\allowbreak @foldBias=@foldScale(@linearBias{b_c}-@runningMean)+@bias{\beta_c}'
+    text: 全結合層の直後のBatchNormを重みとバイアスに吸収する．保存した統計量が固定されているときに使える．途中にReLUなどが入る場合は，このままでは融合できない．
+    keywords: BN folding fuse_linear_bn_weights inference 融合 推論最適化
+    related: [batchEval, affine]
+
+  foldScale:
+    name: 正規化と拡大をまとめた倍率
+    symbol: 's_c'
+    formula: '@self=\frac{@gain{\gamma_c}}{@evalScale}'
+    text: 出力ごとに分母と学習した倍率をまとめる．重みの列ではなく行に掛けるので，コードでは末尾に長さ1の軸を足す．
+
+  foldWeight:
+    name: 融合後の重みの1行
+    symbol: '\widetilde W_{c,:}'
+    text: 出力チャネルcに対応する重みの全成分を同じ倍率で拡大する．入力次元と出力次元は変わらない．
+
+  foldBias:
+    name: 融合後のバイアス
+    symbol: '\widetilde b_c'
+    text: 元のバイアスから保存平均を引き，重みと同じ倍率を掛けたあとで，正規化層のシフトを加える．
+
+example:
+  torch: |
+    import torch
+    from torch.nn.utils.fusion import fuse_linear_bn_weights
+
+    def fold(w, b, mean, var, gain, bias, eps=1e-5):  # @linearWeight @linearBias @epsilon
+        weight, offset = fuse_linear_bn_weights(
+            w, b, mean, var, eps, gain, bias)  # @runningMean @runningVar @foldScale @gain @bias @evalScale
+        return weight, offset  # @foldWeight @foldBias @foldBn
+  scratch: |
+    import torch
+
+    def fold(w, b, mean, var, gain, bias, eps=1e-5):  # @linearWeight @linearBias @epsilon
+        denom = (var + eps).sqrt()  # @runningVar @evalScale
+        scale = gain / denom  # @gain @foldScale
+        weight = w * scale[:, None]  # @foldWeight
+        offset = (b - mean) * scale + bias  # @runningMean @foldBias @bias
+        return weight, offset  # @foldBn
+  sample: |
+    x = torch.tensor([[1., 4.], [3., 2.]])
+    mean, var = torch.tensor([2., 3.]), torch.tensor([4., 1.])
+    gain, bias = torch.tensor([2., 0.5]), torch.tensor([0.5, 1.])
+    w = torch.tensor([[1., 2.], [-1., 0.]])
+    b = torch.tensor([1., -0.5])
+    weight, offset = fold(w, b, mean, var, gain, bias)
+    print(x @ weight.T + offset)

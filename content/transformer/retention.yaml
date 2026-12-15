@@ -1,0 +1,69 @@
+page:
+  name: RetNet
+  english: Retention Mechanism
+  order: 78
+  root: retention
+  legend: [retentionDecay, prevMemory, kvWrite, fastRead]
+  paper:
+    title: "Retentive Network: A Successor to Transformer for Large Language Models"
+    url: https://arxiv.org/abs/2307.08621
+
+formulas:
+  retention:
+    name: 過去の書き込みを一定の割合で減衰させる記憶
+    symbol: 'S_t'
+    formula: '@self=@retentionDecay @prevMemory+@kvWrite,\quad\allowbreak o_t^{\mathsf T}=@fastRead'
+    text: 1ヘッドのRetentionで，位置の回転を適用済みのクエリとキーを受け取る．初期状態は0で，正規化層や出力ゲートは省く．過去の寄与が何時刻離れたかに応じて小さくなる．
+    keywords: RetNet レテンション recurrent retention parallel retention
+    related: [causalLinear, rope, ssd]
+
+  retentionDecay:
+    name: 時刻ごとに記憶を残す割合
+    symbol: '\gamma'
+    formula: 'D_{ti}=\begin{cases}@self^{t-i}&i\le t\\0&i>t\end{cases}'
+    text: 0から1の間の定数を使う．0.5なら1時刻前は半分，2時刻前は4分の1の重みで残る．未来への重みは0である．
+
+  prevMemory:
+    name: 更新前の記憶行列
+    symbol: 'S_{t-1}'
+    formula: '@self\in\mathbb R^{d_k\times d_v}'
+    text: キーの次元を行，バリューの次元を列に取る．系列の長さが変わっても，各ステップで保持する行列の大きさは変わらない．
+
+  kvWrite:
+    name: キーとバリューの外積
+    symbol: '@key{k_t}@attnValue{v_t}^{\mathsf T}'
+    text: キーの各成分を係数としてバリューを各行に書き込む．同じキーが再登場しても，古い内容に新しい外積を足す．
+    related: [outerProduct]
+
+  fastRead:
+    name: クエリによる読み出し
+    symbol: '@query{q_t}^{\mathsf T}S_t'
+    text: 更新後の行列の各行をクエリの成分で重み付けして足す．バリューと同じ次元のベクトルが得られる．
+    related: [matrixProduct]
+
+example:
+  torch: |
+    import torch
+
+    def retention(q, k, v, gamma):  # @query @key @attnValue
+        pos = torch.arange(len(q), device=q.device)
+        lag = pos[:, None] - pos[None, :]
+        mask = gamma ** lag.clamp_min(0).to(q)  # @retentionDecay
+        weights = (q @ k.T) * mask.tril()  # @prevMemory @kvWrite
+        return weights @ v  # @fastRead @retention
+  scratch: |
+    import torch
+
+    def retention(q, k, v, gamma):  # @query @key @attnValue
+        s = q.new_zeros(k.size(1), v.size(1))  # @prevMemory
+        out = []
+        for qt, kt, vt in zip(q, k, v):
+            write = kt[:, None] * vt  # @kvWrite
+            s = gamma * s + write  # @retention @retentionDecay
+            out.append(qt @ s)  # @fastRead
+        return torch.stack(out)
+  sample: |
+    q = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
+    k = torch.tensor([[1., 0.], [0., 1.], [1., 0.]])
+    v = torch.tensor([[2., 0.], [0., 3.], [4., 1.]])
+    print(retention(q, k, v, 0.5))

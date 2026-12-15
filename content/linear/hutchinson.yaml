@@ -1,0 +1,59 @@
+page:
+  name: Hutchinsonのトレース推定
+  english: Hutchinson's Trace Estimator
+  order: 61
+  root: hutchinson
+  legend: [probeForm, signProbe, probeCount, trace]
+  paper:
+    title: A stochastic estimator of the trace of the influence matrix for Laplacian smoothing splines
+    url: https://doi.org/10.1080/03610919008812866
+
+formulas:
+  hutchinson:
+    name: ランダムな方向による対角和の推定
+    symbol: '\widehat{\operatorname{tr}}(A)'
+    formula: '@self=\frac{1}{@probeCount}\sum_{k=1}^{@probeCount}@probeForm,\quad\allowbreak \mathbb E[@self]=@trace'
+    text: 行列とベクトルの積が計算できれば，対角成分を直接取り出さずにトレースを推定できる．例では2次元の全4通りの符号を列挙するため，平均が正確なトレースの9になる．
+    keywords: Hutchinson trace estimator randomized trace estimation ハッチンソン推定量
+
+  probeForm:
+    name: 1方向の二次形式
+    short: 'q_k'
+    symbol: '@signProbe^{\mathsf T} A @signProbe'
+    formula: '@self=@trace{\operatorname{tr}(A\epsilon_k\epsilon_k^{\mathsf T})}'
+    text: 行列を掛けたベクトルと元のベクトルの内積である．対角の項には常に1が掛かり，非対角の項は符号に応じて正負が入れ替わる．
+    related: [dotProduct]
+
+  signProbe:
+    name: 独立なランダム符号ベクトル
+    symbol: '\epsilon_k'
+    formula: '\Pr(\epsilon_{ki}=\pm1)=\tfrac12,\quad\allowbreak \mathbb E[@self @self^{\mathsf T}]=I'
+    text: 各成分を独立に，半分ずつの確率で1か−1にする．異なる成分を掛けた値の期待値は0になる．
+    keywords: Rademacher ラデマッハ分布
+    related: [outerProduct]
+
+  probeCount:
+    name: 試す方向の数
+    symbol: 'm'
+    text: 実装では符号を並べた行列の行数に当たる．独立に引く場合，方向を増やすほど平均の分散は小さくなる．
+
+example:
+  torch: |
+    import torch
+
+    def hutchinson(a, probes):  # @signProbe
+        values = torch.einsum("ki,ij,kj->k", probes, a, probes)  # @probeForm
+        return values.mean()  # @hutchinson @probeCount
+  scratch: |
+    import torch
+
+    def hutchinson(a, probes):
+        total = a.new_zeros(())
+        for e in probes:  # @signProbe
+            product = (a * e).sum(1)
+            total = total + (e * product).sum()  # @probeForm
+        return total / len(probes)  # @hutchinson @probeCount
+  sample: |
+    a = torch.tensor([[3., 2.], [1., 6.]])
+    probes = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])
+    print(hutchinson(a, probes))

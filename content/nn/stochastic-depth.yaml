@@ -1,0 +1,51 @@
+page:
+  name: Stochastic Depth
+  english: Stochastic Depth with Inverted Scaling
+  order: 21
+  root: dropPath
+  legend: [pathMask, residualBranch, keepScale, layerInput]
+  paper:
+    label: 基礎論文
+    title: Deep Networks with Stochastic Depth
+    url: https://arxiv.org/abs/1603.09382
+
+formulas:
+  dropPath:
+    name: サンプルごとに残差分岐を落とす正則化
+    symbol: 'Y_i'
+    formula: '@self=@layerInput{X_i}+@keepScale\,@pathMask\,@residualBranch{F(X_i)},\quad\allowbreak m_i\sim @bernoulli{\operatorname{Bernoulli}}(1-@dropRate)'
+    text: あるサンプルで残差分岐を落としても，元の入力はそのまま次の層に届く．例は訓練時に残った分岐の出力を拡大する方式で，推論時は通常の残差接続に戻る．
+    keywords: DropPath ドロップパス 確率的深さ regularization
+    related: [residual, dropout]
+
+  pathMask:
+    name: 残差分岐全体に共有するマスク
+    symbol: 'm_i'
+    formula: 'm\in\{0,1\}^{N\times 1\times\cdots\times 1}'
+    text: サンプルごとに1つ抽選する．入力がバッチ×トークン×特徴なら，マスクの形はバッチ×1×1で，全トークンと全特徴に同じ値が掛かる．
+
+example:
+  torch: |
+    import torch
+    import torch.nn.functional as F
+
+    def drop_path(x, branch, p, training=True):  # @layerInput @residualBranch @dropRate
+        shape = (len(x),) + (1,) * (x.ndim - 1)
+        gate = F.dropout(x.new_ones(shape), p, training)  # @bernoulli @pathMask @keepScale
+        return x + gate * branch  # @dropPath
+  scratch: |
+    import torch
+
+    def drop_path(x, branch, p, training=True):  # @layerInput @residualBranch @dropRate
+        if not training:
+            return x + branch
+        shape = (len(x),) + (1,) * (x.ndim - 1)
+        mask = x.new_empty(shape).bernoulli_(1-p)  # @bernoulli @pathMask
+        scale = mask / (1-p)  # @keepScale
+        return x + scale * branch  # @dropPath
+  sample: |
+    torch.manual_seed(7)
+    x = torch.ones(4, 2)
+    branch = torch.arange(1., 9.).reshape_as(x)
+    print(drop_path(x, branch, 0.5))
+    print(drop_path(x, branch, 0.5, training=False))

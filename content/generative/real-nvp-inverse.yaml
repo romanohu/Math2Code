@@ -1,0 +1,56 @@
+page:
+  name: Real NVPの逆変換
+  english: Inverse Affine Coupling
+  order: 66
+  root: realNvpInverse
+  legend: [unshifted, couplingScale, passThrough, inverseLogdet]
+  paper: '@realNvp'
+
+formulas:
+  realNvpInverse:
+    name: 変換前の座標の復元
+    symbol: 'x'
+    formula: '@passThrough=y_1,\quad x_2=@unshifted\,e^{-@couplingScale},\quad\allowbreak @inverseLogdet'
+    text: まず変化しなかった第1成分を読み，順変換と同じ関数で倍率とシフトを計算する．シフトを引いて倍率で割れば第2成分が戻る．例では元の座標と，往復の対数行列式の和を返す．
+    keywords: RealNVP inverse coupling 逆写像 可逆変換
+    related: [realNvp, normalizingFlow]
+
+  unshifted:
+    name: 平行移動を取り消した値
+    short: 'y_2-t'
+    symbol: '(@coupledValue-@shift)'
+    text: 順変換の最後に足した量を先に引く．例の2行目では第1成分が1なので，第2成分から1を引く．
+
+  inverseLogdet:
+    name: 逆変換の対数行列式
+    short: '\log|\det J_{f^{-1}}|'
+    symbol: '\log|\det J_{f^{-1}}|=-@couplingScale'
+    formula: '\log|\det J_{f^{-1}}|=\allowbreak -@couplingLogdet{\log|\det J_f|}'
+    text: 対応する点で順変換と逆変換のヤコビ行列は互いに逆行列になる．行列式は逆数になり，対数の符号が反転する．
+
+example:
+  uses: [realNvp]
+  torch: |
+    import torch
+    from torch.distributions.transforms import AffineTransform
+
+    def inverse_coupling(y):
+        a, b = y.unbind(-1)  # @passThrough @coupledValue
+        s, t = coupling_params(a)  # @couplingScale @shift
+        undo = AffineTransform(t, s.exp()).inv
+        x2 = undo(b)  # @unshifted @realNvpInverse
+        ld = undo.log_abs_det_jacobian(b, x2)  # @inverseLogdet
+        return torch.stack([a, x2], -1), ld
+  scratch: |
+    import torch
+
+    def inverse_coupling(y):
+        a, b = y[..., 0], y[..., 1]  # @passThrough @coupledValue
+        s, t = coupling_params(a)  # @couplingScale @shift
+        centered = b - t  # @unshifted
+        x2 = centered * (-s).exp()  # @realNvpInverse
+        return torch.stack([a, x2], -1), -s  # @inverseLogdet
+  sample: |
+    y, forward_ld = coupling(torch.tensor([[0., 1.], [1., 2.]]))
+    x, inverse_ld = inverse_coupling(y)
+    print((x, forward_ld + inverse_ld))

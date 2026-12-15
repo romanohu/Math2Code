@@ -1,0 +1,43 @@
+page:
+  name: nステップSARSA
+  english: n-Step Sarsa
+  order: 43
+  root: nSarsa
+  legend: [partialReturn, sarsaBootstrap, nextChosen, notTerminal]
+  paper: '@mcValue'
+
+formulas:
+  nSarsa:
+    name: 実際に選んだ行動で補う多段の目標値
+    symbol: 'G_{t:t+n}'
+    formula: '@self=@partialReturn\allowbreak +@sarsaBootstrap'
+    text: n個の報酬を観測したあと，その時点で方策が選んだ行動の価値を足す．nが1ならSARSAの目標値である．例では報酬が1，2で，2ステップ先の行動価値3を使うと5.23，終端なら2.8になる．
+    keywords: multi step SARSA 多段SARSA n-step TD
+    related: [sarsa, nStep, sarsaLambda]
+
+  sarsaBootstrap:
+    name: nステップ先からの行動価値
+    short: '\gamma^n Q_{t+n}'
+    symbol: '@gamma^{@nSteps}@notTerminal{(1-d_{t+n-1})}\cdot @nextChosen{Q(s_{t+n},a_{t+n})}'
+    text: 終端より先の報酬はない．終端に到達したときはその時点までの報酬を渡し，次の行動も行動価値も参照しない．
+
+example:
+  uses: [nStep]
+  torch: |
+    import torch
+
+    def sarsa_return(r, next_q, action, done, gamma=0.9):  # @reward @notTerminal
+        tail = r.new_zeros(()) if done else next_q.gather(0, action)  # @nextChosen
+        return n_step(r, tail, gamma)  # @sarsaBootstrap @nSarsa
+  scratch: |
+    import torch
+
+    def sarsa_return(r, next_q, action, done, gamma=0.9):  # @reward @notTerminal
+        tail = r.new_zeros(())
+        if not done:
+            tail = next_q[action]  # @nextChosen
+        return n_step(r, tail, gamma)  # @sarsaBootstrap @nSarsa
+  sample: |
+    r = torch.tensor([1., 2.])
+    print(sarsa_return(r, torch.tensor([5., 3.]), torch.tensor(1), False))
+    print(sarsa_return(r, None, None, True))

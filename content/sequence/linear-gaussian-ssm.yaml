@@ -1,0 +1,76 @@
+page:
+  name: 線形ガウス状態空間モデル
+  english: Linear Gaussian State Space Model
+  order: 31
+  root: gaussianSsm
+  legend: [motionMatrix, observationMatrix, stateNoise, measurementNoise]
+  paper: '@kalmanPredict'
+
+formulas:
+  gaussianSsm:
+    name: 状態の変化と観測の両方にノイズがあるモデル
+    symbol: 'z_t'
+    formula: '@self=@motionMatrix @prevLatent+@stateNoise,\quad\allowbreak @measurement=@observationMatrix @self+@measurementNoise'
+    text: 位置と速度を持つ物体を，位置だけ測れるセンサーで追う．等速なら位置1に着くところを，実際には1.3まで進み，センサーは1.5と報告した．状態と観測のノイズは各時刻で互いに独立とする．
+    keywords: LGSSM linear dynamical system LDS 連続状態 カルマンフィルタ
+    related: [ssm, hmmJoint]
+
+  motionMatrix:
+    name: 状態を1時刻進める行列
+    symbol: 'F'
+    formula: '@self=\begin{pmatrix}1&1\\0&1\end{pmatrix}'
+    text: 例では時間幅を1とする．位置に速度を足し，速度はそのまま次の時刻へ運ぶ．
+    related: [matrixProduct]
+
+  prevLatent:
+    name: 直前の潜在状態
+    symbol: 'z_{t-1}'
+    formula: '@self=(p_{t-1},v_{t-1})^{\mathsf T}'
+    text: 位置と速度を縦に並べたベクトルである．例では初期位置が0，初速度が1である．
+
+  stateNoise:
+    name: 運動モデルからのずれ
+    symbol: 'w_t'
+    formula: '@self\sim @mvn{\mathcal N}(0,@processCov)'
+    text: 実際の状態そのものを動かすノイズである．例は位置を0.3だけ進め，速度は変えなかった場合を使う．
+    keywords: process noise システム雑音
+
+  observationMatrix:
+    name: 状態から測定可能な量を取り出す行列
+    symbol: 'H'
+    formula: '@self=\begin{pmatrix}1&0\end{pmatrix}'
+    text: このセンサーは位置だけを読み取る．状態が2次元で観測が1次元なので，行列は1行2列になる．
+
+  measurement:
+    name: センサーが返した観測値
+    symbol: 'y_t'
+    text: 実際の位置に測定誤差を加えた値である．例では状態が2成分でも，観測は長さ1のベクトルになる．
+
+  measurementNoise:
+    name: 測定に伴う誤差
+    symbol: 'e_t'
+    formula: '@self\sim @mvn{\mathcal N}(0,@measurementCov)'
+    text: 状態を変えずに，観測値だけをずらすノイズである．例では実際の位置よりも0.2だけ大きく測った．
+    keywords: measurement noise 観測雑音
+
+example:
+  torch: |
+    import torch
+
+    def simulate_step(z, f, h, w, e):  # @prevLatent @motionMatrix @observationMatrix
+        state = torch.addmv(w, f, z)  # @gaussianSsm @stateNoise
+        observation = torch.addmv(e, h, state)  # @measurement @measurementNoise
+        return state, observation
+  scratch: |
+    import torch
+
+    def simulate_step(z, f, h, w, e):  # @prevLatent @motionMatrix @observationMatrix
+        state = (f * z).sum(1) + w  # @gaussianSsm @stateNoise
+        observation = (h * state).sum(1) + e  # @measurement @measurementNoise
+        return state, observation
+  sample: |
+    z = torch.tensor([0., 1.])
+    f = torch.tensor([[1., 1.], [0., 1.]])
+    h = torch.tensor([[1., 0.]])
+    w, e = torch.tensor([0.3, 0.]), torch.tensor([0.2])
+    print(simulate_step(z, f, h, w, e))

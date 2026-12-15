@@ -39,7 +39,7 @@ example:
 
     def n_step(rewards, next_v, gamma=0.9):  # @reward @value @gamma
         n = rewards.numel()  # @nSteps
-        k = torch.arange(n, device=rewards.device)
+        k = torch.arange(n, device=rewards.device, dtype=rewards.dtype)
         total = torch.dot(gamma ** k, rewards)  # @partialReturn @discountWeight
         return total + gamma**n * next_v  # @nStep @bootstrap
   scratch: |

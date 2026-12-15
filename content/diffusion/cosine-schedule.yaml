@@ -1,0 +1,64 @@
+page:
+  name: コサインスケジュール
+  english: Cosine Noise Schedule
+  order: 12
+  root: cosineSchedule
+  legend: [cosineCurve, diffusionTime]
+  paper:
+    title: Improved Denoising Diffusion Probabilistic Models
+    url: https://arxiv.org/abs/2102.09672
+
+formulas:
+  cosineSchedule:
+    name: 信号の減り方から決める分散
+    symbol: '\beta_t'
+    formula: '@self=\min\!\left(1-\frac{@cosineCurve}{@cosineCurve{f(t-1)}},\,0.999\right)'
+    text: 目標の残存率をf(t)とf(0)の比で決める．隣り合う残存率の比が1ステップ分の残存率なので，1から引くと加えるノイズの分散になる．最後の分散が1に達しないように上限を設ける．
+    keywords: cosine schedule Improved DDPM beta schedule 余弦
+    related: [alphaBar, noiseSchedule]
+
+  cosineCurve:
+    name: 余弦の二乗
+    symbol: 'f(@diffusionTime)'
+    formula: '@self=\cos^2\!\left(\frac{@diffusionTime/@diffusionLength+@cosineOffset}{1+@cosineOffset}\frac{\pi}{2}\right),\quad\allowbreak @alphaBar=\frac{@self}{@cosineCurveZero}'
+    text: 終点で角度がπ/2になるように時刻を変換する．分散の上限を適用する前の累積残存率は，この曲線を開始時の値で割ったものである．
+
+  cosineCurveZero:
+    name: 開始時の値
+    symbol: 'f(0)'
+    text: 時刻0での余弦の二乗である．比を計算するため，T個の分散を作るには時刻0を含むT＋1個の値が要る．
+
+  cosineOffset:
+    name: 開始角度の調整量
+    symbol: 's'
+    text: 開始直後の分散が小さくなりすぎるのを抑える．原論文の設定は0.008である．
+
+example:
+  torch: |
+    import torch
+
+    def cosine_schedule(steps, s=0.008):  # @diffusionLength @cosineOffset
+        time = torch.linspace(0, 1, steps + 1, dtype=torch.float64)  # @diffusionTime
+        angle = (time + s) / (1 + s) * (torch.pi / 2)  # @cosineCurve
+        f = torch.cos(angle).square()  # @cosineCurve
+        abar = f / f[0]  # @alphaBar @cosineCurveZero
+        return (1 - abar[1:] / abar[:-1]).clamp_max(0.999)  # @cosineSchedule
+  scratch: |
+    import torch
+    import math
+
+    def cosine_schedule(steps, s=0.008):  # @diffusionLength @cosineOffset
+        def f(t):
+            angle = (t/steps + s) / (1 + s) * (math.pi / 2)  # @cosineCurve
+            return math.cos(angle)**2  # @cosineCurve
+
+        initial = f(0)  # @cosineCurveZero
+        prev = 1.
+        betas = []
+        for t in range(1, steps + 1):  # @diffusionTime
+            curr = f(t) / initial  # @alphaBar
+            betas.append(min(1 - curr / prev, 0.999))  # @cosineSchedule
+            prev = curr
+        return torch.tensor(betas, dtype=torch.float64)
+  sample: |
+    print(cosine_schedule(5))

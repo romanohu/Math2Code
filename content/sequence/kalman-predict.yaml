@@ -1,0 +1,58 @@
+page:
+  name: カルマンフィルタの予測
+  english: Kalman Filter Prediction
+  order: 32
+  root: kalmanPredict
+  legend: [predictedState, predictedCov, motionMatrix, processCov]
+  paper:
+    title: A New Approach to Linear Filtering and Prediction Problems
+    url: https://doi.org/10.1115/1.3662552
+
+formulas:
+  kalmanPredict:
+    name: 新しい観測を読む前の状態分布
+    symbol: '(m_t^-,P_t^-)'
+    formula: '@predictedState=@motionMatrix @filteredMean{m_{t-1}},\quad\allowbreak @predictedCov=@motionMatrix @filteredCov{P_{t-1}}@motionMatrix^{\mathsf T}+@processCov'
+    text: 直前の推定を運動モデルに沿って1時刻進める．状態ノイズの平均は0なので，平均には足さず，共分散だけを増やす．例の予測位置は1，速度は1である．
+    keywords: Kalman filter time update 事前推定 状態予測 KF
+    related: [gaussianSsm]
+
+  predictedState:
+    name: 状態の予測平均
+    symbol: 'm_t^-'
+    formula: '@self=\mathbb E[@gaussianSsm\mid @measurement{y_{1:t-1}}]'
+    text: 上付きのマイナスは，時刻tの観測を取り込む前という意味である．時刻t−1までに得た観測だけを使う．
+
+  predictedCov:
+    name: 状態の予測誤差共分散
+    symbol: 'P_t^-'
+    formula: '@self=\operatorname{Cov}(@gaussianSsm\mid @measurement{y_{1:t-1}})'
+    text: 位置に速度を足して進めるので，速度の不確かさも次の位置に伝わる．例の位置の分散は0.4＋0.1＋0.1で0.6になる．位置と速度の共分散は0.1である．
+
+  processCov:
+    name: 状態ノイズの共分散
+    symbol: 'Q'
+    formula: '@self=\operatorname{Cov}(@stateNoise)'
+    text: 1回の状態遷移で新たに生じるばらつきである．例では位置と速度にそれぞれ分散0.1の独立なノイズを仮定する．
+    related: [covMatrix]
+
+example:
+  torch: |
+    import torch
+
+    def predict_state(mean, cov, f, q):  # @filteredMean @filteredCov @motionMatrix @processCov
+        center = torch.mv(f, mean)  # @predictedState
+        prior = torch.addmm(q, f @ cov, f.T)  # @predictedCov
+        return center, prior  # @kalmanPredict
+  scratch: |
+    import torch
+
+    def predict_state(mean, cov, f, q):  # @filteredMean @filteredCov @motionMatrix @processCov
+        center = (f * mean).sum(1)  # @predictedState
+        propagated = f @ cov @ f.T
+        return center, propagated + q  # @kalmanPredict @predictedCov
+  sample: |
+    mean = torch.tensor([0., 1.])
+    cov = torch.diag(torch.tensor([0.4, 0.1]))
+    f = torch.tensor([[1., 1.], [0., 1.]])
+    print(predict_state(mean, cov, f, 0.1 * torch.eye(2)))
