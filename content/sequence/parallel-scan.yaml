@@ -13,7 +13,7 @@ formulas:
   parallelScan:
     name: 状態更新を区間ごとに合成する計算
     symbol: '\operatorname{scan}'
-    formula: 'h_t=@scanMap,\quad\allowbreak @scanPair=(@scanDecay,@scanAdd)'
+    formula: '@self{h_t}=@scanMap,\quad\allowbreak @scanPair=(@scanDecay,@scanAdd)'
     text: 各区間の更新を，前の状態に掛ける係数と加える値の組で表す．合成は結合則を満たすので順序を保ったまま並列にまとめられる．例は初期状態0で，区間幅を2倍ずつ広げて全時刻の状態を求める．
     keywords: prefix sum associative scan 並列接頭辞和 S5 Hillis Steele
     related: [ssm, hadamard]

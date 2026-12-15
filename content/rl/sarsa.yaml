@@ -12,7 +12,7 @@ formulas:
   sarsa:
     name: 選んだ次の行動に基づく更新
     symbol: 'Q(s,a)'
-    formula: '@current\gets @current+@rate\,\allowbreak \underbrace{@sarsaTd}_{@sarsaTd{\delta_t}}'
+    formula: '@self\gets @current+@rate\,\allowbreak \underbrace{@sarsaTd}_{@sarsaTd{\delta_t}}'
     text: 状態，行動，報酬，次状態，次の行動の5つを使う．次の行動も学習中の方策で選ぶオンポリシー法である．例では探索で2番の行動を選び，最大値0.8ではなく選択した値0.4を使う．
     keywords: Sarsa TD control on-policy オンポリシー サルサ 方策オン型
     related: [qLearning, epsilonGreedy]

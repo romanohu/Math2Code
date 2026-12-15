@@ -10,7 +10,7 @@ formulas:
   heInit:
     name: ReLUの前に置く重みの初期化
     symbol: 'W_{ij}'
-    formula: '@linearWeight{W_{ij}}\sim\mathcal N(0,@heStd^2)'
+    formula: '@self{@linearWeight{W_{ij}}}\sim\mathcal N(0,@heStd^2)'
     text: ReLUで負の入力が0になる分を見込んで重みの分散を決める．入力の分布が0を中心に対称なら，ReLUを通した後の2乗平均は通す前の半分になる．例は順伝播に合わせる．
     keywords: Kaiming He initialization kaiming_normal_ カイミング 初期化
     related: [xavier, relu]

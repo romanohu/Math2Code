@@ -12,7 +12,7 @@ formulas:
   kalmanPredict:
     name: 新しい観測を読む前の状態分布
     symbol: '(m_t^-,P_t^-)'
-    formula: '@predictedState=@motionMatrix @filteredMean{m_{t-1}},\quad\allowbreak @predictedCov=@motionMatrix @filteredCov{P_{t-1}}@motionMatrix^{\mathsf T}+@processCov'
+    formula: '@self{@predictedState}=@motionMatrix @filteredMean{m_{t-1}},\quad\allowbreak @self{@predictedCov}=@motionMatrix @filteredCov{P_{t-1}}@motionMatrix^{\mathsf T}+@processCov'
     text: 直前の推定を運動モデルに沿って1時刻進める．状態ノイズの平均は0なので，平均には足さず，共分散だけを増やす．例の予測位置は1，速度は1である．
     keywords: Kalman filter time update 事前推定 状態予測 KF
     related: [gaussianSsm]

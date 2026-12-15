@@ -10,7 +10,7 @@ formulas:
   depthSeparable:
     name: チャネル混合と空間処理の分離
     symbol: 'Y_{oij}'
-    formula: '@pointwise=\sum_c @mixKernel\,@depthwise'
+    formula: '@self{@pointwise}=\sum_c @mixKernel\,@depthwise'
     text: Depthwise畳み込みで各チャネルの空間的な特徴を取り出し，1×1畳み込みで混ぜる．例は2入力，2出力，2×2のカーネルで，通常の畳み込みの重み16個に対して8個と4個を使う．
     keywords: depthwise separable conv MobileNet 分離可能畳み込み
     related: [conv]

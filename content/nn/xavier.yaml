@@ -12,7 +12,7 @@ formulas:
   xavier:
     name: 入出力の幅で決める初期値
     symbol: 'W_{ij}'
-    formula: '@linearWeight{W_{ij}}\sim\mathcal U(-@glorotLimit,@glorotLimit)'
+    formula: '@self{@linearWeight{W_{ij}}}\sim\mathcal U(-@glorotLimit,@glorotLimit)'
     text: 全結合層の重みを0の周りに一様に散らす．順伝播の信号と逆伝播の勾配の両方を考えて，入力数と出力数の平均で分散を決める．例は倍率を1に固定する．
     keywords: Glorot initialization xavier_uniform_ グロロット 重み初期化
     related: [affine]

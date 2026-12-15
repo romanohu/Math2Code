@@ -170,6 +170,7 @@ export function loadCatalog(dir = 'content') {
         page.paper = paper
       }
       check(Object.hasOwn(parts, root) && !roots.has(root), `${file} — root の ${root} が未定義または重複`)
+      check(parts[root].formula.includes(`@${root}{`), `${parts[root].example} / ${root} — 主式の選択位置を @self で指定`)
       roots.add(root)
       const ids = new Set([root])
       for (const id of ids) {

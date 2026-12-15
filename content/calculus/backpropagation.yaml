@@ -13,7 +13,7 @@ formulas:
   backprop:
     name: 全結合層を逆向きにたどる計算
     symbol: '\nabla L'
-    formula: '@weightGrad=@upstream^{\mathsf T}@layerInput,\quad\allowbreak @inputGrad=@upstream @linearWeight,\quad\allowbreak @biasGrad=\sum_i @upstream{G_{i,:}}'
+    formula: '@self{@weightGrad}=@upstream^{\mathsf T}@layerInput,\quad\allowbreak @self{@inputGrad}=@upstream @linearWeight,\quad\allowbreak @self{@biasGrad}=\sum_i @upstream{G_{i,:}}'
     text: 全結合層の出力に届いた勾配Gから，重み，入力，バイアスの勾配を計算する．例では出力Yと固定したGの要素積を足して損失とし，勾配がGになるようにしている．
     keywords: 逆伝播法 backward autograd backward
     related: [chainRule, affine]

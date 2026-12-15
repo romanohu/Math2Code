@@ -2,7 +2,9 @@ import { Fragment, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './style.css'
-import { groups, lessons, parts, children, initialPart, pathTo, relatedPages, type Lesson } from './model'
+import githubBlack from './github-black.svg'
+import githubWhite from './github-white.svg'
+import { groups, lessons, parts, children, pathTo, relatedPages, type Lesson } from './model'
 import { Icon } from './Icon'
 import { Formula, SymbolMath } from './Formula'
 import { Code, Copy } from './Code'
@@ -11,7 +13,7 @@ import { Dialog, Library, Sidebar, type LibraryMode } from './Library'
 function locationState() {
   const [slug, key] = location.hash.slice(1).split('/')
   const lesson = lessons.find(item => item.id === slug) ?? lessons[0]
-  const active = lesson.ids.includes(key) ? key : initialPart(lesson)
+  const active = lesson.ids.includes(key) ? key : lesson.root
   return { lesson, active }
 }
 
@@ -106,7 +108,7 @@ function App() {
     localStorage.setItem('theme', dark ? 'dark' : 'light')
   }, [dark])
 
-  function navigate(item: Lesson, id = initialPart(item)) {
+  function navigate(item: Lesson, id = item.root) {
     location.hash = `${item.id}/${id}`
     setLibrary(undefined)
     setMobileMenu(false)
@@ -138,6 +140,10 @@ function App() {
         <button className="icon-btn theme" onClick={() => setDark(!dark)} aria-label={dark ? 'ライトモード' : 'ダークモード'}>
           <Icon name={dark ? 'sun' : 'moon'} size={20} />
         </button>
+        <a className="icon-btn" href="https://github.com/romanohu/Math2Code" target="_blank" rel="noopener noreferrer"
+          title="GitHubでMath2Codeを開く" aria-label="GitHubでMath2Codeのリポジトリを新しいタブで開く">
+          <img src={dark ? githubWhite : githubBlack} width="20" alt="" />
+        </a>
       </header>
       <main>
         <div className="title">

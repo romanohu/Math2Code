@@ -71,11 +71,6 @@ export function exampleFor(lesson: Lesson, id: string) {
   return examples[parts[id].example]
 }
 
-export function initialPart(lesson: Lesson) {
-  const first = lesson.legend[0]
-  return exampleFor(lesson, first) === exampleFor(lesson, lesson.root) ? first : lesson.root
-}
-
 export function relatedPages(lesson: Lesson, id: string) {
   const links: { page: Lesson, key: string }[] = []
   for (const page of lessons) {

@@ -10,7 +10,7 @@ formulas:
   treeSplit:
     name: 1つの特徴で左右に分ける条件
     symbol: 'S=L\cup R'
-    formula: '@leftChild=\{i:x_{ij}\leq @splitCut\},\allowbreak\quad @rightChild=\{i:x_{ij}>@splitCut\}'
+    formula: '@self{@leftChild}=\{i:x_{ij}\leq @splitCut\},\allowbreak\quad @self{@rightChild}=\{i:x_{ij}>@splitCut\}'
     text: 特徴量jとしきい値で親ノードの標本を2つに分ける．例では同じ値を持つ標本を引き離さないよう，等号を左に含める．
     keywords: 二分木 decision stump 分岐 条件 CART 決定株
 

@@ -9,7 +9,7 @@ formulas:
   vjp:
     name: 出力側から入力側へ伝わる勾配
     symbol: 'J_f^{\mathsf T}u'
-    formula: '@jacobian^{\mathsf T}@cotangent=\nabla_x\!\left(u^{\mathsf T}@vectorField{f(x)}\right)'
+    formula: '@self{@jacobian^{\mathsf T}@cotangent}=\nabla_x\!\left(u^{\mathsf T}@vectorField{f(x)}\right)'
     text: 複数の出力をuで重み付けしたときの入力勾配である．列ベクトルで表すと，転置したヤコビ行列を左から掛ける形になる．JVPと同じ数値でも，結果は［2，−4］になる．
     keywords: reverse mode 逆モード 自動微分 pullback
     related: [jvp, backprop]

@@ -9,7 +9,7 @@ formulas:
   ceGrad:
     name: 分類損失をロジットで微分した値
     symbol: '\nabla_z L'
-    formula: '\frac{\partial @crossEntropy{L}}{\partial z_i}=@classProb-@indicator'
+    formula: '@self{\frac{\partial @crossEntropy{L}}{\partial z_i}}=@classProb-@indicator'
     text: 1サンプルの損失では，予測確率から正解のone-hotベクトルを引いた値になる．クラスが3つで全ロジットが0なら，正解だけが−2/3，残りが1/3である．
     keywords: CE 勾配 logit gradient
     related: [softJac]

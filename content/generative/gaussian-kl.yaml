@@ -11,7 +11,7 @@ formulas:
     name: 標準正規分布からのずれ
     short: 'D_{\rm KL}'
     symbol: 'D_{\mathrm{KL}}(q\parallel p)'
-    formula: '@kl(q\parallel p)=\tfrac12\sum_j\big(@latentMean{\mu_j}^2+\allowbreak @latentVariance-1-@latentLogVar{\ell_j}\big)'
+    formula: '@self{@kl(q\parallel p)}=\tfrac12\sum_j\big(@latentMean{\mu_j}^2+\allowbreak @latentVariance-1-@latentLogVar{\ell_j}\big)'
     text: 対角共分散の正規分布qから標準正規分布pへのKLである．各次元の寄与を足す．例の1行目は2つの分布が一致するので0，2行目は平均のずれだけで0.5になる．
     keywords: VAE KL loss KLD 潜在空間
     related: [normalPdf]

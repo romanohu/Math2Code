@@ -10,7 +10,7 @@ formulas:
   realNvpInverse:
     name: 変換前の座標の復元
     symbol: 'x'
-    formula: '@passThrough=y_1,\quad x_2=@unshifted\,e^{-@couplingScale},\quad\allowbreak @inverseLogdet'
+    formula: '@self{@passThrough}=y_1,\quad @self{x_2}=@unshifted\,e^{-@couplingScale},\quad\allowbreak @inverseLogdet'
     text: まず変化しなかった第1成分を読み，順変換と同じ関数で倍率とシフトを計算する．シフトを引いて倍率で割れば第2成分が戻る．例では元の座標と，往復の対数行列式の和を返す．
     keywords: RealNVP inverse coupling 逆写像 可逆変換
     related: [realNvp, normalizingFlow]

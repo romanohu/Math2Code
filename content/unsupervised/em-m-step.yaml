@@ -10,7 +10,7 @@ formulas:
   emUpdate:
     name: 混合比，平均，分散の再推定
     symbol: '\theta_k^+'
-    formula: '@mixtureWeight{\pi_k^+}=\frac{@effCount}{N},\quad \allowbreak \mu_k^+=@emMean,\allowbreak \quad(\sigma_k^2)^+=@emVar'
+    formula: '@self{@mixtureWeight{\pi_k^+}}=\frac{@effCount}{N},\quad \allowbreak @self{\mu_k^+}=@emMean,\allowbreak \quad@self{(\sigma_k^2)^+}=@emVar'
     text: 負担率を固定し，成分ごとに重み付きの平均と分散を求め直す．1点につき1成分の負担率だけを1にすると，平均の更新はk-meansと同じになる．例は各成分の有効件数が正の場合を扱う．
     keywords: EMアルゴリズム M-step 最尤推定
     related: [centroidUpdate, gmmLog]

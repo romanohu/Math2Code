@@ -13,7 +13,7 @@ formulas:
   zoh:
     name: 区間内で入力を固定する零次ホールド
     symbol: '(\bar A,\bar B)'
-    formula: '@ssmA{\bar A_{ii}}=@zohDecay,\quad\allowbreak @ssmB{\bar B_i}=@zohIntegral\,@zohInput'
+    formula: '@self{@ssmA{\bar A_{ii}}}=@zohDecay,\quad\allowbreak @self{@ssmB{\bar B_i}}=@zohIntegral\,@zohInput'
     text: 連続時間の線形モデルで，次の観測まで入力が変わらないと仮定する．状態遷移が対角の場合，各成分を独立に積分できる．例は行列指数による解と成分ごとの解を比較し，遷移行列の対角と入力係数を返す．
     keywords: ZOH ゼロ次ホールド discretization S4D matrix_exp
     related: [ssm]

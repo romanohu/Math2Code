@@ -12,7 +12,7 @@ formulas:
   shermanMorrison:
     name: ランク1の変更に対する逆行列の更新
     symbol: '(A+uv^{\mathsf T})^{-1}'
-    formula: '(A+@outerProduct{uv^{\mathsf T}})^{-1}=@oldInverse\allowbreak -\frac{(@smLeft)(@smRight)}{@smDenominator}'
+    formula: '@self{(A+@outerProduct{uv^{\mathsf T}})^{-1}}=@oldInverse\allowbreak -\frac{(@smLeft)(@smRight)}{@smDenominator}'
     text: 逆行列が既知の行列に，2つのベクトルの外積を足す場合を考える．更新後の逆行列は，元の逆行列から1つの外積を定数で割って引けば求まる．例は単位行列の左上を1から2に増やす．
     keywords: Sherman Morrison rank one inverse update ランク1更新 逐次最小二乗
 

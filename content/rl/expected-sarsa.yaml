@@ -12,7 +12,7 @@ formulas:
   expectedSarsa:
     name: 次の行動を方策で平均した更新
     symbol: 'Q(s,a)'
-    formula: '@current\gets @current+@rate\,\allowbreak \underbrace{@expectedTd}_{@expectedTd{\delta_t}}'
+    formula: '@self\gets @current+@rate\,\allowbreak \underbrace{@expectedTd}_{@expectedTd{\delta_t}}'
     text: 次の行動を1つだけ使うSARSAに対し，全行動の価値を方策の確率で平均する．この例の平均は0.71である．同じ遷移でQ学習は0.8，SARSAは実際に選んだ行動の値0.4を使う．
     keywords: 期待SARSA 期待値 方策 TD 学習
     related: [sarsa, qLearning, epsilonGreedy]

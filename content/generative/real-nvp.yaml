@@ -12,7 +12,7 @@ formulas:
   realNvp:
     name: アフィン結合層
     symbol: 'y'
-    formula: 'y_1=@passThrough,\quad @coupledValue=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
+    formula: '@self{y_1}=@passThrough,\quad @self{@coupledValue}=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
     text: 入力を2つに分け，片方をそのまま残し，もう片方を伸縮して平行移動する．例は2次元で変換後のベクトルと対数行列式を返す．
     keywords: RealNVP coupling affine layer 正規化フロー
     related: [normalizingFlow]

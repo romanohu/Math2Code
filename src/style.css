@@ -49,14 +49,14 @@ button, input {
   background: none;
   padding: 0;
 }
-button, summary {
+button, summary, a.icon-btn {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
   transition: background-color .15s, color .15s;
   -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible, summary:focus-visible, [role="button"]:focus-visible {
+button:focus-visible, summary:focus-visible, a.icon-btn:focus-visible, [role="button"]:focus-visible {
   outline: 2px solid var(--purple);
   outline-offset: 2px;
 }
@@ -166,15 +166,16 @@ details[data-divider="true"] { margin-top: 9px; padding-top: 9px; border-top: 1p
 header {
   height: var(--bar);
   display: flex;
+  white-space: nowrap;
   gap: 20px;
   align-items: center;
   border-bottom: 1px solid var(--border);
   padding: 0 var(--gutter);
 }
 .crumbs, .title { display: flex; align-items: center }
-.crumbs { gap: 12px; font-size: 14px; color: var(--sub) }
+.crumbs { gap: 12px; font-size: 14px; color: var(--sub); overflow: hidden }
 .crumbs svg { color: var(--muted) }
-.crumbs b { color: var(--main); font-weight: 600 }
+.crumbs b { color: var(--main); font-weight: 600; overflow: hidden; text-overflow: ellipsis }
 .search-btn {
   color: var(--muted);
   gap: 10px;
@@ -422,8 +423,7 @@ dialog:has(.enlarged) { width: 94vw }
 }
 @media (max-width: 700px) {
   header { gap: 6px; padding: 0 10px }
-  .crumbs { gap: 6px; font-size: 12px; white-space: nowrap; overflow: hidden }
-  .crumbs b { overflow: hidden; text-overflow: ellipsis }
+  .crumbs { gap: 6px; font-size: 12px }
   .search-btn { width: 34px; flex-shrink: 0; justify-content: center; background: none; border: 0; padding: 0; color: var(--sub) }
   .search-btn span, kbd { display: none }
   .title { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px }

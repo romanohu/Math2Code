@@ -10,7 +10,7 @@ formulas:
   linUcbUpdate:
     name: 選んだ腕の回帰に使う情報の更新
     symbol: '(A_a^+,b_a^+)'
-    formula: 'A_a^+=@armDesign+@contextOuter,\quad\allowbreak b_a^+=@armResponse+@rewardFeature'
+    formula: '@self{A_a^+}=@armDesign+@contextOuter,\quad\allowbreak @self{b_a^+}=@armResponse+@rewardFeature'
     text: 選んだ腕だけに今回の特徴と報酬を加える．例ではLinUCBのページと同じ入力で1番の腕が選ばれ，報酬1を得る．その腕の行列の左上は2に，ベクトルの第1成分は1になる．
     keywords: LinUCB online ridge regression disjoint contextual bandit 逐次更新
     related: [linUcb, shermanMorrison]
