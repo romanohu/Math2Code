@@ -15,7 +15,7 @@ interface ExpansionProps {
 
 export default function Expansion({ lesson, select, close }: ExpansionProps) {
   const steps = useMemo(() => expansions[lesson.root].map(layout), [lesson.root])
-  const [step, setStep] = useState(steps.length)
+  const [step, setStep] = useState(0)
   const selectedStep = useRef<HTMLButtonElement>(null)
   const [active, setActive] = useState('')
   const [narrow, setNarrow] = useState(false)
