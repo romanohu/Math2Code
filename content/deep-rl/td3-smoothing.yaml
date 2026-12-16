@@ -26,6 +26,7 @@ formulas:
     name: 制限したガウスノイズ
     symbol: '\tilde\epsilon'
     formula: '@self=\operatorname{clip}(\sigma z,-c,c),\quad z\sim\mathcal N(0,I)'
+    inline: true
     text: 標準正規分布からの標本をσ倍した後，成分ごとに大きさをc以下に抑える．例では同じ標本を両実装に渡す．
 
   limitAction:

@@ -11,6 +11,7 @@ formulas:
     name: 正解列を作れる全経路の負の対数尤度
     symbol: '\mathcal L_{\rm CTC}'
     formula: '@self=-\log\!\sum_{@ctcAlign}@ctcPathProb,\quad\allowbreak @ctcPathProb=\prod_{t=1}^T @ctcFrame'
+    expanded: '@self=-\log\!\sum_{@ctcAlign{@ctcPath:\,@ctcCollapse{@ctcStrip_{\!@ctcBlank}(@ctcRuns(@ctcPath))}=y}}\allowbreak @ctcPathProb{\prod_{t=1}^T @ctcFrame{@softmax{\frac{\exp(z_{t,@ctcPath{\pi_t}})}{\sum_j\exp(z_{tj})}}}}'
     text: どの時刻がどの文字に対応するかを指定せずに学習できる．正解が同じ文字2個なら，間に空白が入る経路の確率をすべて足す．PyTorch版は1系列の損失を長さで割らず，スクラッチ版は4時刻の全経路を列挙する．
     keywords: CTCLoss ctc_loss 音声認識 アライメント
     related: [hmmForward, biRnn]

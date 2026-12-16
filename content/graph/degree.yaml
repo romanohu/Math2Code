@@ -10,6 +10,7 @@ formulas:
     name: 頂点の次数を並べた対角行列
     symbol: 'D'
     formula: '@self=\operatorname{diag}(@nodeDegree{d_0},\ldots,@nodeDegree{d_{@numNodes-1}}),\quad\allowbreak @nodeDegree=\sum_j @adjacency_{ij}'
+    expanded: '@self{D_{ij}}=\mathbf 1\{i=j\}\,@nodeDegree{\sum_{k=0}^{@numNodes-1}@adjacency{\mathbf 1\{(k,i)\in @edgeSet\}}}'
     text: 各頂点に入る辺の数を対角に並べる．0番と2番には1本，1番には2本の辺が入るので，対角成分は順に1，2，1になる．
     keywords: グラフ理論 次数 行和
 

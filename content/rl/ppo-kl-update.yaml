@@ -11,6 +11,7 @@ formulas:
     name: 実測した方策の変化量に応じた係数更新
     symbol: '\beta_{\rm next}'
     formula: '@self=\begin{cases}@penaltyBeta/2&@klSmall\\2@penaltyBeta&@klLarge\\@penaltyBeta&\text{otherwise}\end{cases}'
+    expanded: '@self=\allowbreak\begin{cases}@penaltyBeta/2&@klSmall{@policyKl<@targetKl/1.5}\\[14pt]2@penaltyBeta&@klLarge{@policyKl>1.5@targetKl}\\[14pt]@penaltyBeta&\text{otherwise}\end{cases}'
     text: 方策更新後の平均KLをdとする．小さければ次回の罰則を弱め，大きければ強める．例は係数2から始め，3つの実測値についてそれぞれ別の更新を計算する．
     keywords: adaptive KL coefficient beta schedule PPO-Penalty
     related: [ppoPenalty, policyKl]

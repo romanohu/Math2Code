@@ -14,6 +14,7 @@ formulas:
     name: 重みの合計で割る期待値の推定
     symbol: '\hat I_{\rm SNIS}'
     formula: '@self=\sum_{i=1}^{N}@normIS\,@isValue,\quad\allowbreak @normIS=\frac{@isRatio}{@weightTotal}'
+    expanded: '@self=\sum_{i=1}^{N}@normIS\,@isValue'
     text: 重みがすべて同じ倍率でずれていても，分母と分子で打ち消せる．標本数が有限のときは一般に偏りがある．例では重み1.5，0.5，0.5を合計2.5で割り，推定値は4.4になる．
     keywords: SNIS self normalized 重要度サンプリング weighted IS
     related: [importanceSampling]
@@ -22,12 +23,14 @@ formulas:
     name: 合計を1にそろえた重み
     symbol: '\tilde w_i'
     formula: '\sum_i @self=1,\quad @self\ge0'
+    expanded: '@self=\frac{@isRatio}{@weightTotal}'
     text: 標本ごとの寄与の割合である．入力が対数重みなら，Softmaxで同じ割合を安定に計算できる．
     related: [softmax]
 
   weightTotal:
     name: 標本全体の重みの合計
     symbol: '\sum_{j=1}^N @isRatio{w_j}'
+    expanded: '@self=\sum_{j=1}^N @isRatio{\frac{p(x_j)}{q(x_j)}}'
     text: 非負の重みのうち少なくとも1つが正であるとする．すべてが0だと，どの標本にどれだけ配分するか決められない．
 
 example:

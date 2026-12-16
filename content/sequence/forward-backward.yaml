@@ -11,6 +11,7 @@ formulas:
     name: 全観測に基づく各時刻の状態確率
     symbol: 'P(z_t=i\mid x_{1:T})'
     formula: '@self=\allowbreak @softmax_i\!\left(@stateLogMass\right)'
+    expanded: '@self=\allowbreak @softmax{\frac{\exp(@stateLogMass)}{\displaystyle\sum_j\exp(@stateLogMass{@hmmForward{a_t(j)}+@hmmBackward{b_t(j)}})}}'
     text: 今日までの情報と明日以降の情報を合わせ，同じ日の全状態で正規化する．例では初日の傘なしだけなら晴れの確率は約82%だが，その後2日の傘ありも使うと約66%になる．
     keywords: 平滑化 smoothing γ 事後確率 HMM
     related: [bayes, hmmLikelihood]

@@ -21,6 +21,7 @@ formulas:
     name: オンラインネットの選択
     symbol: 'a^\star'
     formula: '@self=\arg\max_{a''}Q_\theta(s_{t+1},a'')'
+    inline: true
     text: 現在のネットで最大のQ値を持つ行動番号を求める．例の1行目では0番の行動を選ぶ．
     keywords: argmax
 

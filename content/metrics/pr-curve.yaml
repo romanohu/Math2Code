@@ -14,6 +14,7 @@ formulas:
     name: 再現率と適合率の組
     symbol: '\mathrm{PR}'
     formula: '@self=\{(@recall(t),@precision(t))\allowbreak :t\in @thresholdSet{T}\}'
+    expanded: '@self=\{(0,1)\}\cup\allowbreak \left\{\left(\begin{gathered}@recall{\frac{@tp{\sum_i @binaryLabel{y_i}@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}}{\sum_i @binaryLabel{y_i}}},\allowbreak @precision{\frac{@tp{\sum_i @binaryLabel{y_i}@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}}{\sum_i @binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}}\end{gathered}\right):t\in @thresholdSet{\{p_i\}_{i=1}^N}\right\}'
     text: しきい値を下げるとどれだけ多くの正例を拾い，どれだけ誤検出が混ざるかを追う．正例が1件以上ある場合を扱い，何も選ばない始点だけは慣例で適合率を1とする．
     keywords: PR curve Precision Recall 適合率再現率曲線
     related: [roc, thresholdCounts]

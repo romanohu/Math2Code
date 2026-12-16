@@ -10,6 +10,7 @@ formulas:
     name: 正の値を取る連続分布
     symbol: 'f(t)'
     formula: '@self=\frac{@gammaRate^{@gammaShape}}{@gammaFn(@gammaShape)}@waitTime^{@gammaShape-1}\exp(-@gammaRate @waitTime)'
+    expanded: '@self=\frac{@gammaRate^{@gammaShape}}{@gammaFn(k)}@waitTime^{@gammaShape-1}\exp(-@gammaRate @waitTime)'
     text: 形状が正の整数kなら，ポアソン過程でk回目の事象が起こるまでの待ち時間を表す．例は率を2に固定して1回目と3回目を比べる．
     keywords: Gamma distribution ガンマ密度
     related: [exponential, poisson]
@@ -32,6 +33,7 @@ formulas:
     name: ガンマ関数
     symbol: '\Gamma'
     formula: '@self(k)=\int_0^\infty u^{k-1}e^{-u}\,du'
+    inline: true
     text: 密度の積分を1にそろえるために使う．正の整数kでは，k−1の階乗になる．実装のlgammaはこの範囲でガンマ関数の対数を返す．
     keywords: gamma function 階乗 factorial lgamma
 

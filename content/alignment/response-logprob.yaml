@@ -24,6 +24,7 @@ formulas:
     name: 正解トークンの対数確率
     symbol: '\log p_\theta(@tokenId{i_t}\mid @prefix{i_{<t}})'
     formula: '@self=@logSoftmax(z_{t-1})_{i_t}'
+    expanded: '@self=@logSoftmax{\log\frac{\exp(z_{@tokenId{i_t}}(@prefix{i_{<t}}))}{\sum_{j=0}^{@vocabSize-1}\exp(z_j(@prefix{i_{<t}}))}}'
     text: 直前の位置が出力した語彙分布から，実際に続いた語の成分を選ぶ．
 
 example:

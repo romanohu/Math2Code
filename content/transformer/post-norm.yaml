@@ -11,6 +11,7 @@ formulas:
     name: 残差を足してから行う正規化
     symbol: 'Y'
     formula: '@self=@layerNorm{\operatorname{LN}}\!\left(@layerInput+@residualBlock(X)\right)'
+    expanded: '@self _{ti}=\allowbreak @layerNorm{\frac{(@layerInput+@residualBlock(X))_{ti}-@layerMean{\frac1{@features}\sum_j(X+@residualBlock(X))_{tj}}}{@layerScale{\sqrt{@layerVariance{\frac1{@features}\sum_j\left((X+@residualBlock(X))_{tj}-@layerMean{\frac1d\sum_k(X+@residualBlock(X))_{tk}}\right)^2}+@epsilon}}}}'
     text: 元のTransformerのように，変換結果を入力に加えてから正規化する．Pre-LNと同じ入力と単位行列を使う．正規化の位置だけで出力がどう変わるかを比べられる．
     keywords: PostNorm Post-LayerNorm
     related: [preNorm, residual]

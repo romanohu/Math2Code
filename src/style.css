@@ -210,12 +210,12 @@ h1 { font-size: 33px; font-weight: 720; letter-spacing: -.03em; line-height: 1.3
   box-shadow: var(--shadow);
   border-radius: var(--radius);
 }
-.hero {
+.hero, .expansion {
   background-image: radial-gradient(circle, var(--dots) .85px, transparent 1px);
   background-size: 17px 17px;
   background-position: center;
-  padding: 15px 19px 23px;
 }
+.hero { padding: 15px 19px 23px; container-type: inline-size }
 .hero-head, .hero-name, .legend, .part-path, .section-head, h2, .editor-head, .dialog-head {
   display: flex;
   align-items: center;
@@ -255,7 +255,7 @@ h1 { font-size: 33px; font-weight: 720; letter-spacing: -.03em; line-height: 1.3
 }
 .formula [data-part]:not([data-tone="-1"]) { color: var(--tone) }
 .formula [data-part]:hover:not(:has([data-part]:hover)),
-.hero .formula [data-part][aria-pressed="true"] {
+:is(.hero, .expansion) .formula [data-part][aria-pressed="true"] {
   --wash: color-mix(in srgb, var(--tone) 11%, var(--surface));
   background-color: var(--wash);
   box-shadow: 0 0 0 .09em var(--wash);
@@ -273,6 +273,24 @@ h1 { font-size: 33px; font-weight: 720; letter-spacing: -.03em; line-height: 1.3
   line-height: 1.45;
 }
 .legend i { width: 8px; height: 8px; border-radius: 50%; background-color: var(--tone) }
+.hero-foot { position: relative }
+.unfold {
+  gap: 7px;
+  min-height: 34px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--purple);
+  padding: 0 9px;
+  border-radius: 8px;
+}
+.unfold:hover { background: var(--purple-bg) }
+@container (min-width: 700px) {
+  .hero-foot:has(.unfold) { padding-inline: 100px }
+  .unfold { position: absolute; left: 0; top: 50%; transform: translateY(-50%) }
+}
+@container (max-width: 699.99px) {
+  .unfold { margin: 10px 0 -6px; font-size: 12px }
+}
 .legend button:hover, .legend button[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--tone) 44%, var(--surface));
   background: color-mix(in srgb, var(--tone) 7%, var(--surface));
@@ -390,6 +408,39 @@ dialog:has(.library) { margin-top: max(30px, 13vh); width: min(560px, 94vw) }
 dialog:has(.enlarged) { width: 94vw }
 .enlarged .formula { font-size: 50px; min-height: 45dvh; margin: 0 3% }
 
+/* Full equation */
+dialog:has(.expansion) { width: 96vw; max-width: 96vw; max-height: 96dvh }
+.expansion { display: flex; flex-direction: column; height: min(88dvh, 920px) }
+.expansion .dialog-head, .expansion-tools { background: var(--surface) }
+.expansion .dialog-head h2 { min-width: 0; font-size: 16px }
+.expansion .dialog-head > span { font-size: 14px; color: var(--sub) }
+.expansion .dialog-head .copy { font-size: 13px; padding: 0 8px }
+.expansion .dialog-head .copy + button { margin-left: 0 }
+.equation {
+  display: grid;
+  place-content: center;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.equation[data-zoomed="true"] { cursor: grab }
+.equation[data-zoomed="true"]:active { cursor: grabbing }
+.equation .formula { width: max-content; font-size: 32px }
+.equation [data-part] { display: inline-block }
+.equation :focus-visible { outline-offset: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .equation .katex-display { animation: reveal .18s ease-out }
+  @keyframes reveal { from { opacity: .3; transform: translateY(5px) } }
+}
+.expansion .symbol { font-size: 15px; color: var(--tone) }
+.expansion-tools, .zoom { display: flex; align-items: center }
+.dialog-head .selection { font-size: 13px; gap: 4px; margin-left: 0; white-space: nowrap; min-width: 0 }
+.selection strong { color: var(--tone); overflow: hidden; text-overflow: ellipsis; margin-right: 8px }
+.expansion-tools { border-top: 1px solid var(--border); padding: 14px 22px; justify-content: space-between; gap: 8px }
+.zoom button:nth-child(2) { font-size: 13px; font-variant-numeric: tabular-nums; justify-content: center; min-width: 46px; min-height: 34px }
+
 @media (max-width: 1250px) {
   :root { --gutter: 32px }
   .panes { gap: 20px; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) }
@@ -431,6 +482,12 @@ dialog:has(.enlarged) { width: 94vw }
   .paper { gap: 3px; padding: 5px 7px; font-size: 12px }
 }
 @media (max-width: 620px) {
+  dialog:has(.expansion) { max-width: 100vw; max-height: 100dvh; width: 100vw; border: 0; border-radius: 0 }
+  .expansion { height: 100dvh }
+  .expansion .dialog-head { padding: 8px 12px; min-height: 55px; gap: 5px }
+  .expansion .dialog-head > span, .expansion .dialog-head:has(.selection) h2 { display: none }
+  .expansion-tools { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); flex-wrap: wrap }
+  .expansion-tools .switch button { padding: 0 7px }
   :root { --gutter: 16px; --bar: 55px; --radius: 12px }
   h1 { font-size: min(28px, 7vw) }
   main { padding-top: 19px }
@@ -459,8 +516,24 @@ dialog:has(.enlarged) { width: 94vw }
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 330px;
-    margin: auto;
+    margin-inline: auto;
   }
   .legend button { justify-content: center; min-height: 34px; font-size: 12px }
+  .expansion .legend:has(button:nth-child(4)) { max-width: 400px }
+  .expansion .legend button { flex-wrap: wrap; align-content: center; row-gap: 0 }
+  .expansion .symbol { font-size: 14px }
+}
+.expansion .legend { margin: 0 auto clamp(14px, 3dvh, 24px); padding: 0 12px }
+@media (max-width: 420px) {
+  .expansion-tools { gap: 4px; padding-inline: 8px }
+  .expansion-tools .switch button { font-size: 11.5px; padding: 0 6px }
+  .expansion-tools .switch:has(button:nth-child(5)) button { padding: 0 4px }
+  .zoom button:nth-child(2) { min-width: 38px; font-size: 12px }
+}
+@media (max-height: 480px) {
+  .expansion { height: 94dvh }
+  .expansion .dialog-head { min-height: 44px; padding-block: 4px }
+  .expansion .legend { margin-bottom: 8px }
+  .expansion-tools { padding-block: 6px }
 }
 

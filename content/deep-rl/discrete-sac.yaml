@@ -11,6 +11,7 @@ formulas:
     name: 離散行動の方策損失とTD目標
     symbol: 'J_\pi'
     formula: '@self=-\frac1N\sum_i @discreteSoft{V_{\rm soft}(s_i)},\quad\allowbreak @discreteTarget=@reward+@gamma @notTerminal @targetSoft'
+    expanded: '\begin{gathered}@self=-\frac1N\sum_i\allowbreak @discreteSoft{\sum_a @actionProb{\pi(a\mid s_i)}\left[@discreteMinQ{\min_j Q_{\phi_j}(s_i,a)}-@sacAlpha\log @actionProb{\pi(a\mid s_i)}\right]},\\[14pt]@discreteTarget=@reward+@gamma @notTerminal\allowbreak {}\cdot @targetSoft{\sum_a @actionProb{\pi(a\mid s_{t+1})}\left[\min_j Q_{\bar\phi_j}(s_{t+1},a)-@sacAlpha\log @actionProb{\pi(a\mid s_{t+1})}\right]}\end{gathered}'
     text: 方策の更新では現在の状態でのソフト価値を最大化する．クリティックの更新では，次状態のソフト価値を使って目標を作る．例では温度を固定し，方策の更新時は各行動のQ値に勾配を流さない．
     keywords: SAC-Discrete discrete SAC 離散制御
     related: [sac, sacTarget, dqn]

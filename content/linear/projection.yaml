@@ -10,6 +10,7 @@ formulas:
     name: 直線への射影
     symbol: '\operatorname{proj}_u(x)'
     formula: '@self=@projScale{\frac{@dotProduct{u^{\mathsf T}x}}{@lTwo{\lVert u\rVert_2}^2}}\,@directionVec'
+    expanded: '@self=@projScale{\frac{@dotProduct{\sum_i u_i x_i}}{@lTwo{\sum_i u_i^2}}}\,@directionVec'
     text: ゼロでない方向ベクトルuの張る直線上で，xに最も近い点を求める．元のベクトルから射影を引いた残差はuと直交する．
     keywords: orthogonal projection 正射影
     related: [unitVector]

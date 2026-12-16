@@ -3,3 +3,8 @@ declare module 'virtual:catalog' {
   export default catalog
 }
 
+declare module 'virtual:catalog/expansions' {
+  const expansions: Record<string, string[]>
+  export default expansions
+}
+

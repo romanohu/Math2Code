@@ -26,6 +26,7 @@ formulas:
     name: 正の部分
     symbol: '\max(0,@actX)'
     formula: 'x_+=\begin{cases}x&x>0\\0&x\leq 0\end{cases}'
+    inline: true
     text: 0を境に場合分けする．原点では左右の傾きが異なり，PyTorchのReLUは逆伝播で0を使う．
 
 example:

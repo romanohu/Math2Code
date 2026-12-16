@@ -13,6 +13,7 @@ formulas:
     name: 向きと倍率から重みを作る変換
     symbol: '\mathcal W'
     formula: '@self(@weightDirection,@weightLength)=\allowbreak @weightLength\frac{@weightDirection}{@lTwo{\lVert v_i\rVert_2}}'
+    expanded: '@self(@weightDirection,@weightLength)=@weightLength\frac{@weightDirection}{@lTwo{\sqrt{\sum_j @weightDirection{v_{ij}}^2}}}'
     text: 全結合層の重みを出力ごとに分け，各行の方向と倍率を別々に学習する．活性値の統計量を使わないので他のサンプルに依存しない．例では各行のノルムが正で，安定化の下限を上回るとする．
     keywords: weight_norm 重み正規化 再パラメータ化
     related: [affine, unitVector]

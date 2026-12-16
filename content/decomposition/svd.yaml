@@ -14,6 +14,7 @@ formulas:
     name: 行列を直交変換と伸縮に分ける分解
     symbol: 'A'
     formula: '@self=@leftBasis\,@singularValues\,@rightBasis'
+    expanded: '@self=\sum_{i=1}^{k}@singularValues{\sigma_i}\,@leftBasis{u_i}\,@rightBasis{v_i^{\mathsf T}}'
     text: 長方形の行列にも使える分解である．入力の方向をそろえ，各軸を伸縮し，出力側の向きに変換する．例では列が一次独立な縦長の行列を薄いSVDで分解し，降順の特異値と復元した行列を返す．
     keywords: SVD torch.linalg.svd reduced SVD
 

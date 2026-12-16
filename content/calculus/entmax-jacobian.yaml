@@ -11,6 +11,7 @@ formulas:
     name: 確率をロジットで微分した行列
     symbol: 'J_\alpha'
     formula: '(@self)_{ij}=@entSlope\!\left(@kronecker-\frac{@entSlope{s_j}}{@entNormalizer}\right)'
+    expanded: '(@self)_{ij}=\allowbreak \begin{cases}@entSlope{@jacProb{p_i}^{2-@entAlpha}}\!\left(@kronecker{\mathbf1\{i=j\}}-\frac{@entSlope{@jacProb{p_j}^{2-@entAlpha}}}{@entNormalizer{\displaystyle\sum_{k:p_k>0}@jacProb{p_k}^{2-@entAlpha}}}\right)&p_i,p_j>0\\[6pt]0&\text{otherwise}\end{cases}'
     text: 正の確率を持つ成分の間で勾配を分ける．αが1ならSoftmaxの微分，1.5なら平方根が重み，2なら正の成分が同じ重みになる．例は正の成分の集合が切り替わる境界を避けている．
     keywords: sparsemax jacobian entmax derivative Sparsemaxの微分 ヤコビアン
     related: [softJac, entmaxGrad, jacobian]
@@ -26,6 +27,7 @@ formulas:
     name: 微分を比べる3つの確率変換
     symbol: 'p_i'
     formula: '@self=\begin{cases}@softmax(z)_i&\alpha=1\\@entmax15(z)_i&\alpha=1.5\\@sparsemax(z)_i&\alpha=2\end{cases}'
+    inline: false
     text: 同じ入力に3種類の変換を適用し，それぞれのヤコビ行列を比べる．1.5と2ではしきい値を直接計算し，自動微分でその変化も追う．
     related: [entmax]
 

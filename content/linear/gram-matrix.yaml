@@ -10,6 +10,7 @@ formulas:
     name: 列ベクトルの内積行列
     symbol: 'A^{\mathsf T}A'
     formula: 'G=@self{@transpose A},\quad G_{ij}=@dotProduct{a_i^{\mathsf T}a_j}'
+    expanded: 'G_{ij}=@self{(@transpose A)_{ij}}=@dotProduct{\sum_{k}A_{ki}A_{kj}}'
     text: 行列Aの列どうしの内積を並べた行列である．対称で，すべての固有値が0以上である．対角には各列の長さの二乗が並ぶ．
     keywords: Gram matrix 半正定値行列
     related: [matrixProduct]

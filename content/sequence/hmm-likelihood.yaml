@@ -11,6 +11,7 @@ formulas:
     name: 観測だけが分かるときの対数尤度
     symbol: '\log p(x_{1:T})'
     formula: '@self=\log @hmmAllPaths\allowbreak =@logSumExp_j\!\left(@hmmForward{a_T(j)}\right)'
+    expanded: '@self=\log @hmmAllPaths'
     text: 天気が分からなくても，傘の観測列が得られる確率は計算できる．最後の状態で分けた前向き計算の結果を足し合わせる．実行例では全8経路を列挙した結果も出し，2つの対数尤度が一致することを確かめる．
     keywords: marginal likelihood evidence 観測尤度
     related: [marginal]

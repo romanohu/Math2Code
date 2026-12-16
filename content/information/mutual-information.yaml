@@ -11,6 +11,7 @@ formulas:
     name: 2変数が共有する情報
     symbol: 'I(X;Y)'
     formula: '@self=@kl(p_{XY}\parallel @independent)\allowbreak =\sum_{ij}@joint\log\frac{p_{ij}}{p_X(i)p_Y(j)}'
+    expanded: '@self=\allowbreak @kl{\sum_{i,j:\,p_{ij}>0}@joint\log\frac{@joint}{@independent{\left(@marginal{\sum_l p_{il}}\right)\!\left(@marginal{\sum_k p_{kj}}\right)}}}'
     text: 実際の同時分布と，2変数が独立だと仮定した分布とのKLダイバージェンスである．独立なら0である．例ではXとYが必ず同じ値なのでlog 2ナットを共有する．
     keywords: MI mutual information 情報量
     related: [conditionalEntropy]

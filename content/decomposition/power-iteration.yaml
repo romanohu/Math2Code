@@ -14,6 +14,8 @@ formulas:
     name: 行列と転置を交互に掛ける最大特異値の推定
     symbol: '\hat\sigma'
     formula: '@powerRight=@unitVector{\operatorname{unit}}(@linearWeight^{\mathsf T}u_{k-1}),\quad\allowbreak @powerLeft=@unitVector{\operatorname{unit}}(@linearWeight @powerRight),\quad\allowbreak @self=@powerLeft^{\mathsf T}@linearWeight @powerRight'
+    expanded: '@self=@powerLeft^{\mathsf T}\allowbreak @linearWeight @powerRight'
+    inline: false
     text: 左右の単位ベクトルを交互に更新し，その方向での倍率を見積もる．最大特異値が単独で，初期値が対応する左特異ベクトルと直交しなければ，反復とともに最大特異値に近づく．
     keywords: power method power iteration パワーイテレーション べき乗反復
     related: [operatorNorm, svd]
@@ -21,11 +23,13 @@ formulas:
   powerRight:
     name: 右特異ベクトルの近似
     symbol: 'v_k'
+    expanded: '@self=@unitVector{\frac{@linearWeight^{\mathsf T}u_{k-1}}{\max(@lTwo{\lVert @linearWeight^{\mathsf T}u_{k-1}\rVert_2},@normFloor)}}'
     text: 現在の出力方向を転置行列で入力側に戻し，長さを1にする．入力特徴と同じ次元になる．
 
   powerLeft:
     name: 左特異ベクトルの近似
     symbol: 'u_k'
+    expanded: '@self=@unitVector{\frac{@linearWeight @powerRight}{\max(@lTwo{\lVert @linearWeight @powerRight\rVert_2},@normFloor)}}'
     text: 新しい入力方向に重みを掛け，出力側の方向を更新する．反復ごとに正規化すると，長さが極端に大きくなったり小さくなったりするのを防げる．
 
 example:

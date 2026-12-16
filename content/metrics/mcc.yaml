@@ -13,6 +13,7 @@ formulas:
     name: 正解ラベルと予測ラベルの相関
     symbol: '\mathrm{MCC}'
     formula: '@self=\frac{@mccNumerator}{@mccDenom}'
+    expanded: '@self=\allowbreak \frac{@mccNumerator{\begin{gathered}@tp\cdot @tn\allowbreak {}-@fp\cdot @fn\end{gathered}}}{@mccDenom{\sqrt{\begin{gathered}@predCounts\\[8pt] {}\cdot @actualCounts\end{gathered}}}}'
     text: 正解と予測が完全に一致すれば1，すべて逆なら−1になる．どちらかが1種類の値しか取らない場合は相関が定まらないため，この実装では0を返す．
     keywords: MCC Matthew φ係数 二値分類
     related: [pearson, confusion]

@@ -13,6 +13,7 @@ formulas:
     name: 2方向の予測を使う損失
     symbol: '\mathcal L_{\rm BYOL}'
     formula: '@self=@byolForward+@byolReverse'
+    expanded: '@self=\frac1N\sum_{i=1}^N\sum_{(a,b)\in\{@byolForward{(1,2)},@byolReverse{(2,1)}\}}\allowbreak @lTwo{\sum_k\left(\begin{gathered}@unitVector{\frac{p_{a,i,k}}{\max(\lVert p_{a,i}\rVert_2,@normFloor)}}\allowbreak {}-@stopGradient\!\left[@unitVector{\frac{z_{b,i,k}}{\max(\lVert z_{b,i}\rVert_2,@normFloor)}}\right]\end{gathered}\right)^2}'
     text: 同じ入力を別々に変換し，片方の予測をもう片方のターゲット表現へ近づける．各方向でバッチ平均を取り，両方向の損失を足す．ターゲット側はオンライン側の重みの移動平均で更新する．
     keywords: BYOL 自己教師あり学習 負例なし
     related: [momentumEncoder, simClr]

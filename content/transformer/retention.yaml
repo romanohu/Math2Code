@@ -13,6 +13,7 @@ formulas:
     name: 過去の書き込みを一定の割合で減衰させる記憶
     symbol: 'S_t'
     formula: '@self=@retentionDecay @prevMemory+@kvWrite,\quad\allowbreak o_t^{\mathsf T}=@fastRead'
+    expanded: '@fastRead{o_t^{\mathsf T}}=\allowbreak @query{q_t}^{\mathsf T}\underbrace{\left(@retentionDecay^t @prevMemory{S_0}+\sum_{j=1}^t @retentionDecay^{t-j}@kvWrite{@key{k_j}@attnValue{v_j}^{\mathsf T}}\right)}_{@self}'
     text: 1ヘッドのRetentionで，位置の回転を適用済みのクエリとキーを受け取る．初期状態は0で，正規化層や出力ゲートは省く．過去の寄与が何時刻離れたかに応じて小さくなる．
     keywords: RetNet レテンション recurrent retention parallel retention
     related: [causalLinear, rope, ssd]

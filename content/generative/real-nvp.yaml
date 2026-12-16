@@ -13,6 +13,7 @@ formulas:
     name: アフィン結合層
     symbol: 'y'
     formula: '@self{y_1}=@passThrough,\quad @self{@coupledValue}=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet'
+    expanded: '@self{y_1}=@passThrough,\quad @self{@coupledValue}=x_2 e^{@couplingScale}+@shift,\quad\allowbreak @couplingLogdet{\log\lvert\det J\rvert=@couplingScale}'
     text: 入力を2つに分け，片方をそのまま残し，もう片方を伸縮して平行移動する．例は2次元で変換後のベクトルと対数行列式を返す．
     keywords: RealNVP coupling affine layer 正規化フロー
     related: [normalizingFlow]
@@ -31,12 +32,14 @@ formulas:
     name: 対数スケール
     symbol: 's(x_1)'
     formula: '@self=x_1/2'
+    inline: true
     text: 例では第1成分を半分にした値である．指数を取ることで倍率は必ず正になる．
 
   shift:
     name: シフト
     symbol: 't(x_1)'
     formula: '@self=x_1^2'
+    inline: true
     text: 例では第1成分の二乗を使う．逆変換ではこの項を先に引いてから倍率で割る．
 
   couplingLogdet:

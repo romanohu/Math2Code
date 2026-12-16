@@ -11,6 +11,7 @@ formulas:
     name: 任意の時刻への拡散
     symbol: 'x_t'
     formula: '@self=@signalCoeff\,@cleanSample\allowbreak +@noiseCoeff\,@diffusionNoise'
+    inline: false
     text: 1ステップずつ計算しなくても，元データから時刻tのサンプルを直接作れる．逐次計算と同じ条件付き分布になるが，個々の乱数列が同じになるとは限らない．
     keywords: q sample forward diffusion 拡散モデル denoising
     related: [forwardStep]

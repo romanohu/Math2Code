@@ -13,6 +13,7 @@ formulas:
     name: 線形に増やす分散
     symbol: '\beta_t'
     formula: '@self=@betaStart+\frac{@diffusionTime-1}{@diffusionLength-1}(@betaEnd-@betaStart)'
+    inline: false
     text: 1ステップで加えるガウスノイズの分散を，始点から終点まで等間隔に並べる．各値は0より大きく1未満である．時刻tの値はコードの配列のt−1番目にある．
     keywords: DDPM beta schedule linear scheduler
 

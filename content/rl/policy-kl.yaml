@@ -11,6 +11,7 @@ formulas:
     name: 方策の変化量
     symbol: '\bar D_{\mathrm{KL}}(\theta)'
     formula: '@self=@mean\!\left[ @kl\big(@oldActionDist\parallel @newActionDist\big)\right]'
+    expanded: '@self=@mean\allowbreak @kl{\sum_{@action=0}^{K-1}\begin{gathered}@oldActionDist{@old}\allowbreak {}\cdot\log\!\left(\frac{@oldActionDist{@old}}{@newActionDist{@policy}}\right)\end{gathered}}'
     text: 更新前の方策で訪れた状態ごとに，行動分布のKLダイバージェンスを求めて平均する．TRPOの原論文に合わせて更新前を第1引数，候補を第2引数に取る．
     keywords: 平均KL制約 Trust Region 方策の距離
     related: [kl]

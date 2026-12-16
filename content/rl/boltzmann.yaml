@@ -14,6 +14,7 @@ formulas:
     name: 行動価値の差を反映した探索確率
     symbol: '\pi(a\mid s)'
     formula: '@self=\allowbreak @softmax\!\left(\frac{@current{Q(s,\cdot)}}{@temperature}\right)_a'
+    expanded: '@self=@softmax{\frac{\exp(@current/@temperature)}{\displaystyle\sum_{b}\exp(@current{Q(s,b)}/@temperature)}}'
     text: すべての行動に価値に応じた確率を割り当てる．温度が低いほど最大値の行動に集中し，高いほど一様分布に近づく．同じ価値の単位を保って温度を比較する．
     keywords: Softmax exploration Boltzmann policy 探索と活用
     related: [epsilonGreedy, tempered]

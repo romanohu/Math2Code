@@ -13,6 +13,7 @@ formulas:
     name: アドバンテージ
     symbol: '\hat A_t'
     formula: '@self=\sum_{\ell=0}^{@horizon -t-1}(@gamma @lambda)^\ell @delta{\delta_{t+\ell}}'
+    expanded: '@self=\sum_{\ell=0}^{@horizon-t-1}(@gamma @lambda)^\ell\,@delta{\left[@reward{R_{t+\ell}}+@gamma @value{V(s_{t+\ell+1})}-@value{V(s_{t+\ell})}\right]}'
     text: 選んだ行動が，その状態での平均的な行動よりどれだけ良かったかを推定する．ここでは将来のTD誤差を重み付きで足すGAEを使う．
     keywords: GAE advantage generalized advantage estimation
     related: [advantage]

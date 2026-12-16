@@ -13,6 +13,7 @@ formulas:
     name: 検証データで選ぶ温度
     symbol: '\tau^*'
     formula: '@self=\arg\min_{@temperature>0}\allowbreak @crossEntropy\!\left(@scaledLogits,y\right)'
+    expanded: '@self=\arg\min_{@temperature>0}\allowbreak @crossEntropy{\left[-@average\log @prob{\frac{\exp(@scaledLogits{@classLogit{z_{i,@target}}/@temperature})}{\sum_j\exp(@scaledLogits{@classLogit/@temperature})}}\right]}'
     text: モデルを固定し，検証データで交差エントロピーが小さくなる温度を選ぶ．例は4候補の中で最小のものを探す．正の温度で割っても予測クラスの順位は変わらない．
     keywords: 温度スケーリング 校正 temperature scaling 確率校正
     related: [tempered, ece]

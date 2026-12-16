@@ -13,6 +13,7 @@ formulas:
     name: ゲート付き線形ユニット
     symbol: '\operatorname{GLU}'
     formula: '@self(@signal,@gateInput)=@signal\odot @sigmoid(@gateInput)'
+    expanded: '@self(@signal,@gateInput)=@signal\odot @sigmoid{\frac{1}{1+\exp(-@gateInput)}}'
     text: 一方の特徴をもう一方から作った0〜1の重みで調整する．実装では最後の軸を等分して，前半を信号，後半をゲートの入力に使う．
     keywords: Gated Linear Unit ゲーティング
 

@@ -29,6 +29,7 @@ formulas:
     name: 回帰係数の事後平均
     symbol: 'm'
     formula: '@self=@ridge,\quad @penaltyStrength=@priorPrecision @observationVariance'
+    inline: false
     text: 事前精度と観測分散の積を正則化係数にしたリッジ回帰と同じ解になる．例では積が1で，全ての重みに同じ正則化がかかる．
 
   bayesCov:

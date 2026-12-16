@@ -14,6 +14,7 @@ formulas:
     name: 観測と終点を固定した対数確率
     symbol: 'a_t(j)'
     formula: '@hmmFirst,\quad\allowbreak @self=\log @hmmEmit\allowbreak +@logSumExp_i(@hmmIncoming)'
+    expanded: '@hmmFirst,\quad\allowbreak @self=\log @hmmEmit\allowbreak {}+@logSumExp{\log\!\left(\sum_i @hmmIncoming{@markovTrans\,e^{@hmmForward{a_{t-1}(i)}}}\right)}'
     text: 最初から時刻tまでの観測を得て，状態jで終わる全経路の確率を足し，対数を取った量である．同じ終点の経路をまとめれば，状態数Kに対して各時刻をKの2乗に比例する計算量で処理できる．
     keywords: forward algorithm alpha アルファ 動的計画法 対数領域
     related: [hmmJoint]

@@ -13,6 +13,7 @@ formulas:
     name: 直接選好最適化
     symbol: '\mathcal L_{\mathrm{DPO}}'
     formula: '@self=-\log @sigmoid\!\big(@dpoBeta\,[\,@implicitWin-@implicitLose\,]\big)'
+    expanded: '@self=\allowbreak -\log @sigmoid{\frac{1}{1+\exp\!\left(-@dpoBeta\left[@implicitWin-@implicitLose\right]\right)}}'
     text: 選ばれた回答と選ばれなかった回答で，参照モデルからの対数確率の変化を比べる．両方の変化が同じなら1ペアの損失はlog 2である．
     keywords: 直接選好最適化 preference alignment
     related: [rewardModel]

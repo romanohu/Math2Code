@@ -13,6 +13,7 @@ formulas:
     name: 正解分布に一様分布を混ぜる操作
     symbol: 'q_i'
     formula: '@self=(1-@smoothAmount)@indicator+\frac{\epsilon}{@count}'
+    expanded: '@self=\begin{cases}1-@smoothAmount+\frac{@smoothAmount}{@count}&@indicator{i=y}\\[4pt]\frac{@smoothAmount}{@count}&@indicator{i\ne y}\end{cases}'
     text: 正解だけに確率1を置く代わりに，全クラスに少しずつ確率を配る．例は3クラスで割合0.3なので，正解0.8，ほかは各0.1の分布で交差エントロピーを計算する．
     keywords: LabelSmoothing ラベルスムージング soft labels
     related: [crossEntropy, crossDist]

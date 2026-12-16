@@ -11,6 +11,7 @@ formulas:
     name: 1回の入力が後の出力に与える影響
     symbol: 'k_\ell'
     formula: '@self=@ssmC^{\mathsf T}@ssmPower @ssmB,\quad\allowbreak @causalConv{y_t}=\sum_{\ell=0}^t @self\,@causalSample{x_{t-\ell}}'
+    expanded: '@causalConv{y_t}=\sum_{\ell=0}^t \underbrace{@ssmC^{\mathsf T}@ssmPower @ssmB}_{@self}\,@causalSample{x_{t-\ell}}'
     text: 初期状態0で係数が一定なら，状態空間モデルを因果畳み込みとして計算できる．最初の入力だけを1にしたときの出力列がカーネルになる．例は状態空間モデルのページと同じ入力と係数を使う．
     keywords: S4 インパルス応答 長い畳み込み convolutional representation
     related: [ssm]

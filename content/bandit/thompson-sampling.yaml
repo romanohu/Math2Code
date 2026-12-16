@@ -13,6 +13,7 @@ formulas:
     name: 事後分布を使った腕の選択
     symbol: 'a_t'
     formula: '@posteriorDraw\sim @betaUpdate{\operatorname{Beta}(a_i,b_i)},\allowbreak \qquad @self=\arg\max_i @posteriorDraw'
+    expanded: '@posteriorDraw\sim @betaUpdate{\operatorname{Beta}\!\left(@successShape{1+@successes{k_i}},\,@failureShape{1+@trials{n_i}-@successes{k_i}}\right)},\allowbreak\quad @self=\arg\max_i @posteriorDraw'
     text: 各腕について成功確率の事後分布から独立に1回ずつ値を引き，最大の腕を選ぶ．事後平均だけで決める場合と違い，観測数の少ない腕も選ばれうる．例では乱数の種を固定する．
     keywords: トンプソンサンプリング Thompson sampling TS ベイズバンディット
     related: [ucb]

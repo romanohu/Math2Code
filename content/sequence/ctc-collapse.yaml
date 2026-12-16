@@ -13,6 +13,7 @@ formulas:
     name: 時刻ごとの経路からラベル列への変換
     symbol: '\mathcal B'
     formula: '@self(@ctcPath)=@ctcStrip_{\!@ctcBlank}\!\left(@ctcRuns(@ctcPath)\right)'
+    expanded: '@self(@ctcPath)=\allowbreak \left(@ctcPath{\pi_t}\right)_{1\leq t\leq T:\ @ctcStrip{\pi_t\ne @ctcBlank},\ @ctcRuns{t=1\,\lor\,\pi_t\ne\pi_{t-1}}}'
     text: 音声の複数フレームに同じ文字が現れても，連続する部分は1文字にまとめる．そのあと空白を消す．順序を入れ替えると，空白で区切った同じ文字まで1文字になる．
     keywords: CTC collapse blank 重複除去 unique_consecutive
 

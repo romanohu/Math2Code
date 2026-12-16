@@ -10,6 +10,7 @@ formulas:
     name: 勾配をもう一度微分した行列
     symbol: 'H_f'
     formula: '@self=J_{@gradVector}=\begin{pmatrix}@secondPartial{f_{xx}}&@mixed{f_{xy}}\\@mixed{f_{yx}}&@secondPartial{f_{yy}}\end{pmatrix}'
+    expanded: '@self=\begin{pmatrix}@secondPartial{2}&@mixed{1}\\@mixed{1}&@secondPartial{2}\end{pmatrix},\quad\allowbreak @gradVector{\nabla f}=\begin{pmatrix}@partialX\\@partialY\end{pmatrix}'
     text: スカラー関数の曲がり方を表す．偏微分と勾配のページと同じ2次関数を使う．この例では対角が2，それ以外が1の行列になり，評価する点には依存しない．
     keywords: ヘシアン Hessian 2階微分 二階偏微分 曲率
     related: [jacobian]

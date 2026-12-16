@@ -14,6 +14,7 @@ formulas:
     name: サンプルごとに残差分岐を落とす正則化
     symbol: 'Y_i'
     formula: '@self=@layerInput{X_i}+@keepScale\,@pathMask\,@residualBranch{F(X_i)},\quad\allowbreak m_i\sim @bernoulli{\operatorname{Bernoulli}}(1-@dropRate)'
+    expanded: '@self=\allowbreak \begin{cases}@layerInput{X_i}&@pathMask=0\quad @bernoulli{(P=@dropRate)}\\[4pt]@layerInput{X_i}+@keepScale\,@residualBranch{F(X_i)}&@pathMask=1\quad @bernoulli{(P=1-@dropRate)}\end{cases}'
     text: あるサンプルで残差分岐を落としても，元の入力はそのまま次の層に届く．例は訓練時に残った分岐の出力を拡大する方式で，推論時は通常の残差接続に戻る．
     keywords: DropPath ドロップパス 確率的深さ regularization
     related: [residual, dropout]

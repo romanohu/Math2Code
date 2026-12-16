@@ -13,6 +13,7 @@ formulas:
     name: 頂点と辺を同時に集約する操作
     symbol: '(X'',A'')'
     formula: '@self=\big(@coarseNodes,\allowbreak \ @coarseEdges\big)'
+    expanded: '@self{(X''_{ac},A''_{ab})}=\allowbreak \left(\begin{gathered}@coarseNodes{\sum_i @assignment{@softmax{\frac{e^{U_{ia}}}{\sum_r e^{U_{ir}}}}}@nodeFeatures{Z_{ic}}},\allowbreak @coarseEdges{\sum_{i,j}@assignment{@softmax{\frac{e^{U_{ia}}}{\sum_r e^{U_{ir}}}}}@adjacency{A_{ij}}@assignment{@softmax{\frac{e^{U_{jb}}}{\sum_r e^{U_{jr}}}}}}\end{gathered}\right)'
     text: 各頂点を複数のクラスタに割合で割り当てる．同じ割り当て行列を特徴と隣接行列の両方に使い，例では3頂点のグラフを2頂点のグラフにまとめる．
     keywords: 階層的グラフプーリング 微分可能プーリング
     related: [graphPool]

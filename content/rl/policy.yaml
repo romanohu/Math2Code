@@ -4,6 +4,7 @@ formulas:
     short: '\pi_\theta'
     symbol: '\pi_\theta(@action\mid @state)'
     formula: '@self = @softmax(@state @theta)_{@action}'
+    expanded: '@self = @softmax{\dfrac{\exp((@state @theta)_{@action})}{\sum_{j=0}^{K-1}\exp((@state @theta)_j)}}'
     text: 状態から各行動の確率を出力する．ここでは線形モデルとSoftmaxで離散行動の分布を作り，実際に選んだ行動の対数確率を求める．
     keywords: policy Categorical softmax
 
@@ -12,6 +13,7 @@ formulas:
     short: '\pi_{\theta_{\mathrm{old}}}'
     symbol: '\pi_{\theta_{\mathrm{old}}}(@action\mid @state)'
     formula: '@self = @softmax(@state @oldTheta)_{@action}'
+    expanded: '@self = @softmax{\dfrac{\exp((@state @oldTheta)_{@action})}{\sum_{j=0}^{K-1}\exp((@state @oldTheta)_j)}}'
     text: データ収集時の方策である．更新の間は固定し，この確率には勾配を流さない．
     keywords: old policy
 

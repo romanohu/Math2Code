@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import katex from 'katex'
+import { layout, plainTex } from '../src/tex.ts'
 
 function check(condition, message) {
   if (!condition) throw new Error(message)
@@ -15,47 +16,96 @@ function read(path) {
   }
 }
 
-// Strip only our reference braces. Ordinary TeX groups, including nested ones, stay intact.
-function plainTex(formula) {
-  const groups = []
-  return formula.replace(/@\w+\{|\\[{}]|[{}]/g, token => {
-    if (token.startsWith('\\')) return token
-    if (token === '}') return groups.pop() ? '' : token
-    const marked = token.startsWith('@')
-    groups.push(marked)
-    return marked ? '' : token
-  })
+// Only a definition of this exact symbol can replace it in another expression.
+// Keep indexed expressions, constraints and numerical examples out of automatic substitution.
+function substitution({ formula, expanded, inline }, full = false) {
+  if (inline === false) return
+  const definition = (full ? expanded : formula)?.match(/^([^=]+?)\s*=\s*(.+)$/)
+  if (!definition) return
+  const [, lhs, rhs] = definition
+  const call = lhs.match(/^@self(\(@?\w+(?:,\w+)*\))?$/)
+  if (!inline && !call) return
+  let expression = ''
+  let depth = 0
+  let outer = ''
+  for (const token of rhs.match(/\\[{}]|\\[a-zA-Z]+|./g)) {
+    if (!depth && (token === '=' || /^\\(?:q?quad|approx)$/.test(token))) break
+    expression += token
+    if (['{', '(', '[', '\\{', '\\begin'].includes(token)) depth++
+    if (!depth) outer += token
+    if (['}', ')', ']', '\\}', '\\end'].includes(token)) depth--
+  }
+  const refs = Array.from(expression.matchAll(/@([a-zA-Z][a-zA-Z0-9]*)/g), match => match[1])
+  if ((!inline && !full && !refs.length) || refs.includes('self') || /[<>]|\\(?:Rightarrow|Longrightarrow|leq?|geq?|sim)\b/.test(outer)) return
+  const body = expression.trim().replace(/^\\allowbreak|\\allowbreak$/g, '').trim().replace(/(?:\\,)?,$/, '')
+  if (!body) return
+  const wrap = body.includes('\\allowbreak') && outer.includes('\\allowbreak')
+  return { body, wrap, group: /[+-]/.test(outer), refs, argument: call?.[1] }
 }
 
-function compilePart(id, source) {
+function compilePart(id, source, steps) {
   const item = source[id]
   const where = `${item.file} / ${id}`
-  function expand(text, stack) {
-    return text.replace(/@([a-zA-Z][a-zA-Z0-9]*)(\{)?/g, (_, name, brace) => {
+  function expand(text, stack, level = 0) {
+    return text.replace(/@([a-zA-Z][a-zA-Z0-9]*)(\{|\(@?\w+(?:,\w+)*\))?/g, (token, name, suffix, index) => {
       const key = name === 'self' ? id : name
       check(Object.hasOwn(source, key), `${where} — 未定義の参照 @${key}`)
-      if (brace) return `@${key}{`
-      check(!stack.includes(key), `${where} — symbol の循環参照 ${[...stack, key].join(' → ')}`)
-      return `@${key}{${expand(source[key].symbol, [...stack, key])}}`
+      if (suffix === '{') return `@${key}{`
+      const target = source[key]
+      const rule = level > 1 && target.full ? target.full : target.rule
+      // Only consume a function's argument when it matches the definition exactly.
+      if (suffix && (!level || key === id || suffix !== rule?.argument)) {
+        return expand('@' + name, stack) + expand(suffix, stack, level)
+      }
+      if (!level) {
+        check(!stack.includes(key), `${where} — symbol の循環参照 ${[...stack, key].join(' → ')}`)
+        return `@${key}{${expand(target.symbol, [...stack, key])}}`
+      }
+      // Keep the output, a function being called, and any recursive reference intact.
+      const tail = text.slice(index + token.length).replace(/^(?:\s|\\allowbreak)*/, '')
+      const output = /^(=|\\gets\b)/.test(tail) ||
+        /^}+(?:\s|\\allowbreak)*=/.test(tail) && /@self\{[^=]*$/.test(text.slice(0, index))
+      if (key === id || stack.includes(key) || output) return expand(token, [])
+      const call = /^(?:\\(?:!|left|[bB]igg?)\s*)*[(\[_]/.test(tail)
+      if (!rule || rule.argument !== suffix || call || rule.refs.some(ref => ref === id || stack.includes(ref))) {
+        if (suffix) return expand(token, [])
+        return `@${key}{${expand(target.symbol, [...stack, key], level)}}`
+      }
+      let body = expand(rule.body, [...stack, key], level - 1)
+      // A line break in a nested fraction or bracket belongs to the inner expression.
+      if (rule.wrap) body = '\\begin{gathered}' + body + '\\end{gathered}'
+      const delimited = (text[index - 1] === '{' && tail.startsWith('}')) ||
+        (text[index - 1] === '(' && /^(?:\\right)?\)/.test(tail))
+      if (!delimited && (rule.group || tail.startsWith('^'))) body = '\\left(' + body + '\\right)'
+      return `@${key}{${body}}`
     })
   }
 
   const symbol = expand(item.symbol, [id])
   const marked = item.formula ? expand(item.formula, []) : symbol
-  const formula = marked.replaceAll('\\allowbreak', '')
-  const compact = marked !== formula
-    ? `\\begin{gathered}${marked.replaceAll('\\allowbreak', '\\\\[5pt]')}\\end{gathered}` : undefined
+  const { formula, compact, tex } = layout(marked)
   const refs = [...new Set(Array.from(formula.matchAll(/@(\w+)\{/g), match => match[1]))]
     .filter(key => key !== id)
-  const tex = plainTex(formula)
   const short = item.short ?? plainTex(symbol)
+  const layouts = [{ formula, compact, tex }]
+  if (steps) {
+    for (let level = 1; ; level++) {
+      const expression = expand(item.expanded ?? item.formula ?? item.symbol, [], level)
+      const next = layout(expression)
+      if (next.formula === layouts.at(-1).formula) break
+      steps.push(expression)
+      layouts.push(next)
+    }
+  }
   try {
     katex.renderToString(short)
-    katex.renderToString(tex)
-    for (const value of [formula, compact].filter(Boolean)) {
-      katex.renderToString(value.replace(/@(\w+)\{/g, '\\htmlData{part=$1}{'), {
-        displayMode: true, strict: false, trust: ctx => ctx.command === '\\htmlData',
-      })
+    for (const step of layouts) {
+      katex.renderToString(step.tex)
+      for (const value of [step.formula, step.compact].filter(Boolean)) {
+        katex.renderToString(value.replace(/@(\w+)\{/g, '\\htmlData{part=$1}{'), {
+          displayMode: true, strict: false, trust: ctx => ctx.command === '\\htmlData',
+        })
+      }
     }
   } catch (error) {
     throw new Error(`${where} — ${error.message}`)
@@ -134,14 +184,21 @@ export function loadCatalog(dir = 'content') {
       check(/^[a-zA-Z][a-zA-Z0-9]*$/.test(id) && id !== 'self', `${file} — 数式ID ${id} が不正`)
       check(!Object.hasOwn(source, id), `${file} — 数式ID ${id} は ${source[id]?.file} で定義済み`)
       check([item.name, item.symbol, item.text].every(value => typeof value === 'string' && value.trim()), `${file} / ${id} — name，symbol，text が必要`)
+      check(item.expanded === undefined || typeof item.expanded === 'string' && item.expanded.trim(), `${file} / ${id} — expanded には展開式を指定`)
+      check(item.inline === undefined || typeof item.inline === 'boolean', `${file} / ${id} — inline は true または false`)
       source[id] = { ...item, file }
     }
     if (example) examples[file] = example
   }
 
+  const expansions = Object.fromEntries(groups.flatMap(group => group.lessons.map(page => [page.root, []])))
+  for (const item of Object.values(source)) {
+    item.full = substitution(item, true)
+    item.rule = substitution(item) ?? item.full
+  }
   const definitions = new Map()
   for (const id of Object.keys(source)) {
-    const part = compilePart(id, source)
+    const part = compilePart(id, source, expansions[id])
     parts[id] = part
     if (source[id].formula) {
       const key = part.tex.replace(/\s/g, '')
@@ -178,6 +235,12 @@ export function loadCatalog(dir = 'content') {
         for (const ref of parts[id].refs) ids.add(ref)
       }
       page.ids = [...ids]
+      page.expandable = expansions[root].length > 0
+      for (const step of expansions[root]) {
+        for (const [, key] of step.matchAll(/@(\w+)\{/g)) {
+          check(ids.has(key), `${file} — 展開式の @${key} が主式にない`)
+        }
+      }
       check(new Set(legend).size === legend.length && legend.length <= 4, `${file} — legend は異なる1〜4項`)
       for (const id of legend) check(parts[root].refs.includes(id), `${file} — legend の ${id} が主式にない`)
     }
@@ -192,6 +255,6 @@ export function loadCatalog(dir = 'content') {
   for (const [file, example] of Object.entries(examples)) {
     resolved[file] = example.uses === undefined ? example : includeExamples(file, examples, parts)
   }
-  return { groups: groups.filter(group => group.lessons.length), parts, examples: resolved }
+  return { groups: groups.filter(group => group.lessons.length), parts, examples: resolved, expansions }
 }
 

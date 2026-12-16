@@ -10,6 +10,7 @@ formulas:
     name: 差分による勾配の確認
     symbol: 'f''(x)'
     formula: '@self\approx\frac{@plusPoint-@minusPoint}{2@increment}'
+    expanded: 'f(x)=x^3\quad\Rightarrow\quad\allowbreak @self\approx\frac{@plusPoint{(x+h)^3}-@minusPoint{(x-h)^3}}{2@increment}=3x^2+@increment^2'
     text: 左右に同じ距離だけ離れた2点から傾きを近似する．滑らかな関数では誤差は刻み幅の二乗に比例して小さくなるが，幅が小さすぎると丸め誤差が増える．
     keywords: finite difference 数値微分 gradient check
     related: [derivative]

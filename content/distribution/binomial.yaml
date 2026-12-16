@@ -18,6 +18,7 @@ formulas:
     name: 成功する位置の選び方
     symbol: '\binom{@trials}{@successes}'
     formula: '@self=\frac{n!}{k!(n-k)!}'
+    inline: true
     text: n回のどの位置で成功するかを選ぶ組み合わせ数である．例では階乗の代わりに対数ガンマ関数を使う．
     keywords: combination n choose k
 

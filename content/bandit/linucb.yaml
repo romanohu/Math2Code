@@ -13,6 +13,7 @@ formulas:
     name: 文脈に対する予測と不確実性の和
     symbol: 'a_t'
     formula: '@self=\arg\max_a\allowbreak \big(@linearPayoff+@linearBonus\big)'
+    expanded: '@self=\arg\max_a\allowbreak \left[\begin{gathered}@linearPayoff{@contextVec^{\mathsf T}@inverse{@armDesign^{-1}}@armResponse}\allowbreak {}+@linearBonus{\alpha @sqrt{\sqrt{@contextVec^{\mathsf T}@inverse{@armDesign^{-1}}@contextVec}}}\end{gathered}\right]'
     text: 各腕に別々の線形回帰モデルを持ち，予測報酬とその文脈での不確実性から腕を選ぶ．例では腕ごとに正定値の行列Aとベクトルbを与える．
     keywords: LinUCB contextual bandits 文脈付きバンディット disjoint
     related: [ucb]

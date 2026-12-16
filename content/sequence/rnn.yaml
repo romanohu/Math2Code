@@ -14,6 +14,7 @@ formulas:
     name: 隠れ状態の1ステップ更新
     symbol: 'h_t'
     formula: '@self=@tanh(@rnnInput+@rnnHidden)'
+    expanded: '@self{h_t}=\allowbreak @tanh\!\left(@rnnInput+@rnnHidden{W_h @hiddenPrev{@tanh\!\left(@rnnInput{W_x @seqInput{x_{t-1}}}+@rnnHidden{W_h @hiddenPrev{h_{t-2}}}\right)}}\right)\allowbreak \quad(t\geq 2)'
     text: 現在の入力と1つ前の隠れ状態を別々に線形変換し，合計にtanhを適用する．例ではバイアスを省き，行ベクトルを並べたバッチで計算する．
     keywords: Elman network simple RNN 再帰型ニューラルネットワーク 回帰型 RNNCell
 

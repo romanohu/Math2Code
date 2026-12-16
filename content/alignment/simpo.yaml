@@ -13,6 +13,7 @@ formulas:
     name: 応答の長さをそろえて比べる損失
     symbol: 'L_{\rm SimPO}'
     formula: '@self=-\log @sigmoid\big(\allowbreak @prefScale(@avgResponse{\bar\ell_w}-@avgResponse{\bar\ell_l})-@prefMargin\big)'
+    expanded: '@self=-\log\allowbreak @sigmoid{\frac{1}{1+\exp\!\left(@prefMargin-@prefScale\left[\begin{gathered}@avgResponse{\frac{@responseLog{\sum_{t=1}^{n_w}\log\pi_\theta(y_{w,t}\mid x,y_{w,<t})}}{@responseLength{n_w}}}\allowbreak {}-@avgResponse{\frac{@responseLog{\sum_{t=1}^{n_l}\log\pi_\theta(y_{l,t}\mid x,y_{l,<t})}}{@responseLength{n_l}}}\end{gathered}\right]\right)}}'
     text: 参照モデルを使わず，選ばれた回答wと比較対象lのトークンあたりの対数確率を比べる．例の1組目では対数確率の合計だけならwのほうが低いが，長さで割るとwが上回る．
     keywords: Simple preference optimization length normalization reference free
     related: [dpo, sft]

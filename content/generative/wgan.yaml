@@ -13,6 +13,7 @@ formulas:
     name: クリティックの損失
     symbol: 'L_C'
     formula: '@self=\mathbb E_z[@fakeCritic]\allowbreak -\mathbb E_x[@realCritic]'
+    expanded: '@self\approx\frac1M\sum_{j=1}^M @fakeCritic{C(G(z_j))}\allowbreak {}-\frac1N\sum_{i=1}^N @realCritic{C(x_i)}'
     text: 本物に高い点数，生成例に低い点数を付けるようにクリティックを学習する．確率への変換は行わない．例は1リプシッツ制約を別に課すとしたときの最小化用の目的関数である．
     keywords: Wasserstein distance Earth Mover critic ワッサースタイン距離
     related: [gan]

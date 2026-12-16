@@ -14,6 +14,7 @@ formulas:
     name: 記録された行動をまねる損失
     symbol: 'L_{\rm BC}'
     formula: '@self=-@average\allowbreak @chosenLogProb{\log\pi_\theta(@expertAction\mid s_i)}'
+    expanded: '@self=-@average\allowbreak @chosenLogProb{\log @softmax{\frac{\exp(z_{i,@expertAction})}{\sum_b\exp(z_{i,b})}}}'
     text: 専門家の状態と行動のペアを教師データとして方策を学ぶ．例では離散行動を使うため，分類の交差エントロピーと同じ計算になる．報酬の観測や環境とのやり取りは要らない．
     keywords: Behavioral cloning BC 模倣学習 imitation learning オフライン強化学習
     related: [crossEntropy, reinforce]

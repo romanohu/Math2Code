@@ -10,6 +10,7 @@ formulas:
     name: 多層パーセプトロン
     symbol: 'f'
     formula: '@self(@layerInput)=@affine{L_2}(@hiddenLayer)'
+    expanded: '@self(@layerInput)_{ij}=\allowbreak @affine{b_{2j}+\sum_{h=1}^{m} W_{2,jh}\,@hiddenLayer{@relu{\max\!\left(0,\,@affine{b_{1h}+\sum_{k=1}^{d}@layerInput{X_{ik}}W_{1,hk}}\right)}}}'
     text: 2つの全結合層の間にReLUを入れる．活性化関数を外すと，2つのアフィン変換は1つのアフィン変換にまとめられる．
     keywords: 多層パーセプトロン feedforward 順伝播
 

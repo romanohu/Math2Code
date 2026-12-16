@@ -14,6 +14,7 @@ formulas:
     name: 傾きの上限を1にした滑らかな損失
     symbol: '\ell_{\rm S1}'
     formula: '@self(@error{e})=\frac{@huber{\ell_\beta(e)}}{@smoothThreshold},\quad\beta>0'
+    expanded: '@self(@error)=\allowbreak @huber{\begin{cases}\dfrac{(@error)^2}{2@smoothThreshold}&|@error|\leq @smoothThreshold\\[5pt]|@error|-\dfrac{@smoothThreshold}{2}&|@error|>@smoothThreshold\end{cases}}\quad(\beta>0)'
     text: Huber損失をしきい値で割った損失である．βが1ならHuber損失と一致する．例ではβを2にして同じ予測を渡すので，Huber損失の半分になる．
     keywords: smooth_l1_loss SmoothL1Loss
 

@@ -13,6 +13,7 @@ formulas:
     name: 最も近い潜在コードへの置換
     symbol: 'z_q'
     formula: '@self=@codebook{e_{@codeIndex}},\quad\allowbreak @codeIndex=\arg\min_j\lVert @encoded-@codebook{e_j}\rVert_2^2'
+    expanded: '@self=@codebook{e_{\displaystyle @codeIndex{\arg\min_j\sum_{r=1}^d\left(@encoded{z_{e,r}}-@codebook{e_{jr}}\right)^2}}}'
     text: エンコーダの実数ベクトルを，辞書の中で最も近いベクトルに置き換える．例は各入力について辞書の行番号と置換後のベクトルを返す．
     keywords: vector quantization VQ 離散潜在変数 ベクトル量子化
     related: [euclidean, embedding]

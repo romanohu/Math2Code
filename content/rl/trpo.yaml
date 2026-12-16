@@ -13,6 +13,7 @@ formulas:
     name: 平均KLに制約を置く方策更新
     symbol: '\theta^+'
     formula: '@self=\underset{@theta}{\arg\max}\;@surrogate\quad\allowbreak \text{s.t.}\quad @policyKl\le @klLimit'
+    expanded: '\begin{gathered}@self=\underset{@theta}{\arg\max}\;\allowbreak @surrogate\\[18pt]\text{s.t.}\quad @policyKl\le @klLimit\end{gathered}'
     text: 更新前のデータで測った利得を，方策間の平均KLが上限に収まる範囲で最大化する．例は候補を1つ評価し，利得，平均KL，制約を満たすかを返す．PPOでは同じ確率比を使って利得をクリップする．
     keywords: TRPO 信頼領域方策最適化 トラストリージョン
     related: [ppo]
@@ -22,6 +23,7 @@ formulas:
     short: 'L(\theta)'
     symbol: '@mean\!\left[@raw\right]'
     formula: 'L(\theta)=@self'
+    expanded: '@self=@mean @raw{\begin{gathered}@ratio\allowbreak {}\cdot @adv\end{gathered}}'
     text: 行動を選んだ確率の比にアドバンテージを掛け，サンプル全体で平均する．更新前の方策とアドバンテージを固定し，候補側だけを微分する．
     keywords: surrogate objective policy gradient
 

@@ -13,6 +13,12 @@ formulas:
     name: クリップ付き目的関数
     symbol: 'L^{\mathrm{CLIP}}(\theta)'
     formula: '@self = @mean\big[\,@min\!\big(@raw,\;\allowbreak @bound\big)\,\big]'
+    expanded: >-
+      @self = @mean @min\allowbreak
+      \left\{\begin{gathered}
+      @raw{\begin{gathered}@ratio\allowbreak {}\cdot @adv,\end{gathered}}\\[16pt]
+      @bound{\begin{gathered}@clip{\min\!\left(\max\!\left(@ratio,1-@eps\right),1+@eps\right)}\allowbreak {}\cdot @adv\end{gathered}}
+      \end{gathered}\right\}
     text: 方策を更新する利得を，確率比が変わりすぎたときに抑える．この式を最大化するため，最小化用のコードでは符号を反転する．
     keywords: PPO-Clip clipped surrogate objective 方策損失
 
@@ -49,6 +55,7 @@ formulas:
     name: 経験平均
     symbol: '\hat{\mathbb E}_t'
     formula: '@self[f_t]=\frac{1}{N}\sum_{t=1}^{N}f_t'
+    expanded: '@self=\frac{1}{\lvert\mathcal B\rvert}\sum_{t\in\mathcal B}'
     text: ミニバッチに含まれるN個の値を足してNで割る．PPOでは時刻ごとの利得を，方策間の平均KLでは状態ごとのKLを平均する．
     keywords: 期待値 expectation mean
     related: [expectation]

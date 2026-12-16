@@ -13,6 +13,7 @@ formulas:
     name: クリティックへの勾配ペナルティ
     symbol: 'L_{\rm GP}'
     formula: '@self=@gradPenalty\,\mathbb E_{@interpolated}\!\left[\big(@lTwo{\lVert @criticGrad\rVert_2}-1\big)^2\right]'
+    expanded: '@self=@gradPenalty\,\mathbb E_{x,z,u}\allowbreak \left[\left(@lTwo{\sqrt{\sum_j\left(@criticGrad{\left.\frac{\partial C(v)}{\partial v_j}\right|_{v=@interpolated{u x+(1-u)G(z)}}}\right)^2}}-1\right)^2\right]'
     text: 本物と生成例の間で，入力に関する勾配の長さを1に近づける．この値をWGANのクリティック損失に加える．例では手で微分できる二次関数をクリティックに使う．
     keywords: gradient penalty Lipschitz 勾配ペナルティ
     related: [wgan]

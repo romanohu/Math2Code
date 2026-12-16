@@ -13,6 +13,7 @@ formulas:
     name: 区分線形のゲートを使うSwish
     symbol: '\operatorname{h\text{-}swish}'
     formula: '@self(@actX)=@actX\,@hardGate'
+    expanded: '@self(@actX)=@actX\,@hardGate{\frac{@relu6{\min\!\left(6,@relu{\max(0,@actX+3)}\right)}}{6}}'
     text: SiLUのシグモイドを折れ線で近似する．−3以下なら0，3以上なら入力をそのまま返す．間では入力とゲートを掛けるので2次関数になる．
     keywords: Hardswish h-swish ハードスウィッシュ
     related: [silu]

@@ -13,6 +13,7 @@ formulas:
     name: 特異値を反転した逆変換
     symbol: 'A^+'
     formula: '@self=@rightBasis{V}\,@reciprocalS\,@leftBasis{U^{\mathsf T}}'
+    expanded: '@self=\sum_{j:\,@singularValues{\sigma_j}>@svThreshold}@reciprocalS{\frac{1}{@singularValues{\sigma_j}}}\,@rightBasis{v_j}\,@leftBasis{u_j^{\mathsf T}}'
     text: 長方形やランクの低い行列でも定義できる逆変換である．線形方程式の右辺に掛けると，残差を最小にする解の中で長さが最も短い解を得る．
     keywords: pinv 一般化逆行列 ムーア ペンローズ
     related: [inverse, svd]

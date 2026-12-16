@@ -11,6 +11,7 @@ formulas:
     name: 最も価値の高い行動で更新
     symbol: 'V_{k+1}(s)'
     formula: '@self=\max_a\allowbreak \big[ @iterationAction \big]'
+    expanded: '@self=\max_a\allowbreak \left[@iterationAction{\begin{gathered}@meanReward\allowbreak {}+@gamma\sum_{s''}@transition\allowbreak {}\cdot @estimatedNext\end{gathered}}\right]\allowbreak \quad(k\geq1)'
     text: 各行動の直後の報酬と，遷移先の価値の期待値を足し，最大のものを残す．割引率が1未満の有限な問題で，この操作を繰り返して最適な状態価値を求める．例は1回の更新．
     keywords: ベルマン最適方程式 動的計画法 最適価値関数
     related: [bellman, qLearning]
@@ -25,6 +26,7 @@ formulas:
   estimatedNext:
     name: 反復中の次状態の価値
     symbol: 'V_k(s'')'
+    expanded: '@self=\max_{a''}\left[\begin{gathered}@meanReward{R(s'',a'')}\allowbreak {}+@gamma\sum_{s''''}@transition{P(s''''\mid s'',a'')}V_{k-1}(s'''')\end{gathered}\right]'
     text: k回目の反復までに得た値．すべての状態の更新で同じ表を参照し，新しい値は別の表に書き出す．
 
 example:

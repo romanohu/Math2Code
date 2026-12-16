@@ -10,6 +10,7 @@ formulas:
     name: 対数ソフトマックス
     symbol: '\operatorname{logsoftmax}'
     formula: '@self(z)_i=\log @softmax(z)_i\allowbreak=@logit-@logSumExp(z)'
+    expanded: '@self(z)_i=@logit-@logSumExp{\log\!\left(@normalizer\right)}'
     text: クラスごとの対数確率は，ロジットから共通の正規化項を引いて求められる．確率を経由しないので，非常に小さい確率が0に丸められるのを避けられる．
     keywords: log_softmax 対数確率
     related: [crossEntropy]

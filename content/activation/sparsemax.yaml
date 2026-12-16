@@ -13,6 +13,7 @@ formulas:
     name: 確率単体への射影
     symbol: '\operatorname{sparsemax}'
     formula: '@self(z)_i=\allowbreak @positivePart{[@logit-@sparseCut(@supportSize)]_+}'
+    expanded: '@self(z)_i=\allowbreak @positivePart{\max\!\left(0,@logit-@sparseCut{\frac{@orderedTotal{\sum_{j=1}^{@supportSize}@orderedLogit{z_{(j)}}}-1}{@supportSize}}\right)}'
     text: ロジットに最も近い確率ベクトルをユークリッド距離で求める．全成分から同じ値を引き，負の部分を0にする．入力が［1，0，−1］ならしきい値は0で，出力は［1，0，0］になる．
     keywords: スパースマックス sparsemax simplex projection 疎な確率分布
     related: [softmax, euclidean]
@@ -28,6 +29,7 @@ formulas:
     name: 正の確率を持つ要素数
     symbol: 'k^*'
     formula: '@self=\max\{k:\allowbreak @orderedLogit>@sparseCut(k)\}'
+    expanded: '@self=\max\{k:1+k@orderedLogit>@orderedTotal\}'
     text: 小さいスコアを加えても，最後の要素がしきい値より大きい間は候補に残せる．しきい値と等しい成分の確率は0なので数えない．
     keywords: support size 台の大きさ
 

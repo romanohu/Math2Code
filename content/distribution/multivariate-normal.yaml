@@ -10,6 +10,7 @@ formulas:
     name: 相関を含む正規分布の対数密度
     symbol: '\log p(x)'
     formula: '@self=-\tfrac12\big[d\log(2\pi)+@logDet\allowbreak +@mahalanobis\big]'
+    expanded: '@self=-\tfrac12\left[\begin{gathered}d\log(2\pi)+@logDet\allowbreak {}+@mahalanobis{\sum_i\left[(L^{-1}(x-@mvMean))_i\right]^2}\end{gathered}\right],\quad\allowbreak @mvCov{\Sigma}=LL^{\mathsf T}'
     text: 複数の成分をまとめて扱う正規分布である．平均からの距離を，分散の大きさと相関を考慮して測る．例ではdが2のベクトル1個を評価する．
     keywords: 多次元ガウス MultivariateNormal
     related: [normalLog]
@@ -24,6 +25,7 @@ formulas:
     name: 分布の共分散行列
     symbol: '\Sigma'
     formula: '@self=@transpose{\Sigma^{\mathsf T}},\quad \Sigma\succ0'
+    inline: false
     text: 対角に各成分の分散，対角以外に成分間の共分散を持つ．この密度の式では正定値な行列を使う．
     keywords: covariance
     related: [covMatrix, cholesky]
@@ -32,6 +34,7 @@ formulas:
     name: 対数行列式
     symbol: '\log\det @mvCov'
     formula: '@self=2\sum_i\log L_{ii}'
+    inline: true
     text: 共分散行列をLLᵀと分解すると，対角成分の対数の和から求まる．行列式を先に計算したときの桁あふれを避けられる．
     keywords: log determinant slogdet
     related: [cholesky, determinant]

@@ -11,6 +11,7 @@ formulas:
     name: 遷移行列の再推定
     symbol: 'A^{\rm new}_{ij}'
     formula: '@self=\frac{@expectedJumps}{@jumpTotal},\quad\allowbreak @expectedJumps=\sum_{t=1}^{T-1}@pairPosterior'
+    expanded: '@self=\allowbreak \frac{@expectedJumps{\sum_{t=1}^{T-1}@pairPosterior{\exp\!\left(@hmmForward{a_t(i)}+\log @markovTrans{A_{ij}}+@hmmFuture{\log @hmmEmit{B_j(x_{t+1})}+@hmmBackward{b_{t+1}(j)}}-@hmmLikelihood{\ell}\right)}}}{@jumpTotal{\displaystyle\sum_k @expectedJumps{\sum_{t=1}^{T-1}@pairPosterior{\exp\!\left(@hmmForward{a_t(i)}+\log @markovTrans{A_{ik}}+@hmmFuture{\log @hmmEmit{B_k(x_{t+1})}+@hmmBackward{b_{t+1}(k)}}-@hmmLikelihood{\ell}\right)}}}}'
     text: HMMのEM法から遷移行列の更新を取り出す．状態列が未知なので，各遷移の回数を事後確率で数える．例では1系列を使い，各状態から少なくとも1回は遷移する可能性があるとする．
     keywords: Baum Welch バウムウェルチ HMM M-step
     related: [hmmPosterior, emUpdate]

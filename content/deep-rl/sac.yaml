@@ -13,6 +13,7 @@ formulas:
     name: エントロピーを含む方策損失
     symbol: 'J_\pi'
     formula: '@self=\mathbb E_{s\sim\mathcal D,\,a\sim\pi(\cdot\mid s)}\big[\allowbreak @sacAlpha\,@sampledActionLog-@sacQ\big]'
+    expanded: '@self\approx\frac1N\sum_{i=1}^N\allowbreak\left[\begin{gathered}@sacAlpha\,@sampledActionLog{\log\pi_\theta(a_i\mid s_i)}\allowbreak {}-@sacQ{\min\!\left(Q_{\phi_1}(s_i,a_i),Q_{\phi_2}(s_i,a_i)\right)}\end{gathered}\right]'
     text: 行動価値の大きさと方策の多様性を両立させる．状態は経験再生から選び，現在の方策から行動を再パラメータ化してサンプルする．例は計算済みの対数密度と2つのQ値を受け取る部分である．
     keywords: maximum entropy RL 連続制御
     related: [actorCritic, policyEntropy]

@@ -13,6 +13,7 @@ formulas:
     name: 画像をトークン列にする変換
     symbol: 'z_i'
     formula: '@self=@patchWeight\,\operatorname{vec}(@imagePatch)+@patchBias'
+    expanded: '(@self)_r=@patchBias{b_r}+\allowbreak\sum_{c=0}^{C-1}\sum_{u,v=0}^{P-1}@patchWeight{E_{r,\,cP^2+uP+v}}\,@imagePatch{(X_i)_{cuv}}'
     text: 画像を重ならないパッチに分け，同じ線形変換を各パッチに適用する．カーネル幅とストライドをともにパッチ幅にすると，Conv2dで一度に計算できる．例の出力は1枚×4パッチ×2特徴である．
     keywords: ViT patch embedding image transformer vision transformer
     related: [unfold, conv, selfAttention]

@@ -11,6 +11,7 @@ formulas:
     name: 新しい観測値の予測平均と予測分散
     symbol: 'y_\star\mid x_\star,X,y'
     formula: '@self\sim\allowbreak @normalPdf{\mathcal N}\big(@predictiveMean,\,@observationVariance+@weightUncertainty\big)'
+    expanded: '@self\sim\allowbreak @normalPdf{\mathcal N\!\left(\begin{gathered}@predictiveMean{@queryPoint^{\mathsf T}@bayesMean{@bayesCov{@weightPrecision^{-1}}\frac{X^{\mathsf T}@responseVector{y}}{@observationVariance}}},\allowbreak @observationVariance+@weightUncertainty{@queryPoint^{\mathsf T}@bayesCov{@weightPrecision^{-1}}@queryPoint}\end{gathered}\right)}'
     text: 予測平均には重みの事後平均を使う．予測分散は，観測そのもののノイズと，重みをまだ正確に知らないことによる分散の和である．実装は各入力で平均と分散を返す．
     keywords: Bayesian prediction aleatoric epistemic uncertainty 事後予測分布
     related: [linearPosterior, linearRegression]

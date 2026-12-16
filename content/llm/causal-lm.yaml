@@ -23,6 +23,7 @@ formulas:
     short: '\ell_t'
     symbol: '-\log p_\theta(@tokenId{i_{t+1}}\mid @prefix)'
     formula: '@self=-@logSoftmax(z_t)_{i_{t+1}}'
+    expanded: '@self=-@logSoftmax{\log\frac{\exp(z_{@tokenId{i_{t+1}}}(@prefix{i_{0:t}}))}{\sum_{j=0}^{@vocabSize-1}\exp(z_j(@prefix{i_{0:t}}))}}'
     text: 時刻tまでの情報だけから正解の次トークンを予測する．正解に割り当てた確率が低いほど，この項は大きくなる．
     keywords: token NLL
 

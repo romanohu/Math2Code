@@ -10,6 +10,7 @@ formulas:
     name: 標準正規分布の累積分布関数
     symbol: '\Phi'
     formula: '@self(@cdfPoint)=\frac12\left(1+@erf\frac{x}{@sqrt{\sqrt{2}}}\right)'
+    expanded: '@self(@cdfPoint)=\frac12\left(1+@erf{\frac{2}{@sqrt{\sqrt{\pi}}}\int_0^{@cdfPoint/@sqrt{\sqrt2}}e^{-t^2}\,dt}\right)'
     text: 平均0，分散1の正規分布で，値がx以下になる確率である．左右対称なので0での値は0.5である．GELUではこの確率を入力に掛ける．
     keywords: normal CDF erf 累積分布関数
     related: [normalPdf]

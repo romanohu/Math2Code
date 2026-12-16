@@ -11,6 +11,7 @@ formulas:
     name: 報酬を得た時点までの比を使う推定
     symbol: '\hat V_{\rm PDIS}'
     formula: '@self=\frac1N\sum_i\sum_{t=0}^{T-1}\allowbreak @prefixContribution'
+    expanded: '@self=\frac1N\sum_i\sum_{t=0}^{T-1}\allowbreak @prefixContribution{@gamma^t\left(@trajectoryRatio{\prod_{k=0}^t @behaviorRatio{\frac{@policy{\pi_\theta(a_k^{(i)}\mid s_k^{(i)})}}{@behaviorProb{\mu(a_k^{(i)}\mid s_k^{(i)})}}}}\right)@reward{R_t^{(i)}}}'
     text: ある報酬を受け取ったあとに選んだ行動は，その報酬には影響しない．各報酬に，その時点までの行動の重要度比だけを掛ける．例では方策外評価のページと同じ2本の軌跡を使う．
     keywords: PDIS per decision importance sampling 逐次重点サンプリング
     related: [offPolicy, discounted]

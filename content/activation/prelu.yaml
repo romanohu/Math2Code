@@ -13,6 +13,7 @@ formulas:
     name: 負の傾きを学習するReLU
     symbol: '\operatorname{PReLU}'
     formula: '@self(x_c)=@positivePart{\max(0,x_c)}\allowbreak +@channelSlope\,@negativePart{\min(0,x_c)}'
+    expanded: '@self(x_c)=\begin{cases}@positivePart{x_c}&x_c>0\\@channelSlope\,@negativePart{x_c}&x_c\leq 0\end{cases}'
     text: チャネルごとに，入力が負のときの傾きも重みと一緒に学習する．例の1行目では同じ−2を入力しても出力は−0.2と−1に分かれる．
     keywords: Parametric ReLU パラメトリックReLU
     related: [leaky, relu]

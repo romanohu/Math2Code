@@ -11,6 +11,7 @@ formulas:
     name: 交差注意
     symbol: '\operatorname{CrossAttn}'
     formula: '@self(@query,@context)=\allowbreak @attention(Q,@key,@attnValue)'
+    expanded: '@self(@query,@context)_{i,:}=\allowbreak @attention{\sum_{j=1}^{M}\frac{\exp\!\left(\frac{@query{q_i}(@key{@context{c_j} W_K})^{\mathsf T}}{@scale}\right)}{\displaystyle\sum_{m=1}^{M}\exp\!\left(\frac{@query{q_i}(@key{@context{c_m} W_K})^{\mathsf T}}{@scale}\right)}\,@attnValue{@context{c_j} W_V}}'
     text: クエリとは別の系列からキーとバリューを作る．実装では射影済みのクエリを渡す．出力の行数はクエリ側の系列長と同じである．
     keywords: クロスアテンション Encoder–Decoder Attention エンコーダ デコーダ
     related: [selfAttention]

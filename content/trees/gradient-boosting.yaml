@@ -13,6 +13,7 @@ formulas:
     name: 負の勾配に木を当てはめる更新
     symbol: 'F_m(x)'
     formula: '@pseudoResidual=-\partial_{F_i}\ell(@truth,@pred{F_i}),\allowbreak\quad @self=F_{m-1}(x)+@learningRate @weakTree'
+    expanded: '@self{F_m(x_i)}=@pred{F_{m-1}(x_i)}\allowbreak {}+@learningRate @weakTree{@regTree{\frac1{|A(i)|}\sum_{j\in A(i)}@pseudoResidual{\left(@truth{y_j}-@pred{F_{m-1}(x_j)}\right)}}}'
     text: 前の段階の予測をFᵢとする．損失を下げる向きを求め，その値を新しい木で近似する．例では二乗誤差の半分を損失とし，しきい値を固定した深さ1の木を1本加える．
     keywords: GBDT GBM 勾配ブースティング回帰木 gradient boosted decision trees
     related: [gradVector, sgd]

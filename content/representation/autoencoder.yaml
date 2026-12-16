@@ -14,6 +14,7 @@ formulas:
     name: 圧縮した表現からの再構成
     symbol: 'L_{\rm AE}'
     formula: '@aeCode=f_\phi(x),\quad @aeDecode=g_\theta(@aeCode),\allowbreak \qquad @self=@aeError'
+    expanded: '@self=@aeError{\frac1d\sum_{i=1}^d\left((@aeDecode)_i-x_i\right)^2}'
     text: 入力そのものを正解として，小さなベクトルに圧縮してから元の次元に戻す．例では3次元から2次元に絞り，3番目の値をどう復元するかで誤差が変わる．
     keywords: AE 自己符号化器 auto encoder 次元削減 再構成
     related: [pca, vae]
@@ -22,6 +23,7 @@ formulas:
     name: エンコーダの出力
     symbol: 'z'
     formula: '@self=@relu(W_e x+b_e)'
+    expanded: '@self=@relu{\max(0,W_e x+b_e)}'
     text: 入力の特徴を少数の成分にまとめる．例では全結合層の後にReLUを適用する．
     related: [affine]
 

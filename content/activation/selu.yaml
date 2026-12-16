@@ -13,6 +13,7 @@ formulas:
     name: 出力の尺度を調整したELU
     symbol: '\operatorname{SELU}'
     formula: '@self(@actX)=@seluScale\,@elu{\operatorname{ELU}_{@seluAlpha}}(@actX)'
+    expanded: '@self(@actX)=@seluScale\,@elu{\begin{cases}@actX&x>0\\@eluNegative{@seluAlpha(e^{@actX}-1)}&x\leq 0\end{cases}}'
     text: 入力の分布や初期化についての仮定の下で，層を重ねても平均が0，分散が1に近づくようにELUの係数を選んだ関数である．
     keywords: Self Normalizing Neural Networks 自己正規化
 

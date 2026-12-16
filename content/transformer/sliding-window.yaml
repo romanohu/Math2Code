@@ -14,6 +14,7 @@ formulas:
     name: 直近の位置だけを見る注意
     symbol: 'O'
     formula: '@self=@softmax\big(@scores{S}+@windowMask\big)@attnValue'
+    expanded: '@self _{i,:}=\allowbreak @windowMask{\sum_{j=\max(1,i-@windowSize+1)}^{i}} @softmax{\frac{\exp\!\left(@scores{\frac{@query{q_i}^{\mathsf T}@key{k_j}}{@scale}}\right)}{@windowMask{\displaystyle\sum_{m=\max(1,i-@windowSize+1)}^{i}}\exp\!\left(@scores{\frac{@query{q_i}^{\mathsf T}@key{k_m}}{@scale}}\right)}}\,@attnValue{v_j}^{\mathsf T}'
     text: 因果マスクに古い位置も隠す制約を加える．例はバリューを単位行列にしているので，出力から各位置の重みを直接読める．実装は仕組みを示すため，全位置のマスクを作る．
     keywords: スライディングウィンドウ 局所注意 local attention SWA Mistral
     related: [causal, kvCache]

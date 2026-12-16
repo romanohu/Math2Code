@@ -17,6 +17,7 @@ formulas:
     name: 負の入力の指数
     symbol: 'e^{-@actX}'
     formula: '@self=\frac{1-@sigmoid(x)}{@sigmoid(x)}'
+    inline: false
     text: 二値分類で負例の確率を正例の確率で割った比である．負の入力が大きいと指数があふれるため，実装では入力の符号に応じて式を変える．
 
 example:

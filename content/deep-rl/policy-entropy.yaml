@@ -11,6 +11,7 @@ formulas:
     name: 行動分布の不確実性
     symbol: '\mathcal H_t'
     formula: '@self=@entropy{H(@actionDist)}\,,\quad @actionDist=@softmax(z_t)'
+    expanded: '@self=@entropy{-\sum_{a=0}^{K-1}@actionDist{@softmax{\frac{e^{z_{t,a}}}{\sum_{j=0}^{K-1} e^{z_{t,j}}}}}\allowbreak \log @actionDist{@softmax{\frac{e^{z_{t,a}}}{\sum_{j=0}^{K-1} e^{z_{t,j}}}}}}'
     text: 状態ごとに行動分布のエントロピーを計算する．最大化する目的関数に正の係数で加えると，特定の行動に集中しすぎるのを抑える．
     keywords: 方策のエントロピー entropy bonus exploration 探索
     related: [ppo]

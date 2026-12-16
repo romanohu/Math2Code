@@ -10,6 +10,7 @@ formulas:
     name: 特徴量の共分散を並べた行列
     symbol: 'S'
     formula: '@self=\frac1{@numSamples-1}@transpose{X_c^{\mathsf T}}@centered'
+    expanded: '@self{S_{jk}}=\frac1{@numSamples-1}\sum_{i=1}^n \allowbreak @transpose{@centered{\left(X_{ij}-@sampleMean{\frac1n\sum_r X_{rj}}\right)}}@centered{\left(X_{ik}-@sampleMean{\frac1n\sum_r X_{rk}}\right)}'
     text: 行がサンプル，列が特徴量のデータを使う．対角成分は各特徴量の不偏分散，それ以外は特徴量間の共分散である．torch.covは各行を変数と見なすため，転置して渡す．
     keywords: covariance matrix torch.cov
     related: [cov, gramMatrix, trace]

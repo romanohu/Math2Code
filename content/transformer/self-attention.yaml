@@ -11,6 +11,7 @@ formulas:
     name: 自己注意
     symbol: '\operatorname{SelfAttn}'
     formula: '@self(@layerInput)=\allowbreak @attention(@queryProjection,@keyProjection,@valueProjection)'
+    expanded: '@self(@layerInput)_{i,:}=\allowbreak @attention{\sum_{j=1}^{N}\frac{\exp\!\left(\frac{@queryProjection{x_i W_Q}(@keyProjection{x_j W_K})^{\mathsf T}}{@scale}\right)}{\displaystyle\sum_{m=1}^{N}\exp\!\left(\frac{@queryProjection{x_i W_Q}(@keyProjection{x_m W_K})^{\mathsf T}}{@scale}\right)}\,@valueProjection{x_j W_V}}'
     text: 同じ系列からクエリ，キー，バリューを別々の重みで作る．各位置の出力は，同じ系列の全位置から集めた情報になる．
     keywords: 自己注意 QKV projection
 

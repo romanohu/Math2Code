@@ -10,6 +10,7 @@ formulas:
     name: 2次までの局所近似
     symbol: 'f(x+h)'
     formula: '@self\approx f(x)+@firstTerm\allowbreak+@secondTerm'
+    expanded: '@self{e^{x+@increment}}\approx e^x+@firstTerm{e^x @increment}+@secondTerm{\tfrac12 e^x @increment^2}'
     text: 関数の値に，傾きと曲がり方から求めた補正を加える．例では指数関数をxが0のまわりで近似し，hが0.1のときに1.105を得る．
     keywords: Taylor polynomial テイラー近似 マクローリン
 

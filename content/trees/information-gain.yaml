@@ -13,6 +13,7 @@ formulas:
     name: 分岐で減ったラベルの不確実性
     symbol: '\mathrm{IG}'
     formula: '@self=@entropy{H(Y)}-\allowbreak @conditionalEntropy{H(Y\mid @splitBranch)}'
+    expanded: '@self=@entropy{-\sum_{y:P(y)>0}P(y)\log P(y)}\allowbreak {}-@conditionalEntropy{\left[-\sum_{b=0}^1 @splitBranch{P(B=b)}\sum_{y:P(y\mid b)>0}P(y\mid b)\log P(y\mid b)\right]}'
     text: 分割前のエントロピーから，どちらの枝に進むかを知った後のエントロピーを引く．自然対数で測ると，例では半々の2クラスを完全に分離してlog 2ナットの情報を得る．
     keywords: ID3 情報ゲイン エントロピー利得 決定木
     related: [mutualInfo, giniDrop, treeSplit]

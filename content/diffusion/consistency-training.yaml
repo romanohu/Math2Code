@@ -13,6 +13,7 @@ formulas:
     name: ノイズ量が違う2つの予測の差
     symbol: 'L_{\rm CT}'
     formula: '@self=@mse{\operatorname{MSE}}\big(\allowbreak @consistentPred,\allowbreak \ @consistentRef\big)'
+    expanded: '@self=\allowbreak @mse{\frac1D\sum_{i=1}^D\left[\begin{gathered}@consistentPred{f_\theta(@cleanSample+t@sameNoise,t)_i}\allowbreak {}-@consistentRef{f_{\bar\theta}(@cleanSample+s@sameNoise,s)_i}\end{gathered}\right]^2}'
     text: 同じデータと乱数から隣り合う2つのノイズ水準の入力を作り，復元結果を近づける．例は原論文のConsistency Trainingで，時刻の組を固定し，距離には平均二乗誤差，重みには1を使う．
     keywords: consistency models 一貫性モデル 自己整合性 CT
     related: [edm]

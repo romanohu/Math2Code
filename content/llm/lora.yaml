@@ -21,6 +21,7 @@ formulas:
     name: 更新行列
     symbol: '@rankUp\cdot @rankDown'
     formula: '\Delta W=@self'
+    expanded: '@self=\left[\sum_{k=1}^{@loraRank}@rankUp{B_{ak}}@rankDown{A_{kb}}\right]_{ab}'
     text: 出力次元m，入力次元dの層で，追加の学習パラメータ数はrとm＋dの積である．実装では積を先に作る方法と入力を順に射影する方法を比較する．
     related: [matrixProduct]
 

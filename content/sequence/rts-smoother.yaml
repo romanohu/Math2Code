@@ -13,6 +13,7 @@ formulas:
     name: 未来の観測を使った過去の状態の再推定
     symbol: '(m_t^s,P_t^s)'
     formula: '@self{m_t^s}=@filteredMean+@rtsGain @smoothDelta,\quad\allowbreak @self{P_t^s}=@filteredCov+@rtsGain @smoothCovDelta @rtsGain^{\mathsf T}'
+    expanded: '\begin{gathered}@self{m_t^s}=@filteredMean\allowbreak {}+@rtsGain\allowbreak {}\cdot @smoothDelta,\\[14pt]@self{P_t^s}=@filteredCov\allowbreak {}+@rtsGain @smoothCovDelta\allowbreak {}\cdot @rtsGain^{\mathsf T}\end{gathered}'
     text: 最後の時刻ではフィルタの結果をそのまま使い，時刻を1つずつ戻る．例は時刻1の観測を取り込んだ結果を使い，初期位置の推定を0から0.2に，初速度の推定を1から1.05に直す．
     keywords: RTS smoother Kalman smoothing fixed interval smoothing 固定区間平滑化 カルマンスムーザ
     related: [kalmanPredict, kalmanUpdate, hmmPosterior]

@@ -14,6 +14,7 @@ formulas:
     name: しきい値ごとの真陽性と偽陽性
     symbol: 'C(t)'
     formula: '@self=(@tp{\mathrm{TP}(t)},@fp{\mathrm{FP}(t)}),\allowbreak \quad t\in @thresholdSet'
+    expanded: '@self=\left(\begin{gathered}@tp{\sum_i @binaryLabel{y_i}@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}},\allowbreak @fp{\sum_i (1-@binaryLabel{y_i})@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}\end{gathered}\right),\allowbreak\quad t\in @thresholdSet'
     text: しきい値を高い値から下げ，予測が負例から正例に変わるたびに件数を更新する．同じスコアの点は同時に変わるので，そのグループの末尾だけを残す．計算例では0.7の点が2件ある．
     keywords: 閾値 cumulative ROC PR curve
     related: [confusion, binaryDecision]

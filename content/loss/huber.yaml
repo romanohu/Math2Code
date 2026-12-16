@@ -13,6 +13,7 @@ formulas:
     name: 誤差に応じた損失の切り替え
     symbol: '\ell_\delta'
     formula: '@self(@error{e})=\begin{cases}@huberSmall&\lvert e\rvert\le @huberDelta\\ @huberLarge&\lvert e\rvert>\delta\end{cases}'
+    expanded: '@self(@error)=\allowbreak\begin{cases}@huberSmall{\tfrac12(@error)^2}&|@error|\le @huberDelta\\[5pt]@huberLarge{@huberDelta\big(|@error|-\tfrac12@huberDelta\big)}&|@error|>@huberDelta\end{cases}'
     text: 誤差eが小さい範囲では滑らかな二乗損失を使い，しきい値を超えた後は傾きの大きさを一定にする．例では各要素の損失を返す．
     keywords: フーバー ロバスト回帰 robust loss
     related: [mae, mse, dqn]

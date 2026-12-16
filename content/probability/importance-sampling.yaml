@@ -14,6 +14,7 @@ formulas:
     name: 別の分布からの標本を使う期待値の推定
     symbol: '\hat I_{\rm IS}'
     formula: '@self=\frac1N\sum_{i=1}^N @isRatio\,@isValue,\quad\allowbreak @isRatio=\frac{@impTarget}{@impProposal}'
+    expanded: '@self=\frac1N\sum_{i=1}^N @isRatio{\frac{@impTarget}{@impProposal}}\,@isValue'
     text: 分布qから引いた標本を重み付けして，分布pでの期待値を推定する．pが正の場所ではqも正とする．例では0と1を等確率で引いて0，1，1を得たとし，pでは0が出る確率を0.75に変える．
     keywords: IS 重要度サンプリング 重要度重み 重点抽出 Monte Carlo
     related: [expectation, iwae, replayWeight]
@@ -22,6 +23,7 @@ formulas:
     name: 確率の比による標本の重み
     symbol: 'w_i'
     formula: '\mathbb E_q[w(X)f(X)]=\mathbb E_p[f(X)]'
+    expanded: '@self=\frac{p(x_i)}{q(x_i)}'
     text: 目標分布のほうで起こりやすい標本を重くする．例では0の重みは1.5，1の重みは0.5である．標本上の重みの合計は必ずしも標本数にならない．
     keywords: importance weight 尤度比
 

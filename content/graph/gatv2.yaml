@@ -13,6 +13,7 @@ formulas:
     name: 受け手によって変わる注意スコア
     symbol: 'e_{ij}^{(2)}'
     formula: '@self=@dynamicVector^\top @leaky\!\big(@pairHidden\big)'
+    expanded: '@self=@dynamicVector^\top\allowbreak @leaky{\left[\begin{gathered}@positivePart{\max(0,@pairHidden)}\allowbreak {}+@negativeSlope\,@negativePart{\min(0,@pairHidden)}\end{gathered}\right]}'
     text: 特徴を組み合わせて非線形変換を施し，最後に内積を取る．受け手の特徴によって送り手の順位を変えられる．例では各組のスコアを返し，近傍でのSoftmaxはGATと共通．
     keywords: GAT v2 グラフ注意 dynamic attention
     related: [gat]

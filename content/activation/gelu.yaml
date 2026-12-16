@@ -13,6 +13,7 @@ formulas:
     name: ガウス誤差線形ユニット
     symbol: '\operatorname{GELU}'
     formula: '@self(@actX)=@actX\,@normalCdf(@actX)'
+    expanded: '@self(@actX)=@actX\,@normalCdf{\frac12\left(1+@erf{\frac{2}{@sqrt{\sqrt{\pi}}}\int_0^{@actX/@sqrt{\sqrt{2}}}e^{-t^2}\,dt}\right)}'
     text: 入力を標準正規分布の累積確率で重み付けする．正の大きな入力ほど元の値が残る．例ではtanhによる近似を使わない．
     keywords: Gaussian Error Linear Units ガウス誤差
     related: [silu, relu]

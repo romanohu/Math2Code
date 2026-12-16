@@ -10,6 +10,7 @@ formulas:
     name: 多入力・多出力の微分
     symbol: 'J_f'
     formula: '(@self)_{ij}=@jacEntry,\quad\allowbreak @vectorField'
+    expanded: '@self{J_f}=@jacEntry,\quad\allowbreak @vectorField'
     text: 出力を行，入力を列として偏微分を並べる．例では1行目が積の微分，2行目が和と二乗の微分である．入力が2と3なら，行は順に［3，2］と［1，6］になる．
     keywords: Jacobian jacrev jacfwd ヤコビアン
     related: [gradVector]
@@ -18,6 +19,7 @@ formulas:
     name: 出力iの入力jに対する感度
     symbol: '\frac{\partial f_i}{\partial x_j}'
     formula: 'J_f=\begin{pmatrix}x_2&x_1\\1&2x_2\end{pmatrix}'
+    inline: true
     text: 1つの入力を動かしたときの，ある出力の変化率である．j列目を読むと，その入力が全出力に与える影響が分かる．
 
   vectorField:

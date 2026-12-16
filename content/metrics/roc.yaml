@@ -11,6 +11,7 @@ formulas:
     name: 偽陽性率と真陽性率の組
     symbol: '\mathrm{ROC}'
     formula: '@self=\{(@falseRate(t),@recall{\mathrm{TPR}}(t))\allowbreak :t\in @thresholdSet{T}\}'
+    expanded: '@self=\allowbreak \left\{\left(\begin{gathered}@falseRate{\frac{@fp{\sum_i (1-@binaryLabel{y_i})@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}}{\sum_i(1-@binaryLabel{y_i})}},\allowbreak @recall{\frac{@tp{\sum_i @binaryLabel{y_i}@binaryDecision{\mathbf 1\{@binaryProb{p_i}\geq @decisionCut\}}}}{\sum_i @binaryLabel{y_i}}}\end{gathered}\right):t\in @thresholdSet\right\}'
     text: しきい値を下げながら，横軸に偽陽性率，縦軸に真陽性率を取る．真陽性率は再現率と同じである．正例と負例がどちらもある場合を扱う．
     keywords: 受信者動作特性曲線 ROC curve
     related: [thresholdCounts]

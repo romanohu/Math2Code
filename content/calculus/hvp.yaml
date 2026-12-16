@@ -13,6 +13,7 @@ formulas:
     name: 勾配の方向微分
     symbol: 'H_f v'
     formula: '@self{@hessian @tangent}=\nabla_x\!\left(@directional\right)'
+    expanded: '@self{@hessian{H_f} @tangent}=@hessian @tangent{\begin{pmatrix}v_1\\v_2\end{pmatrix}}\allowbreak =\begin{pmatrix}2v_1+v_2\\v_1+2v_2\end{pmatrix}'
     text: ヘッセ行列全体を作らずに，指定した方向の曲がり方を求める．勾配を返す関数のJVPを計算すれば，モデルのパラメータ数と同じ長さのベクトルが得られる．
     keywords: ヘッセ行列ベクトル積 二次最適化
     related: [jvp]

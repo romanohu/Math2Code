@@ -13,6 +13,7 @@ formulas:
     name: 対称な分布の隔たり
     symbol: 'D_{\mathrm{JS}}'
     formula: '@self(P,Q)=\tfrac12 @kl(P\parallel @mixture)\allowbreak +\tfrac12 @kl(Q\parallel @mixture)'
+    expanded: '@self(P,Q)=\tfrac12 @kl{\sum_{i:p_i>0}@p\log\frac{@p}{@mixture{(p_i+q_i)/2}}}\allowbreak {}+\tfrac12 @kl{\sum_{i:q_i>0}@q\log\frac{@q}{@mixture{(p_i+q_i)/2}}}'
     text: 2つの分布を同じ重みで混ぜ，それぞれから混合分布へのKLを平均する．自然対数の場合，分布の重なりがまったくなくても上限はlog 2である．
     keywords: JSD イェンセン シャノン ジェンセン
 

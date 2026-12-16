@@ -13,6 +13,7 @@ formulas:
     name: 全ヘッドでKVを共有する注意
     symbol: 'O_i'
     formula: '@self=@attention\!\left(@query{Q_i},@sharedKV\right)'
+    expanded: '(@self)_{t,:}=\allowbreak @attention{\sum_{j=1}^M @weights{\frac{\exp\!\left(\frac{@query{q_{i,t}}^{\mathsf T}@sharedKV{@key{k_{0,j}}}}{@scale}\right)}{\displaystyle\sum_{m=1}^M\exp\!\left(\frac{@query{q_{i,t}}^{\mathsf T}@sharedKV{@key{k_{0,m}}}}{@scale}\right)}}\,@sharedKV{@attnValue{v_{0,j}}}^{\mathsf T}}'
     text: クエリはヘッドごとに変え，すべてのヘッドで同じキーとバリューを読む．例は4組のクエリに1組のKVを割り当てる．KVを1組ずつ持つ場合と比べてキャッシュの要素数は4分の1になる．
     keywords: multi query attention マルチクエリ注意
     related: [multiHead, kvCache]

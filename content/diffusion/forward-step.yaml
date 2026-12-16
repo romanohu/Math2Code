@@ -14,6 +14,7 @@ formulas:
     name: 直前の状態にノイズを加える操作
     symbol: 'x_t'
     formula: '@self=@stepSignal\,@previousSample\allowbreak +@stepStd\,@incrementalNoise'
+    expanded: '@self=@stepSignal{\sqrt{@alphaStep{1-@noiseSchedule}}}\,@previousSample\allowbreak +@stepStd\,@incrementalNoise'
     text: 前の状態を少し弱め，新しいガウスノイズを加える．式のβは分散なので，標準正規乱数に掛けるときは平方根を取る．
     keywords: forward process q Markov chain
     related: [alphaBar]

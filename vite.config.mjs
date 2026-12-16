@@ -3,17 +3,17 @@ import { loadCatalog } from './scripts/catalog.mjs'
 
 const catalogId = 'virtual:catalog'
 const sections = ['groups', 'parts', 'descriptions', 'examples']
-const modules = new Map(sections.map(key => [`${catalogId}/${key}`, key]))
+const modules = new Map([...sections, 'expansions'].map(key => [`${catalogId}/${key}`, key]))
 let catalog
 
 function loadSections() {
-  const { groups, parts, examples } = loadCatalog()
+  const { groups, parts, examples, expansions } = loadCatalog()
   const descriptions = {}
   for (const [id, { name, text, keywords, ...formula }] of Object.entries(parts)) {
     descriptions[id] = { name, text, keywords }
     parts[id] = formula
   }
-  return { groups, parts, descriptions, examples }
+  return { groups, parts, descriptions, examples, expansions }
 }
 
 export default defineConfig({

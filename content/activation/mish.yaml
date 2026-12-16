@@ -13,6 +13,7 @@ formulas:
     name: Softplusを使うゲート
     symbol: '\operatorname{Mish}'
     formula: '@self(@actX)=@actX\,@tanh(@softplus(@actX))'
+    expanded: '@self(@actX)=@actX\,@tanh{\frac{\exp\!\left(2@softplus{\log(1+e^{@actX})}\right)-1}{\exp\!\left(2@softplus{\log(1+e^{@actX})}\right)+1}}'
     text: Softplusの出力を双曲線正接で0から1の間に収め，元の入力に掛ける．入力を−5から−1に増やすと出力は一度下がり，そこから0に向かって上がる．
     keywords: ミッシュ 非単調
     related: [silu, gelu]

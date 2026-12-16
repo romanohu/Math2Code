@@ -10,6 +10,7 @@ formulas:
     name: アフィン変換
     symbol: '\operatorname{Linear}'
     formula: '@self(@layerInput)=@linearMap+@linearBias'
+    expanded: '@self(@layerInput)_{ij}=@linearMap{\sum_{k=1}^d @layerInput{X_{ik}}@linearWeight{W_{jk}}}+@linearBias{b_j}'
     text: 入力の各行を同じ重みで変換し，出力の特徴量ごとに定数を足す．PyTorchでは重みの行が出力に対応するので，右から掛けるときに転置する．
     keywords: dense affine 線形層 F.linear nn.Linear
 

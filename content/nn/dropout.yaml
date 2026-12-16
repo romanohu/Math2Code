@@ -13,6 +13,7 @@ formulas:
     name: 訓練中の要素の間引き
     symbol: 'y_i'
     formula: '@self=@keepScale\,@dropMask x_i,\quad\allowbreak m_i\sim @bernoulli{\operatorname{Bernoulli}}(1-@dropRate)'
+    expanded: '@self=\begin{cases}0&@dropMask=0\quad @bernoulli{(P=@dropRate)}\\[4pt]@keepScale\,x_i&@dropMask=1\quad @bernoulli{(P=1-@dropRate)}\end{cases}'
     text: 訓練時に各成分を確率pで0にし，残った値を大きくして期待値を保つ．推論時はそのまま通す．例は同じ乱数シードを使ったCPUでの訓練時の計算である．
     keywords: ドロップアウト regularization 正則化
 

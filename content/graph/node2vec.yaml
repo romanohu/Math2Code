@@ -13,6 +13,7 @@ formulas:
     name: 直前の頂点を考慮した遷移確率
     symbol: 'P(j\mid v,t)'
     formula: '@self=\frac{@adjacency{A_{jv}}\,@walkBias(@previousNode,j)}{\sum_k @adjacency{A_{kv}}\,@walkBias(@previousNode,k)}'
+    expanded: '@self=\allowbreak \frac{@adjacency{A_{jv}}\,@walkBias(t,j)}{\displaystyle\sum_k @adjacency{A_{kv}}\,@walkBias{\begin{cases}1/@returnBias&k=@previousNode\\1&@adjacency{A_{kt}}=1\\1/@outBias&\text{otherwise}\end{cases}}}'
     text: 直前の頂点tから現在の頂点vに移動した後で，次の頂点jを選ぶ．例は重みのない無向グラフを使う．こうして得た頂点列を文とみなすと，Skip-gramで頂点の埋め込みを学習できる．
     keywords: node2vec ランダムウォーク グラフ埋め込み
     related: [skipGram, sgns]

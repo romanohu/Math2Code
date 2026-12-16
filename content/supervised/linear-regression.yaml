@@ -18,6 +18,7 @@ formulas:
     name: 特徴量の重み付き和
     symbol: '@regressionWeight^{\mathsf T}@featureVector'
     formula: '@self=\sum_{j=1}^{d}w_j x_{ij}'
+    inline: true
     text: 1件の入力と回帰係数の内積である．実装では各入力を行に並べ，全件分を一度に計算する．
     keywords: 線形予測子 線形スコア
     related: [dotProduct]

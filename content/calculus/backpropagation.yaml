@@ -14,6 +14,7 @@ formulas:
     name: 全結合層を逆向きにたどる計算
     symbol: '\nabla L'
     formula: '@self{@weightGrad}=@upstream^{\mathsf T}@layerInput,\quad\allowbreak @self{@inputGrad}=@upstream @linearWeight,\quad\allowbreak @self{@biasGrad}=\sum_i @upstream{G_{i,:}}'
+    expanded: '@self{(@weightGrad{\nabla_W L})_{jk}}=@weightGrad,\quad\allowbreak @self{(@inputGrad{\nabla_X L})_{ik}}=@inputGrad,\quad\allowbreak @self{(@biasGrad{\nabla_b L})_j}=@biasGrad'
     text: 全結合層の出力に届いた勾配Gから，重み，入力，バイアスの勾配を計算する．例では出力Yと固定したGの要素積を足して損失とし，勾配がGになるようにしている．
     keywords: 逆伝播法 backward autograd backward
     related: [chainRule, affine]
@@ -22,18 +23,21 @@ formulas:
     name: 重みの勾配
     symbol: '\nabla_W L'
     formula: '(@self)_{jk}=\sum_i @upstream{G_{ij}}X_{ik}'
+    inline: true
     text: 出力ごとの勾配と入力の積をサンプル全体で足す．結果は重みと同じ出力次元×入力次元である．
 
   inputGrad:
     name: 前の層に渡す勾配
     symbol: '\nabla_X L'
     formula: '(@self)_{ik}=\sum_j @upstream{G_{ij}}W_{jk}'
+    inline: true
     text: 各入力がすべての出力に与えた影響を集める．元の入力と同じ形で前の層へ返す．
 
   biasGrad:
     name: バイアスの勾配
     symbol: '\nabla_b L'
     formula: '(@self)_j=\sum_i @upstream{G_{ij}}'
+    inline: true
     text: 全サンプルに同じバイアスを加えたので，逆伝播ではバッチ方向の勾配を合計する．
 
   upstream:

@@ -12,6 +12,7 @@ formulas:
     short: 'D_{\rm KL}'
     symbol: 'D_{\mathrm{KL}}(q\parallel p)'
     formula: '@self{@kl(q\parallel p)}=\tfrac12\sum_j\big(@latentMean{\mu_j}^2+\allowbreak @latentVariance-1-@latentLogVar{\ell_j}\big)'
+    inline: true
     text: 対角共分散の正規分布qから標準正規分布pへのKLである．各次元の寄与を足す．例の1行目は2つの分布が一致するので0，2行目は平均のずれだけで0.5になる．
     keywords: VAE KL loss KLD 潜在空間
     related: [normalPdf]
@@ -20,6 +21,7 @@ formulas:
     name: 潜在次元ごとの分散
     symbol: 'e^{@latentLogVar{\ell_j}}'
     formula: '@self=@latentStd{\sigma_j}^2'
+    inline: false
     text: 対数分散を指数関数に通して元の分散に戻す．VAEのKL項では分散，サンプリングでは標準偏差を使う．
     related: [reparam]
 

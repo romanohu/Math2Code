@@ -14,6 +14,7 @@ formulas:
     name: 正規化を先に行う残差ブロック
     symbol: 'Y'
     formula: '@self=@layerInput+@residualBlock\!\left(@layerNorm{\operatorname{LN}}(X)\right)'
+    expanded: '@self{y_k}=@layerInput{x_k}+\allowbreak @residualBlock{\sum_{i=1}^{@features}W_{ki}\,@layerNorm{@standard}}'
     text: 入力を正規化してから分岐に通し，元の入力に加える．例では分岐を1つの線形変換に絞り，LayerNormの倍率を1，バイアスを0に固定する．
     keywords: PreNorm pre layernorm
     related: [residual]

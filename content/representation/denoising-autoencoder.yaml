@@ -13,6 +13,7 @@ formulas:
     name: 元の入力を復元する損失
     symbol: 'L_{\rm DAE}'
     formula: '@self=@mse{\operatorname{MSE}}\big(\allowbreak @cleanDecode,x\big)'
+    expanded: '@self=@mse{\begin{gathered}\frac1{Nd}\sum_{i=1}^N\sum_{j=1}^d\allowbreak \left[\left(@cleanDecode{@aeDecode{W_d @aeCode{@relu{\max(0,W_e(@corruptInput{x_i\odot m}))}}}}\right)_j-x_{ij}\right]^2\end{gathered}}'
     text: 入力の一部をランダムに隠し，壊す前の入力を目標にする．例では隠す位置を固定して，隠れた特徴をほかの特徴から推定する様子を示す．
     keywords: DAE デノイジング 自己教師あり学習 masking noise
     related: [autoencoder, noisePredLoss]

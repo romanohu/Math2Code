@@ -11,6 +11,7 @@ formulas:
     name: 現在の状態から残りの観測を得る対数確率
     symbol: 'b_t(i)'
     formula: '@hmmEnd,\quad\allowbreak @self=@logSumExp_j\big(\log @markovTrans\allowbreak +@hmmFuture\big)'
+    expanded: '@hmmEnd,\quad\allowbreak @self=@logSumExp{\log\!\left(\sum_j @markovTrans\,@hmmFuture{@hmmEmit{B_j(x_{t+1})}\,e^{@hmmBackward{b_{t+1}(j)}}}\right)}'
     text: 時刻tの状態をiに固定し，その次から最後までの観測が得られる確率を対数で求める．最後の日から逆順に計算する．今日の観測は前向き計算に含まれるので，ここでは明日の観測から使う．
     keywords: backward algorithm β 後向き確率
     related: [hmmForward]

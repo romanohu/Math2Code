@@ -13,6 +13,7 @@ formulas:
     name: 可逆変換での対数密度
     symbol: '\log p_X(x)'
     formula: '@self=@baseDensity-\allowbreak @logJac'
+    expanded: '@self=@baseDensity{-\frac12\left[\left(@bijection{\frac{x-b}a}\right)^2+\log(2\pi)\right]}\allowbreak {}-@logJac{\log\lvert a\rvert}\quad(a\ne0)'
     text: 簡単な分布の変数zを可逆変換でxに写す．空間が広がった分だけ密度は下がるので，対数密度から体積変化の対数を引く．例では1次元のアフィン変換を使う．
     keywords: normalizing flows 変数変換 log det Jacobian
 

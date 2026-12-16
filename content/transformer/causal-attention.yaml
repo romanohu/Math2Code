@@ -11,6 +11,7 @@ formulas:
     name: 未来を隠す注意
     symbol: 'O'
     formula: '@self=@softmax\!\left(@scores{S}+@causalMask\right)@attnValue'
+    expanded: '@self _{i,:}=\allowbreak @causalMask{\sum_{j=1}^{i}} @softmax{\frac{\exp\!\left(@scores{\frac{@query{q_i}^{\mathsf T}@key{k_j}}{@scale}}\right)}{@causalMask{\displaystyle\sum_{m=1}^{i}}\exp\!\left(@scores{\frac{@query{q_i}^{\mathsf T}@key{k_m}}{@scale}}\right)}}\,@attnValue{v_j}^{\mathsf T}'
     text: 時刻iでは自分自身と過去だけを参照する．例ではクエリとキーの系列長が等しく，行列の右上の成分に重みが付かないようにする．
     keywords: masked self attention causal mask autoregressive 因果マスク
     related: [attention, selfAttention]

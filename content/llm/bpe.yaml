@@ -21,6 +21,7 @@ formulas:
     name: 隣接ペアの出現数
     symbol: 'c'
     formula: '@self(a,b)=\sum_{s\in D}\sum_{t=1}^{\lvert s\rvert-1}\allowbreak \mathbf1[(s_t,s_{t+1})=(a,b)]'
+    inline: true
     text: 各単語を記号IDの列として，列の中で1つずつずらしながら組を数える．別の単語の末尾と先頭はつながない．例の組（1，2）は合計3回現れる．
     keywords: pair frequency
 

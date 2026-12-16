@@ -13,6 +13,7 @@ formulas:
     name: スケールド内積注意
     symbol: '\mathrm{Attention}'
     formula: '@self(@query,@key,@attnValue)=\allowbreak @weights\,@attnValue'
+    expanded: '@self(@query,@key,@attnValue)_{i,:}=\allowbreak\sum_{j=1}^{M}@weights{@softmax{\frac{\exp\!\left(@scores{\frac{@dot{\sum_{r=1}^{d_k} @query{q_{ir}}@key{k_{jr}}}}{@scale}}\right)}{\displaystyle\sum_{m=1}^{M}\exp\!\left(@scores{\frac{@dot{\sum_{r=1}^{d_k} @query{q_{ir}}@key{k_{mr}}}}{@scale}}\right)}}}\,@attnValue{v_j}'
     text: 各クエリとキーの類似度から，どのバリューをどれだけ参照するか決める．例ではマスクとドロップアウトを使わず，1ヘッドの計算を示す．
     keywords: アテンション Transformer 注意機構
 

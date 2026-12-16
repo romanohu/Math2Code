@@ -10,6 +10,7 @@ formulas:
     name: クラス確率の相互作用
     symbol: '\frac{\partial p_i}{\partial z_j}'
     formula: '@self=@classProb\big(@kronecker-@classProb{p_j}\big)'
+    expanded: '@self=\allowbreak @classProb{@softmax{\frac{e^{@logit{z_i}}}{@normalizer{\sum_k e^{z_k}}}}}\left(@kronecker{\mathbf1\{i=j\}}-@classProb{@softmax{\frac{e^{@logit{z_j}}}{@normalizer{\sum_k e^{z_k}}}}}\right)'
     text: 1つのロジットを上げると，そのクラスの確率は上がり，ほかのクラスの確率は下がる．合計が1のままなので，微分した行列を各列で縦に足すと0になる．
     keywords: softmax derivative ソフトマックス 勾配
     related: [jacobian]

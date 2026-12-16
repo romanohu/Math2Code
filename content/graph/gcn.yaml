@@ -13,6 +13,7 @@ formulas:
     name: グラフ畳み込み層
     symbol: 'H'''
     formula: '@self=@relu\!\left(@normAdj\,@nodeProjection\right)'
+    expanded: '@self=@relu{\max\!\left(0,@normAdj\,@nodeProjection\right)}'
     text: 頂点ごとに同じ線形変換を使い，正規化した隣接行列で近傍と自分の情報を混ぜる．最後にReLUを適用する．実装はバイアスを省いた1層分．
     keywords: GNN グラフ畳み込み グラフニューラルネット グラフ学習
     related: [mpnn]

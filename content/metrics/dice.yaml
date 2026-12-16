@@ -13,6 +13,7 @@ formulas:
     name: 前景の一致度
     symbol: '\mathrm{Dice}'
     formula: '@self=\frac{2@intersection}{@foregroundSize}\allowbreak =\frac{2@iou}{1+@iou}'
+    expanded: '@self=\allowbreak \frac{2@intersection}{@foregroundSize{\begin{gathered}2@tp\allowbreak {}+@fp+@fn\end{gathered}}}'
     text: 予測と正解の画素数の合計に対して，共通部分を2回数える．例では2/4になる．前景があるときは二値分類のF1と同じで，両方が空のときはIoUの例に合わせて1を返す．
     keywords: Dice similarity coefficient DSC ダイス係数
     related: [fOne]

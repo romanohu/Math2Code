@@ -14,6 +14,7 @@ formulas:
     name: クリップ前後で大きい方の価値誤差を使う損失
     symbol: 'L^{\rm VF}_{\rm clip}'
     formula: '@self=@mean\!\Big[\max\big(\allowbreak @rawValueError,@clippedValueError\big)\Big]'
+    expanded: '@self=@mean\max\allowbreak \left\{\begin{gathered}@rawValueError,\\[12pt]@clippedValueError\end{gathered}\right\}'
     text: PPOの一部の実装で使われる価値関数側の工夫である．クリップ前と後で二乗誤差を比べ，大きい方を最小化する．方策側の確率比をクリップする操作とは別に選べる．
     keywords: clip_vloss value function clipping critic loss
     related: [ppoTotal, ppo, mse]
@@ -21,17 +22,20 @@ formulas:
   rawValueError:
     name: 現在の予測による二乗誤差
     symbol: '(@value-@returnTarget)^2'
+    expanded: '@self=\left(\begin{gathered}@value\allowbreak {}-@returnTarget\end{gathered}\right)^2'
     text: 現在の予測と固定した学習目標の差を二乗する．クリップ後の誤差と比べるときは，予測が目標から遠ざかった場合の悪化を捉える役割がある．
 
   clippedValueError:
     name: 変化を制限した予測による二乗誤差
     symbol: '(@boundedValue-@returnTarget)^2'
+    expanded: '@self=\left(\begin{gathered}@boundedValue\allowbreak {}-@returnTarget\end{gathered}\right)^2'
     text: 例の1サンプル目では目標が1で，予測は0から0.8に動く．変化を0.2に制限した側の誤差は0.64で，制限前の0.04より大きい．
 
   boundedValue:
     name: 以前の予測を中心に制限した値
     symbol: '\tilde V_t'
     formula: '@self=@oldEstimate+\allowbreak\operatorname{clip}(@value-@oldEstimate,-@valueWidth,@valueWidth)'
+    expanded: '@self=@oldEstimate\allowbreak {}+\min(\max(@value-@oldEstimate,-@valueWidth),@valueWidth)'
     text: 更新による予測の変化だけを切り詰めて，以前の予測に足す．値そのものを0の近くに制限するわけではない．
 
   oldEstimate:

@@ -10,6 +10,7 @@ formulas:
     name: 温度を使った分布
     symbol: 'p_i'
     formula: '@self=@softmax\!\left(@scaledLogits\right)_i'
+    expanded: '@self=@softmax{\frac{\exp(@scaledLogits{@logit/@temperature})}{\displaystyle\sum_{j=1}^{@count}\exp(@scaledLogits{@logit{z_j}/@temperature})}}'
     text: ロジット全体を正の温度で割ってからSoftmaxに渡す．温度を下げると上位の候補に確率が集中し，上げると一様分布に近づく．
     keywords: temperature sampling サンプリング 温度パラメータ
 

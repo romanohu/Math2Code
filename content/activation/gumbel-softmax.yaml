@@ -13,6 +13,7 @@ formulas:
     name: 離散選択の連続緩和
     symbol: 'y'
     formula: '@self=@softmax\!\left(\frac{@logit{z}+@gumbelNoise}{@temperature}\right)'
+    expanded: '@self _i=\allowbreak @softmax{\frac{\exp\!\left(\frac{@logit+@gumbelNoise{(-\log(-\log u_i))}}{@temperature}\right)}{\displaystyle\sum_{j=1}^{@count}\exp\!\left(\frac{@logit{z_j}+@gumbelNoise{(-\log(-\log u_j))}}{@temperature}\right)}}\allowbreak\quad u_j\sim U(0,1)'
     text: 各ロジットに独立なガンベルノイズを加えてから温度付きSoftmaxを取る．温度を下げるほど，最大成分が1に近いサンプルになる．例は同じ乱数を渡した場合の連続緩和である．
     keywords: Gumbel Softmax Concrete distribution 再パラメータ化
     related: [categorical, reparam, tempered]

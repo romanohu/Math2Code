@@ -13,6 +13,7 @@ formulas:
     name: SiLUを使うゲート付きFFN
     symbol: '\operatorname{SwiGLU}'
     formula: '@self(X)=\allowbreak\left[@silu(@gateProjection)\odot @upProjection\right]@linearOut'
+    expanded: '@self(X)=\allowbreak\left[@silu{\frac{@gateProjection}{1+\exp(-@gateProjection)}}\odot @upProjection\right]@linearOut'
     text: 2本の射影の片方にSiLUを適用し，もう片方との要素積を元の幅に戻す．例はバイアスを省いたフィードフォワード層である．
     keywords: LLaMA gated FFN スウィグルー
     related: [ffn, glu]

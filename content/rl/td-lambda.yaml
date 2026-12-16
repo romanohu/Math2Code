@@ -11,6 +11,7 @@ formulas:
     name: 過去の状態へのTD誤差の配分
     symbol: 'V_{t+1}(s)'
     formula: '@stateTrace=@gamma @lambda E_{t-1}(s)+@stateHit,\allowbreak\qquad @self=@value{V_t(s)}+@rate @delta @stateTrace'
+    expanded: '@self=@value{V_t(s)}+@rate @delta\allowbreak {}\cdot @stateTrace'
     text: 過去の訪問の重みを割引率とλの積で減らし，現在の状態の重みに1を足す．1つのTD誤差で複数の状態の価値を更新できる．λが0なら現在の状態だけを変えるTD(0)になる．
     keywords: TD lambda TDラムダ backward view 後方観測
     related: [tdZero, lambdaReturn, sarsaLambda]

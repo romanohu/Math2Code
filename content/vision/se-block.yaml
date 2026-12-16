@@ -13,6 +13,7 @@ formulas:
     name: チャネルごとに倍率を決める層
     symbol: 'y_{nchw}'
     formula: '@self=@channelGate\,@pixel'
+    expanded: '@self=\allowbreak @channelGate{@sigmoid{\frac{1}{1+\exp\!\left(\begin{gathered}-\sum_r @seExpand{(W_2)_{cr}}\allowbreak {}\cdot @relu{\max\!\left(0,\begin{gathered}\sum_j @seReduce{(W_1)_{rj}}\allowbreak {}\cdot @globalPool{\frac{1}{@spatialSize}\sum_{u,v}@pixel{x_{njuv}}}\end{gathered}\right)}\end{gathered}\right)}}}\,@pixel'
     text: 画像全体の情報から，チャネルごとに0から1の倍率を決める．同じ画像の同じチャネルでは，どの画素にも同じ値を掛ける．
     keywords: SENet squeeze excitation SE layer チャネル注意
     related: [conv]

@@ -10,6 +10,7 @@ formulas:
     name: 埋め込みの参照
     symbol: 'e_t'
     formula: '@self=@embedTable_{@tokenId,:}=\allowbreak @oneHot^{\mathsf T}@embedTable'
+    expanded: '@self{e_{tk}}=\sum_{j=0}^{@vocabSize-1}@oneHot{\mathbf 1\{j=@tokenId\}}\,@embedTable{E_{jk}}'
     text: 整数IDを連続値の特徴ベクトルに変換する．該当行を直接取り出す操作は，1か所だけが1のベクトルと表の積に等しくなる．
     keywords: Embedding トークン埋め込み 単語ベクトル
     related: [matrixProduct]

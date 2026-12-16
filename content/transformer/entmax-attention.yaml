@@ -13,6 +13,7 @@ formulas:
     name: 疎な注意の出力
     symbol: 'O'
     formula: '@self=@entWeights\,@attnValue'
+    expanded: '@self _{i,:}=\allowbreak \sum_j @entWeights{@entmax{@positivePart{\left[(@entAlpha-1)@scores{\frac{@query{q_i}^{\mathsf T}@key{k_j}}{@scale}}-@entCut{\tau_{\alpha,i}}\right]_+}^{@entPower}}}\,@attnValue{v_j}^{\mathsf T}\allowbreak\quad(@entAlpha>1)'
     text: 注意スコアの各行にentmaxを適用し，確率が正の位置のバリューだけを混ぜる．例では同じクエリとキーに対してαを変える．元の論文ではヘッドごとにαも学習する．
     keywords: sparse attention sparsemax attention スパースアテンション 疎な注意機構
     related: [attention, multiHead]

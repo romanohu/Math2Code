@@ -10,6 +10,7 @@ formulas:
     name: 2元連立方程式の解
     symbol: 'x'
     formula: '@coeffMatrix @self=@rhs\quad\Rightarrow\quad\allowbreak @self _i=\frac{\det A_i}{@determinant}'
+    expanded: '@coeffMatrix @self=@rhs\quad\Rightarrow\quad\allowbreak @self=\frac{1}{@determinant}\begin{pmatrix}@rhs{b_1}d-b@rhs{b_2}\\a@rhs{b_2}-c@rhs{b_1}\end{pmatrix}'
     text: 係数行列が正則なときの解を求める．スクラッチ版ではクラメルの公式を使い，Aの第i列を右辺に取り替えた行列をAᵢとする．
     keywords: solve クラメル Cramer Ax=b
     related: [inverse]

@@ -13,6 +13,7 @@ formulas:
     name: 記憶全体の減衰とキーごとの書き換え
     symbol: 'S_t'
     formula: '@self=@deltaMemory(@gatedCarry,@key{k_t},@attnValue{v_t},@writeRate),\quad\allowbreak @gatedCarry=@forgetRate @prevMemory'
+    expanded: '@self=@deltaMemory{\begin{gathered}@gatedCarry{@forgetRate @prevMemory}\allowbreak {}+@writeRate @key{k_t}@memoryError{\left(@attnValue{v_t}-@forgetRate @memoryPrediction\right)}^{\mathsf T}\end{gathered}}'
     text: 古い記憶全体を先に減衰させ，その状態を使ってデルタ則の予測誤差を計算する．例では最初の行は新しい値に置き換わり，直交する2行目は半分残る．行にキー，列にバリューの次元を置く．
     keywords: gated delta net 忘却ゲート GDN
     related: [retention, ssd]

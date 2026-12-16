@@ -13,6 +13,7 @@ formulas:
     name: 小さなニューラルネットで測る相性
     symbol: 'o_i'
     formula: '@self=\sum_j @softmax_j(@additiveScore)\,@attnValue{v_j},\quad\allowbreak @additiveScore=@additiveVector^{\mathsf T}@additiveHidden'
+    expanded: '@self=\allowbreak \sum_j @softmax{\frac{\exp\!\left(@additiveScore{@additiveVector^{\mathsf T}@additiveHidden}\right)}{\displaystyle\sum_m\exp\!\left(@additiveScore{@additiveVector^{\mathsf T}@additiveHidden{@tanh(W_q @query{q_i}+W_k @key{k_m})}}\right)}}\,@attnValue{v_j}'
     text: 1つのクエリに対する各キーのスコアを求め，キー方向に正規化してバリューを足し合わせる．クエリとキーを別々に射影するので，元の次元が異なっていても比較できる．
     keywords: 加算型アテンション Bahdanau attention アライメント alignment
     related: [attention, crossAttention, biRnn]

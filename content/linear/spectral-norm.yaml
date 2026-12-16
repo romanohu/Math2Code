@@ -10,6 +10,7 @@ formulas:
     name: 線形変換による長さの最大倍率
     symbol: '\lVert W\rVert_2'
     formula: '@self=\max_{x\ne0}@stretchRatio\allowbreak =@largestSingular=@sqrt{\sqrt{\lambda_{\max}(@gramMatrix{W^{\mathsf T}W})}}'
+    expanded: '@self{\lVert W\rVert_2}=\max_{x\ne0}@stretchRatio{\frac{@lTwo{\sqrt{\sum_i\left(\sum_j W_{ij}x_j\right)^2}}}{@lTwo{\sqrt{\sum_j x_j^2}}}}'
     text: すべての入力方向のうち，長さが最も大きく伸びる倍率を求める．対角成分が3と4なら最大倍率は4で，成分の二乗和から計算するフロベニウスノルムは5になる．
     keywords: spectral norm 作用素ノルム 誘導2ノルム matrix_norm Lipschitz
     related: [svd, frobenius, eigen]

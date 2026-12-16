@@ -10,6 +10,7 @@ formulas:
     name: 正定値行列の三角分解
     symbol: 'LL^{\mathsf T}'
     formula: '@symMatrix=@self,\quad\allowbreak @lowerTri=\begin{pmatrix}@cholDiag{\ell_{11}}&0\\@cholOff&@cholDiag{\ell_{22}}\end{pmatrix}'
+    expanded: '@symMatrix=\underbrace{@lowerTri\,@lowerTri^{\mathsf T}}_{@self}'
     text: 実対称な正定値行列を，下三角行列とその転置の積に分ける．スクラッチ版では2次行列の左上から成分を順に求める．
     keywords: Cholesky factorization 正定値 下三角行列
 
@@ -17,6 +18,7 @@ formulas:
     name: 下三角因子
     symbol: 'L'
     formula: '@self _{ij}=0\quad(i<j)'
+    expanded: '@self=\begin{pmatrix}@cholDiag{@sqrt{\sqrt{a}}}&0\\[3pt]@cholOff{\frac{b}{\sqrt{a}}}&@cholDiag{@sqrt{\sqrt{d-b^2/a}}}\end{pmatrix}'
     text: 主対角線より上が0の行列である．対角成分を正に取ると，この分解は一意である．
 
   cholDiag:

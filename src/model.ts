@@ -30,6 +30,7 @@ export interface Lesson {
   english: string
   paper?: { title: string, url: string, label?: '原論文' | '基礎論文' | '原典' }
   root: string
+  expandable: boolean
   file: string
   legend: string[]
   ids: string[]

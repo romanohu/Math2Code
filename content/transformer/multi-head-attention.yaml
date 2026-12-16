@@ -11,6 +11,7 @@ formulas:
     name: マルチヘッド注意
     symbol: '\operatorname{MHA}'
     formula: '@self=\allowbreak @concat\,@outputProjection'
+    expanded: '@self=\allowbreak @concat{\operatorname{Concat}_{i=1}^{@heads}\!\left(@head\right)}\,@outputProjection'
     text: 特徴を複数のヘッドに分け，ヘッドごとに異なる注意の重みを計算する．例では既に射影したQ，K，Vをヘッド数×系列長×特徴数の形で渡す．
     keywords: MHA マルチヘッド
     related: [selfAttention]
@@ -26,6 +27,8 @@ formulas:
     name: 各ヘッドの出力
     symbol: 'H_1'
     formula: 'H_i=@attention(@query{Q_i},@key{K_i},@attnValue{V_i})'
+    inline: true
+    expanded: 'H_i=@attention{\left[\sum_{j=1}^{M}@weights{\frac{\exp\!\left(@scores{\frac{@query{q_{i,t}}^{\mathsf T}@key{k_{i,j}}}{@scale}}\right)}{\displaystyle\sum_{m=1}^{M}\exp\!\left(@scores{\frac{@query{q_{i,t}}^{\mathsf T}@key{k_{i,m}}}{@scale}}\right)}}\,@attnValue{v_{i,j}}^{\mathsf T}\right]_{t=1}^{N}}'
     text: 1つのヘッドでスケールド内積注意を実行する．実装の先頭軸を使うと複数のヘッドを同時に処理できる．
 
   heads:

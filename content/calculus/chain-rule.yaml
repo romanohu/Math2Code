@@ -10,6 +10,7 @@ formulas:
     name: 合成関数の微分
     symbol: '\frac{dy}{dx}'
     formula: '@self=@outerGrad\,@innerGrad'
+    expanded: '@self=@outerGrad{@sigmoidGrad{@sigmoid{\sigma(2x+1)}@sigmoidComplement{\big(1-@sigmoid{\sigma(2x+1)}\big)}}}\cdot @innerGrad{2}'
     text: 入力xを中間値uに変換し，その結果をさらにyに変換するとき，各段階の傾きを掛ける．例はuが2x+1，yがuのシグモイドである．
     keywords: 合成関数 chain rule 連鎖法則
     related: [derivative]

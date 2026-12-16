@@ -13,6 +13,7 @@ formulas:
     name: 埋め込みから辺を復元する確率
     symbol: '\widehat A'
     formula: '@self=@sigmoid\!\left(@nodeSimilarity\right)'
+    expanded: '@self _{ij}=@sigmoid{\frac{1}{1+\exp\!\left(-@nodeSimilarity{@dotProduct{\sum_r @nodeFeatures{Z_{ir}}@nodeFeatures{Z_{jr}}}}\right)}}'
     text: GCNなどで得た頂点特徴から，各頂点対が辺で結ばれる確率を求める．内積は対称なので，出力も対称になる．例では対角成分も含めて全組を計算する．
     keywords: graph autoencoder GAE VGAE グラフオートエンコーダ リンク予測
     related: [adjacency, gcn, autoencoder, bce]

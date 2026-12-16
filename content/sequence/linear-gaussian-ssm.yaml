@@ -11,6 +11,7 @@ formulas:
     name: 状態の変化と観測の両方にノイズがあるモデル
     symbol: 'z_t'
     formula: '@self=@motionMatrix @prevLatent+@stateNoise,\quad\allowbreak @measurement=@observationMatrix @self+@measurementNoise'
+    expanded: '@measurement=@observationMatrix\underbrace{\left(@motionMatrix @prevLatent+@stateNoise\right)}_{@self}\allowbreak {}+@measurementNoise'
     text: 位置と速度を持つ物体を，位置だけ測れるセンサーで追う．等速なら位置1に着くところを，実際には1.3まで進み，センサーは1.5と報告した．状態と観測のノイズは各時刻で互いに独立とする．
     keywords: LGSSM linear dynamical system LDS 連続状態 カルマンフィルタ
     related: [ssm, hmmJoint]

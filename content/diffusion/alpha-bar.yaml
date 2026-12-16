@@ -11,6 +11,7 @@ formulas:
     name: 累積した信号の係数
     symbol: '\bar\alpha_t'
     formula: '@self=\prod_{s=1}^{@diffusionTime}@alphaStep{\alpha_s},\quad\allowbreak @alphaStep=1-@noiseSchedule'
+    expanded: '@self=\prod_{r=1}^{@diffusionTime}@alphaStep{\left(1-@noiseSchedule{\beta_r}\right)}'
     text: 1ステップごとの係数を時刻tまで掛け合わせる．元データに掛ける振幅はこの平方根である．例では0.9と0.8を順に掛けるので，2ステップ目の値は0.72である．
     keywords: alpha bar alphas_cumprod 累積積
 

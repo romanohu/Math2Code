@@ -13,6 +13,7 @@ formulas:
     name: 状態更新と因果的な行列積の対応
     symbol: 'Y'
     formula: '@self=\left[@ssdMix\odot @ssdMask\right]X,\quad\allowbreak @ssdState,\quad @ssdOutput'
+    expanded: '@self _{t,:}=@ssdOutput{y_t^{\mathsf T}}=\allowbreak @ssdState{\sum_{i=1}^{t}@ssdMix{\left(@selectC^{\mathsf T}@selectB{B_i}\right)}@ssdMask{\left(\prod_{j=i+1}^{t}@ssdDecay{a_j}\right)}@seqInput{x_i}^{\mathsf T}}'
     text: Mamba-2の1ヘッドで，全状態に同じ係数を掛ける場合を扱う．初期状態が0なら，過去の入力をどれだけ残すかを下三角行列で表せる．行列を作る計算と状態を持ち回る計算が同じ出力になる．
     keywords: SSD Mamba2 structured state space duality 半分離行列 semiseparable
     related: [mamba, linearAttn]

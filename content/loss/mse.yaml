@@ -30,6 +30,7 @@ formulas:
     name: 予測値
     symbol: '\hat y_i'
     formula: '@self=f_\theta(x_i)'
+    inline: true
     text: モデルが出力したi番目の実数値である．損失を逆伝播すると，この値を通じてモデルの勾配が求まる．
     keywords: prediction
 

@@ -22,6 +22,7 @@ formulas:
     name: 残差平方和
     symbol: '\lVert @layerInput @regressionWeight-@responseVector\rVert_2^2'
     formula: '@self=\sum_{i=1}^{N}@square'
+    expanded: '@self=\sum_{i=1}^{N}@square{\left(@pred{\sum_{j=1}^d @layerInput{X_{ij}}@regressionWeight{w_j}}-@truth\right)^2}'
     text: モデルの予測を行列積でまとめ，正解との差の二乗和を取る．標本数で割ると平均二乗誤差になる．
     keywords: RSS SSE 二乗和
     related: [lTwo, mse]

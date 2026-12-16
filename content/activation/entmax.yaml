@@ -13,6 +13,7 @@ formulas:
     name: αで疎性を調整する確率変換
     symbol: '\operatorname{entmax}_{@entAlpha}'
     formula: '@self(z)_i=\allowbreak @positivePart{[(@entAlpha-1)@logit-@entCut]_+}^{@entPower}\allowbreak \quad(@entAlpha>1)'
+    expanded: '@self(z)_i=\allowbreak @positivePart{\max\!\left(0,(@entAlpha-1)@logit-@entCut{\inf\!\left\{u:\sum_j @positivePart{[(@entAlpha-1)@logit{z_j}-u]_+}^{@entPower}\leq 1\right\}}\right)}^{@entPower}\allowbreak\quad(@entAlpha>1)'
     text: しきい値以下の成分を0にし，正の部分をべき乗する．αが1なら極限のSoftmax，2ならSparsemaxになる．例の1行目で確率が正になる成分は，αが1，1.5，2の順に3個，2個，1個である．
     keywords: entmax エントマックス αentmax alpha-entmax entmax_bisect 二分法
     related: [softmax, sparsemax]

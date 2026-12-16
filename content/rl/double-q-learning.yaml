@@ -27,6 +27,7 @@ formulas:
     name: 表Aで選んだ行動
     symbol: 'a_A^*'
     formula: '@self=\arg\max_{a''}Q_A(s'',a'')'
+    inline: true
     text: 次状態の行から最大の値を持つ行動番号だけを取り出す．例では先頭の行動が選ばれる．
 
   secondEval:

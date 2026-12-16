@@ -11,6 +11,7 @@ formulas:
     name: 位置ごとの全結合ネットワーク
     symbol: '\operatorname{FFN}'
     formula: '@self(@layerInput)=\allowbreak @ffnHidden\,@linearOut+b_2'
+    expanded: '@self(@layerInput)=@ffnHidden{@relu{\max\!\left(0,@affine{@layerInput W_1+b_1}\right)}}\,@linearOut+b_2'
     text: 各トークンの特徴を独立に変換する．元のTransformerでは，最初の線形変換で幅を広げ，ReLUを挟み，次の線形変換で元の幅に戻す．
     keywords: フィードフォワード Positionwise FFN
     related: [mlp]

@@ -12,14 +12,15 @@ interface FormulaProps {
   partId: string
   active: string
   select: (id: string) => void
+  expanded?: { formula: string, tex: string }
 }
 
-export function Formula({ lesson, partId, active, select }: FormulaProps) {
+export function Formula({ lesson, partId, active, select, expanded }: FormulaProps) {
   const container = useRef<HTMLDivElement>(null)
   const touchTarget = useRef<Element | null>(null)
   const [narrow, setNarrow] = useState(false)
   const item = parts[partId]
-  const formula = narrow && item.compact ? item.compact : item.formula
+  const formula = expanded?.formula ?? (narrow && item.compact ? item.compact : item.formula)
   const html = useMemo(() => {
     const marked = formula.replace(/@(\w+)\{/g, (_, key) =>
       `\\htmlData{part=${key},tone=${lesson.legend.indexOf(key)}}{`)
@@ -44,6 +45,7 @@ export function Formula({ lesson, partId, active, select }: FormulaProps) {
       if (!seen.has(key)) node.tabIndex = 0
       seen.add(key)
     })
+    if (expanded) return
 
     const fit = () => {
       if (item.compact) setNarrow(box.clientWidth < (partId === lesson.root ? 575 : 340))
@@ -67,14 +69,14 @@ export function Formula({ lesson, partId, active, select }: FormulaProps) {
       resize.disconnect()
       document.fonts.removeEventListener('loadingdone', fit)
     }
-  }, [active, lesson, partId, html])
+  }, [active, lesson, partId, html, expanded])
 
   function activate(target: EventTarget) {
     const key = (target as HTMLElement).closest<HTMLElement>('[data-part]')?.dataset.part
     if (key) select(key)
   }
 
-  return <div className="formula" ref={container} aria-label={item.tex}
+  return <div className="formula" ref={container} aria-label={expanded?.tex ?? item.tex}
     onPointerDown={e => {
       // A browser can retarget a tap to a nearby symbol on the next line.
       touchTarget.current = e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : null

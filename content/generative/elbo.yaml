@@ -11,6 +11,7 @@ formulas:
     name: 対数周辺尤度の下限
     symbol: '\mathcal L_{\mathrm{ELBO}}'
     formula: '@self=@expectedLogLike\allowbreak -@posteriorKl'
+    expanded: '@self=\mathbb E_{@latentPosterior}\!\left[\begin{gathered}@expectedLogLike{\log @decoder}\allowbreak {}-@posteriorKl{@kl{\log\frac{@latentPosterior}{p(z)}}}\end{gathered}\right]'
     text: 直接計算しにくいlog p(x)を下から近似する．真の事後分布と近似事後分布が一致すると等号が成り立つ．例では1データにつき複数の潜在標本で期待値を推定し，KLには計算済みの値を使う．
     keywords: ELBO evidence lower bound 変分推論 変分下限
 

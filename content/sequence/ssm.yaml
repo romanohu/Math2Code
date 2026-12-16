@@ -14,6 +14,7 @@ formulas:
     name: 線形な状態の更新と読み出し
     symbol: 'h_t'
     formula: '@self=@ssmCarry+@ssmWrite,\quad\allowbreak y_t=@ssmRead'
+    expanded: '@ssmRead{y_t}=@ssmC^{\mathsf T}\allowbreak \underbrace{\left(@ssmCarry{@ssmA\left(@hiddenPrev{@ssmA h_{t-2}+@ssmB @seqInput{x_{t-1}}}\right)}+@ssmWrite\right)}_{@self}\quad(t\geq 2)'
     text: 前の状態から持ち越す量と，今の入力が書き込む量を足す．例では各時刻の入力も出力もスカラーで，内部に2成分の状態を持つ．初期状態を0とし，入力を出力に直接足す項は省く．
     keywords: SSM state space sequence model 線形時不変系 LTI S4
     related: [rnn]

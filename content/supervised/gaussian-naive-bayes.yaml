@@ -14,6 +14,7 @@ formulas:
     name: クラスごとの事後確率
     symbol: 'P(c\mid x)'
     formula: '@self=@softmax\!\left(@nbScore{s(x)}\right)_c'
+    expanded: '@self=\allowbreak @softmax{\frac{\exp\!\left(@nbScore{\begin{gathered}\log @prior{P(c)}\allowbreak {}+\sum_j @normalLog{\left[-\log(\sqrt{2\pi}\,@normalStd{\sigma_{cj}})-\frac{(x_j-@normalMean{\mu_{cj}})^2}{2\sigma_{cj}^2}\right]}\end{gathered}}\right)}{\displaystyle\sum_k \exp\!\left(@nbScore{\begin{gathered}\log @prior{P(k)}\allowbreak {}+\sum_j @normalLog{\left[-\log(\sqrt{2\pi}\,@normalStd{\sigma_{kj}})-\frac{(x_j-@normalMean{\mu_{kj}})^2}{2\sigma_{kj}^2}\right]}\end{gathered}}\right)}}'
     text: クラスを固定すると各特徴量は独立な正規分布に従うと仮定する．各クラスの対数スコアを正規化すれば，入力を観測した後の確率が得られる．
     keywords: ナイーブベイズ 朴素ベイズ GaussianNB naive Bayes
     related: [bayes]

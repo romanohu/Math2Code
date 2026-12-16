@@ -13,6 +13,7 @@ formulas:
     name: 候補から正例を当てる損失
     symbol: '\ell_i'
     formula: '@self=-\log\frac{@positiveExp}{@candidateSum}'
+    expanded: '@self=@logSumExp{\begin{gathered}@maximum{\max_{k\in A_i}\frac{s_{ik}}{@temperature}}\allowbreak {}+\log @candidateSum{\sum_{j\in A_i}\exp\!\left(\frac{s_{ij}}{@temperature}-@maximum{\max_{k\in A_i}\frac{s_{ik}}{@temperature}}\right)}\end{gathered}}\allowbreak {}-@positiveExp{\frac{s_{i,@positiveIndex}}{@temperature}}'
     text: 候補の中に正例を1つ置き，その位置を当てる分類問題にする．例では温度でスコアを調整し，入力ごとの損失を返す．すべての候補が同点なら，損失は候補数の自然対数になる．
     keywords: InfoNCE loss NCE コントラスティブ 対照予測符号化 CPC
     related: [crossEntropy, tempered, mutualInfo]

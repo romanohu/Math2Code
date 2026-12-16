@@ -38,6 +38,7 @@ formulas:
   armProbability:
     name: 選択時の腕の確率
     symbol: '\pi_t(a)'
+    expanded: '@self=@softmax{\frac{\exp(@armPreference)}{\sum_b\exp(@armPreference{H_t(b)})}}'
     text: 更新前の選好度から計算する．頻繁に選ぶ腕ほど，その腕を選んだときの1からの差が小さくなる．
 
 example:

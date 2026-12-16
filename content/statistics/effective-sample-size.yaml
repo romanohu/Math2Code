@@ -11,6 +11,7 @@ formulas:
     name: 重要度重みの集中度から求める標本数の目安
     symbol: '\widehat{\mathrm{ESS}}'
     formula: '@self=\frac{1}{\sum_i @normIS^2}\allowbreak =\frac{(@weightTotal)^2}{@weightSquares}'
+    expanded: '@self=\frac{1}{\sum_i @normIS^2}'
     text: 正規化した重みがN個すべて等しければN，1個だけに集中すれば1となる．重みのばらつきだけに基づく目安なので，推定する関数ごとの精度や標本間の相関までは表さない．
     keywords: ESS 実効サンプルサイズ effective sample size 退化
     related: [snis, importanceSampling]

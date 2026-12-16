@@ -18,12 +18,14 @@ formulas:
     name: xについての偏微分
     symbol: '\frac{\partial f}{\partial x}'
     formula: '@self=2x+y'
+    inline: true
     text: yを定数とみなしてxだけで微分する．yの二乗はxに依存しないので寄与は0である．
 
   partialY:
     name: yについての偏微分
     symbol: '\frac{\partial f}{\partial y}'
     formula: '@self=x+2y'
+    inline: true
     text: xを固定してyだけで微分する．積xyをyで微分するとxになる．
 
   scalarField:

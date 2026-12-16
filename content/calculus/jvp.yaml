@@ -10,6 +10,7 @@ formulas:
     name: 入力方向に沿った出力の変化
     symbol: 'J_fv'
     formula: '@self{@jacobian @tangent}=\left.\frac{d}{dt}@vectorField{f(x+t v)}\right\rvert_{t=0}'
+    expanded: '@self{@jacobian{J_{@vectorField{f}}} @tangent}=@jacobian{@jacEntry}@tangent{\begin{pmatrix}v_1\\v_2\end{pmatrix}}\allowbreak =\begin{pmatrix}x_2v_1+x_1v_2\\v_1+2x_2v_2\end{pmatrix}'
     text: 入力をvの方向にわずかに動かしたとき，出力がどう変化するかを計算する．例では入力を［2，3］，方向を［1，−1］とすると，出力の変化率は［1，−5］である．
     keywords: forward mode 自動微分 順モード 方向微分
 

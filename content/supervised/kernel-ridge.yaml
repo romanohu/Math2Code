@@ -13,6 +13,7 @@ formulas:
     name: 類似度の重み付き和による予測
     symbol: '\hat y(x)'
     formula: '@self=\sum_{j=1}^N @kernelCoeffs{a_j}\,@rbfKernel{K(x,x_j)}'
+    expanded: '@self=\sum_{j=1}^N @kernelCoeffs{\left[\left(@rbfKernel{\left[e^{-@rbfGamma @pairDistance{\lVert x_a-x_b\rVert_2^2}}\right]_{ab}}+@penaltyStrength I\right)^{-1}@responseVector{y}\right]_j}\allowbreak {}\cdot @rbfKernel{\exp\!\left(-@rbfGamma @pairDistance{\lVert x-x_j\rVert_2^2}\right)}'
     text: 学習点ごとに係数を1つ決め，新しい点と学習点の類似度に掛けて足す．例ではRBFカーネルを使い，両端が低く中央が高い関係を学習する．
     keywords: kernel ridge KRR カーネル法 双対
     related: [ridge]

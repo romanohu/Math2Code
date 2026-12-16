@@ -13,6 +13,7 @@ formulas:
     name: 重みの長さと向きを分けた低ランク適応
     symbol: 'W''_{i,:}'
     formula: '@self=@weightNorm(@doraDirection{V_{i,:}},@doraLength),\quad\allowbreak @doraDirection=@linearWeight{W_0}+@loraScale\,@lowRankUpdate'
+    expanded: '@self=\allowbreak @weightNorm{@doraLength\frac{(@doraDirection)_{i,:}}{@lTwo{\sqrt{\sum_j (@doraDirection)_{ij}^2}}}}'
     text: 低ランクの更新で方向を変え，長さは出力ごとの倍率で調整する．原論文の行列を転置したPyTorchの重み配置を使うため，正規化する単位は行である．例は入力に掛ける前の重みを返す．
     keywords: DoRA weight decomposition 低ランク適応 微調整
     related: [lora]
@@ -21,6 +22,7 @@ formulas:
     name: 正規化前の方向を決める行列
     symbol: 'V'
     formula: 'V_{i,:}=@lora{W''_{{\rm LoRA},i,:}}'
+    expanded: '@self=@linearWeight{W_0}+@loraScale\,@lowRankUpdate'
     text: 固定した元の重みにLoRAと同じ形の更新を加える．各行が0でない場合を扱う．この段階では更新によって行の長さも変わりうる．
 
   doraLength:

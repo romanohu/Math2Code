@@ -14,6 +14,7 @@ formulas:
     name: 状態価値の再帰式
     symbol: 'V^\pi(s)'
     formula: '@self=\sum_a @actionProb\,\allowbreak \left[@actionValue\right]'
+    expanded: '@self{V^\pi(s)}=\sum_a @actionProb\allowbreak \left[@actionValue{\begin{gathered}@meanReward\allowbreak {}+@gamma\,@future{\sum_{s''}@transition}\allowbreak @future{@nextValue}\end{gathered}}\right]'
     text: 方策に従って選ぶ行動の価値を平均すると，その状態の価値になる．実装例では有限個の状態と行動について，右辺を1回計算する．
     keywords: Bellman expectation equation
 
@@ -54,6 +55,7 @@ formulas:
     name: 次状態の価値
     symbol: 'V^\pi(s'')'
     formula: "@self=\\sum_{a'} @actionProb{\\pi(a'\\mid s')}\\,@actionValue{Q^\\pi(s',a')}"
+    expanded: '@self=\sum_{a''}@actionProb{\pi(a''\mid s'')}\allowbreak \left[@actionValue{\begin{gathered}@meanReward{R(s'',a'')}\allowbreak {}+@gamma\sum_{s''''}@transition{P(s''''\mid s'',a'')}V^\pi(s'''')\end{gathered}}\right]'
     text: 遷移後の状態を起点とした割引報酬和の期待値である．反復計算では前のステップの推定値を使う．
 
 example:

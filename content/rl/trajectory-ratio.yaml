@@ -11,6 +11,7 @@ formulas:
     name: 観測した行動列の確率比
     symbol: '\rho_{0:t}'
     formula: '@self=\prod_{k=0}^{t}@behaviorRatio{w_k}\allowbreak =\exp\!\left(@pathLogRatio\right)'
+    expanded: '@self=\prod_{k=0}^{t}@behaviorRatio{\frac{@policy{\pi_\theta(a_k\mid s_k)}}{@behaviorProb{\mu(a_k\mid s_k)}}}'
     text: 初期分布と環境の遷移が同じなら，軌跡の尤度比から環境の項が相殺され，行動の確率比だけが残る．評価方策が選びうる行動には収集方策も正の確率を置くとする．
     keywords: trajectory importance sampling off-policy evaluation OPE 重要度サンプリング
     related: [importanceSampling, vTrace]

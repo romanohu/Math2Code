@@ -21,6 +21,7 @@ formulas:
     name: 負の対数尤度
     symbol: '-\log @prob'
     formula: '@self=\log\sum_j\exp(@classLogit)-@classLogit{z_{i,y_i}}'
+    inline: false
     text: 正解クラスの確率を負の自然対数に変える．実装では，確率が0に丸められるのを避けるため，ロジットから直接対数確率を求める．
     keywords: NLL negative log likelihood
 
@@ -28,6 +29,7 @@ formulas:
     name: 予測確率
     symbol: 'p_{i,@target}'
     formula: '@self=@softmax(@classLogit{z_{i,:}})_{@target}'
+    expanded: '@self=@softmax{\frac{\exp(@classLogit{z_{i,@target}})}{\sum_j\exp(@classLogit)}}'
     text: Softmaxで変換した確率のうち，正解クラスの成分である．PyTorchのcross_entropyには変換前のロジットを渡す．
     keywords: softmax probability
     related: [softmax]

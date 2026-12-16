@@ -14,6 +14,7 @@ formulas:
     name: 観測後の成功確率の分布
     symbol: 'p\mid k,n'
     formula: '@self\sim\allowbreak @betaPdf{\operatorname{Beta}}(@successShape,@failureShape)'
+    expanded: '@self{f(@success\mid @successes,@trials)}=\allowbreak @betaPdf{\frac{@success^{@successShape-1}(1-@success)^{@failureShape-1}}{@betaNorm{B(@successShape,@failureShape)}}}'
     text: 事前分布をBeta(a,b)とし，同じ成功確率でn回試行してk回成功したとする．成功数と失敗数を足しても事後分布は同じベータ分布の族に残る．例の一様事前分布は3勝1敗でBeta(4,2)に変わる．
     keywords: 共役事前分布 beta binomial 更新 ベイズ推定
     related: [bayes, binomial]

@@ -13,6 +13,7 @@ formulas:
     name: 同じキーの古い値を誤差で修正する更新
     symbol: '\operatorname{Delta}'
     formula: 'S_t=@self(@prevMemory,@key{k_t},@attnValue{v_t},@writeRate)\allowbreak =@prevMemory+@writeRate @key{k_t}@memoryError^{\mathsf T},\quad\allowbreak @memoryError=@attnValue{v_t}-@memoryPrediction'
+    expanded: '@self{S_t}=@prevMemory+\allowbreak @writeRate @key{k_t}@memoryError{\left(@attnValue{v_t}-@memoryPrediction\right)}^{\mathsf T}'
     text: キーに対する現在の予測を読み出し，欲しい値との差だけを外積で書き込む．例では長さ1のキーで更新率を1にするので，読み直すと新しい値に一致し，直交するキーの値は変わらない．
     keywords: DeltaNet デルタ則 fast weights associative memory 連想記憶
     related: [causalLinear, outerProduct]

@@ -13,6 +13,7 @@ formulas:
     name: 変換した画像対のNT-Xent損失
     symbol: '\mathcal L_{\rm NT}'
     formula: '@self=\frac1{2N}\sum_{i=1}^{2N}\allowbreak @infoNce{\ell_i}(@viewScore,@viewPair,@temperature)'
+    expanded: '@self=-\frac1{2N}\sum_{i=1}^{2N}\allowbreak @infoNce{\log\frac{@positiveExp{\exp\!\left(@simMatrix{@unitVector{\hat z_i}^{\mathsf T}@unitVector{\hat z_{@viewPair}}}/@temperature\right)}}{@candidateSum{@viewScore{\displaystyle\sum_{\substack{j=1\\j\ne i}}^{2N}}\exp\!\left(@simMatrix{@unitVector{\hat z_i}^{\mathsf T}@unitVector{\hat z_j}}/@temperature\right)}}}'
     text: 同じ入力から独立に作った2つの表現を正例とし，自分自身を候補から外す．N個の元データから2N個の表現を作り，各行で1個の正例と2N−2個の負例を比較する．
     keywords: NT-Xent NTXent SimCLR contrastive learning 自己教師あり学習
 
@@ -20,6 +21,7 @@ formulas:
     name: もう片方の表現の位置
     symbol: 'j_i^+'
     formula: '@self=\begin{cases}i+N&i\leq N\\i-N&i>N\end{cases}'
+    expanded: '@self=1+((i+N-1)\bmod 2N)'
     text: 1つ目の変換の全N行に，2つ目の変換の全N行を続ける．例では行と列の番号を0から数えるので，0行目の正例は2列目になる．
     keywords: positive pair augmentation
 

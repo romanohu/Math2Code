@@ -14,6 +14,7 @@ formulas:
     name: 固定した方策の状態価値
     symbol: 'V^\pi'
     formula: '@self{(I-@gamma @policyTransition)@bellman{V^\pi}}=@policyReward'
+    expanded: '@self{\sum_{s''}\left(\mathbf1\{s=s''\}-@gamma @policyTransition{\sum_a @actionProb @transition}\right)@bellman{V^\pi(s'')}}\allowbreak =@policyReward{\sum_a @actionProb @meanReward}'
     text: ベルマン方程式を状態ごとに並べ，未知の価値を左辺に集める．有限の状態と行動，1未満の割引率を仮定する．PyTorch版は連立方程式を解き，スクラッチ版は同じ方策で最大500回の反復で近似する．
     keywords: 方策評価 動的計画法 iterative policy evaluation マルコフ決定過程 MDP
     related: [solve]

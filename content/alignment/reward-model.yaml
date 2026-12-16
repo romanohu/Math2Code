@@ -13,6 +13,7 @@ formulas:
     name: 選好ペアの損失
     symbol: '\mathcal L_{\mathrm{RM}}'
     formula: '@self=-\log @preference{@sigmoid(@gap)}'
+    expanded: '@self=-\log @preference{@sigmoid{\frac{1}{1+\exp\!\left(-@gap{\left(@preferred-@rejected\right)}\right)}}}'
     text: 同じ質問への回答を2つ比べ，人が選んだ方に高いスコアを付けるよう学習する．両方のスコアに同じ値を足しても，損失は変わらない．
     keywords: Bradley Terry preference ranking reward model InstructGPT RLHF
 

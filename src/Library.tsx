@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import mark from '../mark.svg'
 import { Icon } from './Icon'
 import { groups, lessons, parts, type Lesson } from './model'
@@ -35,7 +35,7 @@ export function Dialog({ label, close, children }: {
   label: string, close: () => void, children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current!
     node.showModal()
     return () => node.close()

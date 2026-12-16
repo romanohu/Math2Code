@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './style.css'
@@ -9,6 +9,8 @@ import { Icon } from './Icon'
 import { Formula, SymbolMath } from './Formula'
 import { Code, Copy } from './Code'
 import { Dialog, Library, Sidebar, type LibraryMode } from './Library'
+
+const Expansion = lazy(() => import('./Expansion'))
 
 function locationState() {
   const [slug, key] = location.hash.slice(1).split('/')
@@ -60,7 +62,7 @@ function Details({ lesson, active, select }: {
 function App() {
   const [{ lesson, active }, setLocation] = useState(locationState)
   const [library, setLibrary] = useState<LibraryMode>()
-  const [large, setLarge] = useState(false)
+  const [view, setView] = useState<'large' | 'expanded'>()
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
@@ -71,13 +73,16 @@ function App() {
   const url = new URL(`#${lesson.id}/${active}`, location.href).href
 
   useEffect(() => {
-    const update = () => setLocation(locationState())
+    const update = () => {
+      setView(undefined)
+      setLocation(locationState())
+    }
     const shortcuts = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileMenu(false)
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setMobileMenu(false)
-        setLarge(false)
+        setView(undefined)
         setLibrary('search')
       }
     }
@@ -117,7 +122,7 @@ function App() {
 
   function select(id: string) {
     location.hash = `${lesson.id}/${id}`
-    setLarge(false)
+    setView(undefined)
   }
 
   const formula = <Formula partId={lesson.root}
@@ -163,13 +168,18 @@ function App() {
               <Icon name="function" size={21} />{root.name}
             </button>
             <Copy value={root.tex} label="TeXをコピー" text="TeX" />
-            <button className="icon-btn" onClick={() => setLarge(true)} aria-label="数式を拡大"><Icon name="expand" size={18} /></button>
+            <button className="icon-btn" onClick={() => setView('large')} aria-label="数式を拡大"><Icon name="expand" size={18} /></button>
           </div>
           {formula}
-          <div className="legend">
-            {lesson.legend.map((id, index) => <button key={id} data-tone={index} aria-pressed={id === active} onClick={() => select(id)}>
-              <i />{parts[id].name}
-            </button>)}
+          <div className="hero-foot">
+            <div className="legend">
+              {lesson.legend.map((id, index) => <button key={id} data-tone={index} aria-pressed={id === active} onClick={() => select(id)}>
+                <i />{parts[id].name}
+              </button>)}
+            </div>
+            {lesson.expandable && <button className="unfold" aria-haspopup="dialog" onClick={() => setView('expanded')}>
+              <Icon name="unfold" size={16} />展開
+            </button>}
           </div>
         </section>
         <div className="panes">
@@ -179,11 +189,14 @@ function App() {
       </main>
     </div>
     {library && <Library mode={library} current={lesson} navigate={navigate} close={() => setLibrary(undefined)} />}
-    {large && <Dialog label={root.name} close={() => setLarge(false)}>
+    {view === 'expanded' && lesson.expandable && <Suspense>
+      <Expansion lesson={lesson} select={select} close={() => setView(undefined)} />
+    </Suspense>}
+    {view === 'large' && <Dialog label={root.name} close={() => setView(undefined)}>
       <div className="enlarged">
         <div className="dialog-head">
           <h2>{root.name}</h2>
-          <button className="icon-btn" aria-label="閉じる" onClick={() => setLarge(false)}><Icon name="close" /></button>
+          <button className="icon-btn" aria-label="閉じる" onClick={() => setView(undefined)}><Icon name="close" /></button>
         </div>
         {formula}
       </div>

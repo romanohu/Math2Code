@@ -13,6 +13,7 @@ formulas:
     name: 分散が大きい方向への射影
     symbol: 'Z'
     formula: '@self=@centered\,@principalAxes'
+    expanded: '@self{Z_{i\ell}}=\sum_j @centered{\left(X_{ij}-@sampleMean{\frac1{@numSamples}\sum_{r=1}^n X_{rj}}\right)}@principalAxes{(V_k)_{j\ell}}'
     text: 中心化したデータを，分散が大きい順に選んだk本の軸へ射影する．固有ベクトルの符号は一意でないので，例では各軸の絶対値最大の成分を正にそろえて比較する．
     keywords: PCA 次元削減 dimensionality reduction
     related: [projection, svd]

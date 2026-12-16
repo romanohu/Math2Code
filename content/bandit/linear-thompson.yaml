@@ -13,6 +13,7 @@ formulas:
     name: 全候補で重みの標本を共有する腕の選択
     symbol: 'a_t'
     formula: '@self=\arg\max_a @contextVec^{\mathsf T}@sampledWeight,\quad\allowbreak @sampledWeight=@bayesMean+@drawScale\,@posteriorFactor @latentNoise'
+    expanded: '@self=\arg\max_a @contextVec^{\mathsf T}@sampledWeight{\left(@bayesMean+@drawScale\,@posteriorFactor @latentNoise\right)},\allowbreak\quad @latentNoise\sim\mathcal N(0,I)'
     text: 全ての腕で1つの線形モデルを共有する．各時刻に重みを1組だけ引き，同じ重みで各腕の報酬を予測して最大の腕を選ぶ．例では傾きの標本が負になり，位置0の腕を選ぶ．
     keywords: LinTS Thompson sampling posterior sampling contextual bandit linear payoffs
     related: [thompson, linUcb, linearPosterior]

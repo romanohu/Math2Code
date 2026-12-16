@@ -13,6 +13,7 @@ formulas:
     name: 相対距離で補正したスコア
     symbol: '\widetilde S_{ij}'
     formula: '@self=@scores{S_{ij}}-@distanceBias+@causalMask{M_{ij}}'
+    expanded: '@self=\begin{cases}@scores{\frac{@query{q_i}^{\mathsf T}@key{k_j}}{@scale}}-@distanceBias&@causalMask{j\leq i}\\[5pt]@causalMask{-\infty}&j>i\end{cases}'
     text: クエリより過去のキーほどスコアを小さくしてからSoftmaxを取る．例では1ヘッド分の傾きを指定し，Softmaxの直前までを計算する．
     keywords: Attention with Linear Biases 相対位置
     related: [causal, positional]

@@ -10,6 +10,7 @@ formulas:
     name: 2次正方行列の行列式
     symbol: '\det A'
     formula: '@self{\det}@twoMatrix=@diagonalPair-@offPair'
+    inline: true
     text: 行列で平面を変換したときの面積の倍率が行列式の絶対値である．負なら向きも反転する．0の場合は平面が直線か点につぶれる．
     keywords: det determinant 正則 singular
 

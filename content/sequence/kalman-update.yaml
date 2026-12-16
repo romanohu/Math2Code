@@ -11,6 +11,7 @@ formulas:
     name: 観測を取り込んだ状態の推定
     symbol: '(m_t,P_t)'
     formula: '@self{@filteredMean}=@predictedState+@kalmanGain @kalmanInnovation,\quad\allowbreak @self{@filteredCov}=@predictedCov-@kalmanGain @stateObsCov^{\mathsf T}'
+    expanded: '\begin{gathered}@self{@filteredMean}=@predictedState\allowbreak {}+@kalmanGain\allowbreak {}\cdot @kalmanInnovation,\\[14pt]@self{@filteredCov}=@predictedCov\allowbreak {}-@kalmanGain\allowbreak {}\cdot @stateObsCov^{\mathsf T}\end{gathered}'
     text: 状態と観測の同時正規分布を，今回の観測で条件付ける．例では位置と速度の予測に正の相関がある．位置しか測っていなくても，位置が1から1.3に，速度も1から1.05に更新される．
     keywords: Kalman update filtering posterior correction 観測更新 ベイズフィルタ
     related: [conditionalGaussian, kalmanPredict]

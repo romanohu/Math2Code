@@ -10,6 +10,8 @@ formulas:
     name: ある点での傾き
     symbol: 'f''(x)'
     formula: '@self=\lim_{@increment\to0}@diffQuot'
+    inline: false
+    expanded: '@cubic\quad\Rightarrow\quad\allowbreak @self=\lim_{@increment\to0}@diffQuot{\frac{(x+h)^3-x^3}{h}}\allowbreak =\lim_{@increment\to0}@diffQuot{(3x^2+3xh+h^2)}=3x^2'
     text: xをわずかに変えたとき，関数の値がどの速さで変化するかを表す．例では3次関数をxが2の点で調べる．有限の間隔での傾きと，間隔を0に近づけたときの微分係数12を順に返す．
     keywords: derivative 微分 autograd 接線
 

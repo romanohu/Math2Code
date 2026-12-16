@@ -14,6 +14,7 @@ formulas:
     name: クラス確率
     symbol: '\operatorname{softmax}'
     formula: '@self(z)_i=\frac{@weight}{@normalizer}'
+    expanded: '@self(z)_i=\frac{@weight{\exp\!\left(@logit-@maximum\right)}}{@normalizer{\displaystyle\sum_{j=1}^{@count}@weight{\exp\!\left(@logit{z_j}-@maximum\right)}}}'
     text: 各クラスのスコアを，合計が1の確率に変換する．全スコアから同じ値を引いても比は変わらないので，最大値を引いて指数のオーバーフローを防ぐ．
     keywords: ソフトマックス
 

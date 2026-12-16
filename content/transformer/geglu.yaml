@@ -11,6 +11,7 @@ formulas:
     name: GELUを使うゲート付きFFN
     symbol: '\operatorname{GEGLU}'
     formula: '@self(X)=\allowbreak\left[@gelu(@gateProjection)\odot @upProjection\right]@linearOut'
+    expanded: '@self(@layerInput)=\allowbreak\left[@gelu{\frac{@gateProjection}{2}\odot @normalCdf{\left(1+@erf\!\left(\frac{@gateProjection}{@sqrt{\sqrt{2}}}\right)\right)}}\odot @upProjection\right]@linearOut'
     text: 入力を2方向に射影し，片方にGELUを適用してもう片方に掛ける．SwiGLUと同じ入力と重みを使い，ゲートの活性化関数だけを変えた場合の差を確かめる．
     keywords: GEGLU ゲート付きフィードフォワード
     related: [swiGlu, ffn, glu]
