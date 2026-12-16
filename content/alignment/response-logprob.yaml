@@ -37,14 +37,12 @@ example:
         selected = lp.gather(-1, ids[:, None])[:, 0]  # @tokenId @tokenLog
         return selected[mask].sum()  # @responseLog @responseMask
   scratch: |
-    import torch
-
     def response_logp(logits, ids, mask):
-        z = logits - logits.amax(-1, keepdim=True)  # @prefix
-        lp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
-        t = torch.arange(len(ids), device=ids.device)
-        selected = lp[t, ids]  # @tokenId @tokenLog
-        return (selected * mask).sum()  # @responseLog @responseMask
+        selected = []
+        for row, token in zip(logits, ids):  # @prefix @tokenId
+            logp = log_softmax(row)  # @logSoftmax
+            selected.append(gather(logp, [token])[0])  # @tokenLog
+        return dot(selected, mask)  # @responseLog @responseMask
   sample: |
     z = torch.tensor([[0., 1.], [2., 0.], [1., 1.]])
     ids = torch.tensor([1, 0, 1])

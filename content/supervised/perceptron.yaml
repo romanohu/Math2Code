@@ -32,13 +32,11 @@ example:
         wrong = y * score <= 0  # @mistake @signedMargin
         return torch.where(wrong, w + lr * y * x, w)  # @perceptron
   scratch: |
-    import torch
-
     def perceptron(w, x, y, lr):  # @regressionWeight @featureVector @signedLabel @learningRate
-        score = (w * x).sum()  # @linearScore
+        score = dot(w, x)  # @linearScore
         margin = y * score  # @signedMargin
         if margin <= 0:  # @mistake
-            return w + lr * y * x  # @perceptron
+            return add(w, mul(x, lr * y))  # @perceptron
         return w
   sample: |
     x = torch.tensor([1., -2.])

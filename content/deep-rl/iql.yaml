@@ -39,12 +39,10 @@ example:
         diff = q.detach() - value  # @iqlDiff
         return expectile(diff, tau).mean()  # @expectile @iql
   scratch: |
-    import torch
-
     def iql_value(q, value, tau):  # @iqlQ @value @asymLevel
-        diff = q.detach() - value  # @iqlDiff
+        diff = sub(q, value)  # @iqlDiff
         loss = expectile(diff, tau)  # @expectile
-        return loss.sum() / loss.numel()  # @iql
+        return mean(loss)  # @iql
   sample: |
     q = torch.tensor([1., 3.])
     value = torch.tensor([2., 2.])

@@ -42,14 +42,19 @@ example:
     def huber(pred, target, delta=2.):  # @huberDelta
         return F.huber_loss(pred, target, delta=delta,
                             reduction="none")  # @huber @error @huberSmall @huberLarge
+  shared: true
   scratch: |
-    import torch
-
-    def huber(pred, target, delta=2.):  # @huberDelta
-        e = pred - target  # @error
-        small = e.square() / 2  # @huberSmall
-        large = delta * (e.abs() - delta/2)  # @huberLarge
-        return torch.where(e.abs() <= delta, small, large)  # @huber
+    def huber_loss(pred, target, delta=2.):  # @huberDelta
+        losses = []
+        for e in sub(pred, target):  # @error
+            if abs(e) <= delta:
+                losses.append(e**2 / 2)  # @huberSmall
+            else:
+                losses.append(delta * (abs(e) - delta / 2))  # @huberLarge
+        return losses  # @huber
+  scratchSample: |
+    pred = [1., 2., 5.]
+    print(huber_loss(pred, zeros_like(pred)))
   sample: |
     pred = torch.tensor([1., 2., 5.])
     print(huber(pred, torch.zeros_like(pred)))

@@ -45,21 +45,24 @@ example:
             opt.step()  # @adamW @weightShrink @adamStep @first @second @firstHat @secondHat @adamScale
         return p.detach()
   scratch: |
-    import torch
+    from math import sqrt
 
     def adamw(w, grads, lr=0.001, decay=0.01):  # @parameter @learningRate @weightDecay
-        m, v = torch.zeros_like(w), torch.zeros_like(w)
-        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        m, v = zeros_like(w), zeros_like(w)
         for t, g in enumerate(grads, 1):  # @iteration @gradient
-            w = (1 - lr * decay) * w  # @weightShrink
-            m = b1*m + (1-b1)*g  # @first
-            v = b2*v + (1-b2)*g.square()  # @second
-            mh = m / (1 - b1**t)  # @firstHat
-            vh = v / (1 - b2**t)  # @secondHat
-            scale = vh.sqrt()  # @adamScale
-            step = lr * mh / (scale + 1e-8)  # @adamStep @adamEps
-            w = w - step  # @adamW
+            w, m, v = step(w, g, m, v, t, lr, decay)
         return w
+
+    def step(w, g, m, v, t, lr, decay):
+        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        w = mul(w, 1 - lr * decay)  # @weightShrink
+        m = lerp(m, g, 1 - b1)  # @first
+        v = lerp(v, mul(g, g), 1 - b2)  # @second
+        m_hat = div(m, 1 - b1**t)  # @firstHat
+        v_hat = div(v, 1 - b2**t)  # @secondHat
+        scale = [sqrt(x) for x in v_hat]  # @adamScale
+        update = div(mul(m_hat, lr), add(scale, 1e-8))  # @adamStep @adamEps
+        return sub(w, update), m, v  # @adamW
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

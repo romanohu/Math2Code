@@ -31,14 +31,8 @@ example:
     def natural(f, g):  # @fisher @objectiveGrad
         return torch.linalg.solve(f, g)  # @naturalGrad
   scratch: |
-    import torch
-
     def natural(f, g):  # @fisher @objectiveGrad
-        a, b = f[0]
-        c, d = f[1]
-        u, v = g
-        num = torch.stack([d*u - b*v, a*v - c*u])
-        return num / (a*d - b*c)  # @naturalGrad
+        return solve(f, g)  # @naturalGrad
   sample: |
     f = torch.diag(torch.tensor([0.25, 0.16]))
     g = torch.tensor([0.125, -0.08])

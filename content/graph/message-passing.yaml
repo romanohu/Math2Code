@@ -42,13 +42,14 @@ example:
         total = torch.zeros_like(h).index_add(0, dst, msg)
         return F.relu(h + total)  # @mpnn @nodeUpdate @relu
   scratch: |
-    import torch
-
     def propagate(a, h):  # @nodeFeatures
-        total = torch.zeros_like(h)
-        for i, j in a.nonzero():  # @neighbors
-            total[i] += h[j] - h[i]  # @messages
-        return (h + total).clamp_min(0)  # @mpnn @nodeUpdate @relu
+        total = zeros_like(h)
+        for i, row in enumerate(a):
+            for j, edge in enumerate(row):  # @neighbors
+                if edge:
+                    total[i] = add(total[i], sub(h[j], h[i]))  # @messages
+        updated = add(h, total)  # @nodeUpdate
+        return [[relu(v) for v in row] for row in updated]  # @mpnn @relu
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

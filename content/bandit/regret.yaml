@@ -45,15 +45,11 @@ example:
         counts = torch.bincount(actions, minlength=len(means))  # @armVisits
         return torch.dot(gaps, counts.to(means))  # @pseudoRegret
   scratch: |
-    import torch
-
     def regret(means, actions):  # @trueMean @action
         best = max(means)  # @bestMean
-        total = means.new_zeros(())
-        for a in actions:  # @armVisits
-            gap = best - means[a]  # @armGap
-            total = total + gap  # @pseudoRegret
-        return total
+        visits = bincount(actions, minlength=len(means))  # @armVisits
+        gaps = [best - m for m in means]  # @armGap
+        return dot(gaps, visits)  # @pseudoRegret
   sample: |
     means = torch.tensor([0.8, 0.6, 0.4])
     print(regret(means, torch.tensor([0, 1, 0, 2])))

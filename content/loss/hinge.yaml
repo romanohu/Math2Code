@@ -40,11 +40,12 @@ example:
             score, torch.zeros_like(score), y,
             margin=1., reduction="none")  # @hinge @positivePart @signedMargin
   scratch: |
-    import torch
-
     def hinge(score, y):  # @signedLabel
-        margin = score * y  # @signedMargin
-        return (1 - margin).clamp_min(0)  # @hinge @positivePart
+        return margin_ranking_loss(score, zeros_like(score), y, margin=1.)  # @hinge
+
+    def margin_ranking_loss(x1, x2, y, margin):
+        margins = mul(sub(x1, x2), y)  # @signedMargin
+        return [clamp_min(margin - m, 0.) for m in margins]  # @positivePart
   sample: |
     score = torch.tensor([-1., 0.5, 2.])
     print(hinge(score, torch.ones_like(score)))

@@ -25,12 +25,12 @@ example:
         weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
         return weight * u.square()  # @expectile
   scratch: |
-    import torch
-
     def expectile(u, tau):  # @signedError @asymLevel
-        positive = u.clamp_min(0)
-        negative = u.clamp_max(0)
-        return tau * positive**2 + (1 - tau) * negative**2  # @expectile @asymWeight
+        losses = []
+        for v in u:
+            weight = tau if v >= 0 else 1 - tau  # @asymWeight
+            losses.append(weight * square(v))  # @expectile
+        return losses
   sample: |
     u = torch.tensor([-2., -1., 0., 1., 2.])
     print(expectile(u, 0.8))

@@ -35,11 +35,9 @@ example:
         raw = (p.numel() * p).pow(-beta)  # @unscaledIS
         return F.normalize(raw, p=float("inf"), dim=0)  # @replayWeight
   scratch: |
-    import torch
-
     def is_weights(p, beta=0.4):  # @per @replayBeta
-        raw = (1 / (len(p) * p)) ** beta  # @unscaledIS
-        return raw / raw.max()  # @replayWeight
+        raw = [(1 / (len(p) * v))**beta for v in p]  # @unscaledIS
+        return div(raw, max(raw))  # @replayWeight
   sample: |
     p = torch.tensor([0.1, 0.2, 0.7])
     print(is_weights(p, beta=1.))

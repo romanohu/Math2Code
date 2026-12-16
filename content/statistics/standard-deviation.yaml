@@ -26,12 +26,12 @@ example:
 
     def std(x, c=0):  # @correction
         return torch.std(x, correction=c)  # @stdDev @sampleVar @sqrt
+  shared: true
   scratch: |
-    import torch
+    from math import sqrt
 
     def std(x, c=0):  # @correction
-        ss = (x - x.mean()).square().sum()
-        var = ss / (x.numel() - c)  # @sampleVar
-        return var.sqrt()  # @stdDev @sqrt
+        variance = var(x, correction=c)  # @sampleVar
+        return sqrt(variance)  # @stdDev @sqrt
   sample: |
     print(std(torch.tensor([1., 2., 3.])))

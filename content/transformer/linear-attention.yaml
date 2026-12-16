@@ -13,7 +13,7 @@ formulas:
     name: 内積を計算する順序を変えた注意
     symbol: 'o_i'
     formula: '@self=\frac{@featurePhi(@query{q_i})^{\mathsf T}@keyValueSum}{@featurePhi(@query{q_i})^{\mathsf T}@keyFeatureSum}'
-    text: 正の特徴同士の内積で注意の重みを作る．先に全キーとバリューを集約すれば，系列長の2乗の要素を持つ行列が不要になる．スクラッチ版で同じ重みを明示的に作り，出力を比べる．
+    text: 正の特徴同士の内積で注意の重みを作る．先に全キーとバリューを集約すれば，系列長の2乗の要素を持つ行列が不要になる．スクラッチ版のmemoryはキーとバリューの外積の和である．
     keywords: カーネル 線形注意 linear transformer
     related: [attention, flashAttention]
 
@@ -50,15 +50,16 @@ example:
         z = kf.sum(0)  # @keyFeatureSum
         return (qf @ s) / (qf @ z[:, None])  # @linearAttn
   scratch: |
-    import torch
-
     def linear_attention(q, k, v):  # @query @key @attnValue
-        def phi(x):
-            return torch.where(x > 0, x + 1, x.clamp_max(0).exp())  # @featurePhi @elu
-        sim = phi(q) @ phi(k).T
-        numerator = sim @ v  # @keyValueSum
-        denominator = sim.sum(-1, keepdim=True)  # @keyFeatureSum
-        return numerator / denominator  # @linearAttn
+        queries = [add(elu(row), 1.) for row in q]  # @featurePhi @elu
+        keys = [add(elu(row), 1.) for row in k]  # @featurePhi @elu
+        memory = matmul(transpose(keys), v)  # @keyValueSum
+        total = [sum(col) for col in transpose(keys)]  # @keyFeatureSum
+        out = []
+        for row in queries:
+            numer = mv(transpose(memory), row)
+            out.append(div(numer, dot(row, total)))  # @linearAttn
+        return out
   sample: |
     q = torch.tensor([[1., 0.], [0., 1.]])
     k = torch.tensor([[1., 1.], [0., 2.], [3., 0.]])

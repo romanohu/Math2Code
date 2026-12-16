@@ -32,13 +32,14 @@ example:
         v = context @ wv  # @attnValue
         return F.scaled_dot_product_attention(q, k, v)  # @crossAttention @attention
   scratch: |
-    import torch
-
     def cross_attention(q, context, wk, wv):  # @query @context
-        k = context @ wk  # @key
-        v = context @ wv  # @attnValue
-        scores = (q @ k.T) / k.size(-1)**0.5  # @attention
-        return scores.softmax(dim=-1) @ v  # @crossAttention
+        k = matmul(context, wk)  # @key
+        v = matmul(context, wv)  # @attnValue
+        return scaled_dot_product_attention(q, k, v)  # @crossAttention @attention
+  scratchSample: |
+    q = eye(2)
+    c = [[1., 0.], [0., 1.], [1., 1.]]
+    print(cross_attention(q, c, q, mul(q, 2)))
   sample: |
     q = torch.eye(2)
     c = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])

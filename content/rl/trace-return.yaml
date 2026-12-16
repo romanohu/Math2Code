@@ -27,16 +27,13 @@ example:
             diff[t] = td[t] + gamma*c[t+1]*diff[t+1]  # @traceTail
         return q + diff  # @traceUpdate
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def trace_return(r, q, next_v, c, gamma):  # @reward @current @expectedQ @gamma
-        out = q.clone()
+        out = q.copy()
         for t in range(len(q)):
             factor = 1.
             for k in range(t, len(q)):
                 if k > t:
-                    factor = factor * gamma * c[k]  # @traceTail
+                    factor *= gamma * c[k]  # @traceTail
                 td = r[k] + gamma * next_v[k] - q[k]  # @expectedTd
                 out[t] += factor * td  # @traceUpdate
         return out

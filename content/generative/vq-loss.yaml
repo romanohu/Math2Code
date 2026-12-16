@@ -49,12 +49,21 @@ example:
         commit = F.mse_loss(z, q.detach(), reduction="sum")  # @commitLoss @stopGradient
         return (code + beta*commit) / len(z)  # @vqLoss
   scratch: |
-    import torch
-
     def vq_loss(z, q, beta=0.25):  # @encoded @vq @commitWeight
-        code = (z.detach() - q).square().sum(1)  # @dictionaryLoss @stopGradient
-        commit = (z - q.detach()).square().sum(1)  # @commitLoss @stopGradient
-        return (code + beta*commit).mean()  # @vqLoss
+        size = mse_loss(flatten(z), flatten(q), reduction="sum")
+        code = size / len(z)  # @dictionaryLoss @stopGradient
+        commit = beta * size / len(z)  # @commitLoss @stopGradient
+        return code + commit  # @vqLoss
+
+    def grad(z, q, beta=0.25):
+        # 辞書の損失は q だけ，コミットメント損失は z だけを更新する．
+        dq = mul(sub(q, z), 2 / len(z))  # @dictionaryLoss @stopGradient
+        dz = mul(sub(z, q), 2 * beta / len(z))  # @commitLoss @stopGradient
+        return dz, dq
+  scratchSample: |
+    z = [[0.1, 0.9]]
+    q = [[0., 1.]]
+    print(grad(z, q))
   sample: |
     z = torch.tensor([[0.1, 0.9]], requires_grad=True)
     q = torch.tensor([[0., 1.]], requires_grad=True)

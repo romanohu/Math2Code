@@ -50,17 +50,19 @@ example:
         out = experts[ids] @ x  # @expert
         return gates @ out  # @moe
   scratch: |
-    import torch
-
     def moe(x, scores, experts, k=2):
-        ids = scores.argsort(descending=True)[:k]  # @selectedExperts
-        g = (scores[ids] - scores[ids].max()).exp()  # @softmax
-        g = g / g.sum()  # @expertWeight
-        out = x.new_zeros(experts.size(1))
-        for weight, i in zip(g, ids):
-            y = experts[i] @ x  # @expert
-            out = out + weight * y  # @moe
+        values, ids = topk(scores, k)  # @selectedExperts
+        gates = softmax(values)  # @expertWeight @softmax
+        out = zeros(len(experts[0]))
+        for weight, i in zip(gates, ids):
+            y = mv(experts[i], x)  # @expert
+            out = add(out, mul(y, weight))  # @moe
         return out
+  scratchSample: |
+    x = [1., 2.]
+    scores = [1., -1., 2.]
+    experts = [mul(eye(2), i) for i in (1, 2, 3)]
+    print(moe(x, scores, experts))
   sample: |
     x = torch.tensor([1., 2.])
     scores = torch.tensor([1., -1., 2.])

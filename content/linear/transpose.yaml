@@ -26,16 +26,18 @@ example:
 
     def transpose(a):  # @entry
         return a.transpose(-2, -1)  # @transpose @flippedEntry
+  shared: true
   scratch: |
-    import torch
-
     def transpose(a):
-        m, n = a.shape
-        out = a.new_empty(n, m)
+        m, n = len(a), len(a[0])
+        out = zeros(n, m)
         for i in range(m):
             for j in range(n):
-                out[j, i] = a[i, j]  # @flippedEntry @entry
+                out[j][i] = a[i][j]  # @flippedEntry @entry
         return out  # @transpose
+  scratchSample: |
+    a = [[0, 1, 2], [3, 4, 5]]
+    print(transpose(a))
   sample: |
     a = torch.arange(6).reshape(2, 3)
     print(transpose(a))

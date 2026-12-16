@@ -55,13 +55,13 @@ example:
         dw = dt.sqrt() * eps  # @brownianStep @sqrt
         return torch.addcmul(x + drift * dt, beta.sqrt(), dw)  # @vpSde @vpAmplitude
   scratch: |
-    import torch
+    from math import sqrt
 
     def vp_step(x, beta, dt, eps):  # @odeState @odeStep @vpRate @diffusionNoise
-        mean = x - 0.5 * beta * x * dt  # @vpDrift
-        dw = dt ** 0.5 * eps  # @brownianStep @sqrt
-        scale = beta ** 0.5  # @vpAmplitude
-        return mean + scale * dw  # @vpSde
+        drift = mul(x, -beta / 2)  # @vpDrift
+        dw = mul(eps, sqrt(dt))  # @brownianStep @sqrt
+        scale = sqrt(beta)  # @vpAmplitude
+        return addcmul(addcmul(x, drift, dt), dw, scale)  # @vpSde
   sample: |
     x = torch.tensor([1., -1.])
     eps = torch.tensor([0.5, 0.2])

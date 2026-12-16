@@ -48,14 +48,12 @@ example:
         denom = 1 + torch.dot(v, left)  # @smDenominator
         return inv - torch.outer(left, right) / denom  # @shermanMorrison @outerProduct
   scratch: |
-    import torch
-
     def rank_one_inverse(inv, u, v):  # @oldInverse
-        left = (inv * u).sum(1)  # @smLeft
-        right = (inv * v[:, None]).sum(0)  # @smRight
-        denom = 1 + (v * left).sum()  # @smDenominator
-        update = left[:, None] * right[None, :]  # @outerProduct
-        return inv - update / denom  # @shermanMorrison
+        left = mv(inv, u)  # @smLeft
+        right = mv(transpose(inv), v)  # @smRight
+        denom = 1 + dot(v, left)  # @smDenominator
+        update = outer(left, right)  # @outerProduct
+        return sub(inv, mul(update, 1 / denom))  # @shermanMorrison
   sample: |
     u = torch.tensor([1., 0.])
     print(rank_one_inverse(torch.eye(2), u, u))

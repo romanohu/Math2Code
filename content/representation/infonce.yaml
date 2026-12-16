@@ -47,14 +47,9 @@ example:
         return F.cross_entropy(
             logits, positive, reduction="none")  # @infoNce @positiveExp @candidateSum @logSumExp
   scratch: |
-    import torch
-
     def info_nce(scores, positive, temperature):  # @positiveIndex @temperature
-        logits = scores / temperature
-        chosen = logits.gather(1, positive[:, None]).squeeze(1)  # @positiveExp
-        peak = logits.amax(-1)
-        total = (logits - peak[:, None]).exp().sum(-1)  # @candidateSum
-        return peak - chosen + total.log()  # @infoNce @logSumExp
+        logits = div(scores, temperature)
+        return cross_entropy(logits, positive, reduction="none")  # @infoNce @positiveExp @candidateSum @logSumExp
   sample: |
     scores = torch.tensor([[1., 0., -1.], [0., 0., 0.]])
     positive = torch.tensor([0, 1])

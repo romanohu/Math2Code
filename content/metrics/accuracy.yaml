@@ -25,8 +25,6 @@ example:
         matrix = confusion(y, pred)  # @tp @tn @fp @fn
         return matrix.diagonal().sum() / matrix.sum()  # @accuracy
   scratch: |
-    import torch
-
     def accuracy(y, pred):  # @binaryLabel @binaryDecision
         (tn, fp), (fn, tp) = confusion(y, pred)  # @tp @tn @fp @fn
         return (tp + tn) / (tp + tn + fp + fn)  # @accuracy

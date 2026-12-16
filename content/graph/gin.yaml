@@ -40,13 +40,12 @@ example:
         hidden = F.relu(F.linear(x, w1.T))
         return F.linear(hidden, w2.T)  # @gin @mlp
   scratch: |
-    import torch
-
     def gin(a, h, w1, w2, eps=0.5):  # @adjacency @nodeFeatures @ginEps
-        own = (1 + eps) * h  # @selfFactor
-        total = a @ h  # @neighborSum
-        hidden = ((own + total) @ w1).clamp_min(0)
-        return hidden @ w2  # @gin @mlp
+        own = mul(h, 1 + eps)  # @selfFactor
+        total = matmul(a, h)  # @neighborSum
+        first = linear(add(own, total), transpose(w1))
+        hidden = [[relu(v) for v in row] for row in first]
+        return linear(hidden, transpose(w2))  # @gin @mlp
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

@@ -46,13 +46,15 @@ example:
 
     def embed(ids, table):  # @tokenId @embedTable @vocabSize
         return F.embedding(ids, table)  # @embedding @oneHot
+  shared: true
   scratch: |
-    import torch
-
-    def embed(ids, table):  # @tokenId @embedTable
-        vocab = torch.arange(len(table), device=ids.device)  # @vocabSize
-        mask = (ids[..., None] == vocab).to(table.dtype)  # @oneHot
-        return mask @ table  # @embedding
+    def embedding(ids, table):  # @tokenId @embedTable
+        vocab = len(table)  # @vocabSize
+        mask = [one_hot(i, vocab) for i in ids]  # @oneHot
+        return matmul(mask, table)  # @embedding
+  scratchSample: |
+    table = [[1., 0.], [0., 1.], [1., 1.]]
+    print(embedding([2, 0, 2], table))
   sample: |
     table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
     print(embed(torch.tensor([2, 0, 2]), table))

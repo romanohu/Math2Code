@@ -39,10 +39,8 @@ example:
         base = torch.mul(s, alpha)  # @forgetRate @gatedCarry
         return delta_update(base, k, v, beta)  # @gatedDelta @writeRate
   scratch: |
-    import torch
-
     def gated_delta(s, k, v, alpha, beta):  # @prevMemory @key @attnValue
-        base = alpha * s  # @forgetRate @gatedCarry
+        base = mul(s, alpha)  # @forgetRate @gatedCarry
         return delta_update(base, k, v, beta)  # @gatedDelta @writeRate
   sample: |
     s = torch.tensor([[2., 0.], [0., 3.]])

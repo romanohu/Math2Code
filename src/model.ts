@@ -22,6 +22,7 @@ interface Example {
   torch: Line[]
   scratch: Line[]
   sample: Line[]
+  scratchSample: Line[]
 }
 
 export interface Lesson {

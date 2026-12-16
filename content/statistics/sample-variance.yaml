@@ -34,14 +34,16 @@ example:
 
     def variance(x, correction):  # @observation @correction
         return torch.var(x, correction=correction)  # @sampleVar @residualObs @sampleMean @numSamples
+  shared: true
   scratch: |
-    import torch
-
-    def variance(x, correction):  # @observation @correction
-        n = x.numel()  # @numSamples
-        mean = x.sum() / n  # @sampleMean
-        diff = x - mean  # @residualObs
-        return diff.square().sum() / (n - correction)  # @sampleVar
+    def var(x, correction=1):  # @observation @correction
+        n = len(x)  # @numSamples
+        avg = mean(x)  # @sampleMean
+        diff = [v - avg for v in x]  # @residualObs
+        return dot(diff, diff) / (n - correction)  # @sampleVar
+  scratchSample: |
+    x = [1., 2., 3.]
+    print([var(x, c) for c in (0, 1)])
   sample: |
     x = torch.tensor([1., 2., 3.])
     print(torch.stack([variance(x, c) for c in (0, 1)]))

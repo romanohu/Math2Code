@@ -67,18 +67,12 @@ example:
         q = reward + gamma * future  # @actionValue @meanReward
         return (policy * q).sum(dim=-1)  # @bellman @actionProb
   scratch: |
-    import torch
-
     def bellman(policy, prob, reward, value, gamma=0.9):  # @gamma
-        states, actions = policy.shape
-        result = torch.zeros_like(value)
-        for s in range(states):
-            for a in range(actions):
-                future = 0.0
-                for k in range(states):
-                    future += prob[s, a, k] * value[k]  # @future @transition @nextValue
-                q = reward[s, a] + gamma * future  # @actionValue @meanReward
-                result[s] += policy[s, a] * q  # @bellman @actionProb
+        result = []
+        for s, p in enumerate(policy):  # @actionProb
+            future = mv(prob[s], value)  # @future @transition @nextValue
+            q = add(reward[s], mul(future, gamma))  # @actionValue @meanReward
+            result.append(dot(p, q))  # @bellman
         return result
   sample: |
     policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])

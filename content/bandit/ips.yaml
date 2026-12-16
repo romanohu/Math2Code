@@ -39,15 +39,10 @@ example:
         w = chosen / propensities  # @loggedWeight @behaviorRatio
         return torch.dot(w, rewards) / len(rewards)  # @ips
   scratch: |
-    import torch
-
     def ips(rewards, policy, actions, propensities):  # @loggedReward @action @behaviorProb
-        total = rewards.new_zeros(())
-        for i, arm in enumerate(actions):
-            chosen = policy[i, arm]  # @policy
-            w = chosen / propensities[i]  # @loggedWeight @behaviorRatio
-            total = total + w * rewards[i]  # @ips
-        return total / len(rewards)
+        chosen = [row[a] for row, a in zip(policy, actions)]  # @policy
+        weights = div(chosen, propensities)  # @loggedWeight @behaviorRatio
+        return dot(weights, rewards) / len(rewards)  # @ips
   sample: |
     policy = torch.tensor([[0.8, 0.2], [0.75, 0.25]])
     actions = torch.tensor([0, 1])

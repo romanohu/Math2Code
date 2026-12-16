@@ -50,13 +50,13 @@ example:
         mean = (1 - beta).sqrt() * prev  # @alphaStep @stepSignal
         return torch.addcmul(mean, beta.sqrt(), eps)  # @forwardStep @stepStd
   scratch: |
-    import torch
+    from math import sqrt
 
     def step(prev, beta, eps):  # @previousSample @noiseSchedule @incrementalNoise
         alpha = 1 - beta  # @alphaStep
-        signal = alpha.sqrt() * prev  # @stepSignal
-        noise = beta.sqrt() * eps  # @stepStd
-        return signal + noise  # @forwardStep
+        signal = mul(prev, sqrt(alpha))  # @stepSignal
+        noise = sqrt(beta)  # @stepStd
+        return addcmul(signal, eps, noise)  # @forwardStep
   sample: |
     prev = torch.tensor([1., -1.])
     eps = torch.tensor([0.5, 0.2])

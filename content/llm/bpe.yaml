@@ -40,15 +40,14 @@ example:
         ids, counts = torch.unique(pairs, dim=0, sorted=True, return_counts=True)  # @pairCount
         return ids[counts.argmax()]  # @bpe
   scratch: |
-    import torch
-
     def bpe_pair(words):  # @symbolPair
         counts = {}
-        for w in words:
-            for a, b in zip(w.tolist(), w[1:].tolist()):
+        for word in words:
+            for a, b in zip(word, word[1:]):
                 counts[a, b] = counts.get((a, b), 0) + 1  # @pairCount
-        best = max(sorted(counts), key=counts.get)  # @bpe
-        return words[0].new_tensor(best)
+        pairs = sorted(counts)
+        best = argmax([counts[pair] for pair in pairs])  # @bpe
+        return list(pairs[best])
   sample: |
     words = [torch.tensor([1, 2, 1, 2]), torch.tensor([1, 2, 3])]
     print(bpe_pair(words))

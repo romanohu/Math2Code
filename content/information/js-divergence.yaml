@@ -36,14 +36,10 @@ example:
                             reduction="sum")  # @kl
         return (kl(p) + kl(q)) / 2  # @js
   scratch: |
-    import torch
-
     def js(p, q):  # @p @q
-        m = (p + q) / 2  # @mixture
-        def kl(r):
-            i = r > 0
-            return (r[i] * (r[i] / m[i]).log()).sum()  # @kl
-        return (kl(p) + kl(q)) / 2  # @js
+        m = [(a + b) / 2 for a, b in zip(p, q)]  # @mixture
+        left, right = kl(p, m), kl(q, m)  # @kl
+        return (left + right) / 2  # @js
   sample: |
     p = torch.tensor([1., 0., 0.])
     q = torch.tensor([0., 1., 0.])

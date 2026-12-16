@@ -45,20 +45,18 @@ example:
         dp = (p - q) / a**2 + (h - q * entropy) / a  # @entAlphaGrad
         return s, dp
   scratch: |
-    import torch
-
     def ent_derivatives(p, alpha):  # @entPrediction @entAlpha
-        s = p ** (2 - alpha)  # @entSlope
-        rows = []
-        for row, weights in zip(p, s):
-            q = weights / sum(weights)  # @entEscort @entNormalizer
-            h = torch.zeros_like(row)
-            pos = row > 0
-            h[pos] = -row[pos] * row[pos].log()  # @entInfo @surprise
-            centered = h - q * sum(h)  # @entropy
+        s, rows = [], []
+        for row in p:
+            weights = [v**(2 - alpha) if v > 0 else 0. for v in row]  # @entSlope
+            s.append(weights)
+            q = div(weights, sum(weights))  # @entEscort @entNormalizer
+            h = [entr(v) for v in row]  # @entInfo @surprise
+            centered = sub(h, mul(q, sum(h)))  # @entropy
             a = alpha - 1
-            rows.append((row - q + a * centered) / a**2)  # @entAlphaGrad
-        return s, torch.stack(rows)
+            numerator = add(sub(row, q), mul(centered, a))
+            rows.append(div(numerator, a**2))  # @entAlphaGrad
+        return s, rows
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
     alpha = 1.5

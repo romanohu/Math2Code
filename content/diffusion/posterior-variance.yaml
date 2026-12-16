@@ -30,15 +30,9 @@ example:
         prev = F.pad(abar[:-1], (1, 0), value=1.)  # @prevAlphaBar
         return beta * (1 - prev) / (1 - abar)  # @posteriorVar
   scratch: |
-    import torch
-
     def variance(beta):  # @noiseSchedule
-        prev = beta.new_ones(())  # @prevAlphaBar
-        out = []
-        for b in beta:
-            abar = prev * (1 - b)  # @alphaBar
-            out.append((1 - prev) * b / (1 - abar))  # @posteriorVar
-            prev = abar  # @prevAlphaBar
-        return torch.stack(out)
+        abar = cumprod([1 - b for b in beta])  # @alphaBar
+        prev = [1.] + abar[:-1]  # @prevAlphaBar
+        return [b * (1 - p) / (1 - a) for b, p, a in zip(beta, prev, abar)]  # @posteriorVar
   sample: |
     print(variance(torch.tensor([0.1, 0.2, 0.3])))

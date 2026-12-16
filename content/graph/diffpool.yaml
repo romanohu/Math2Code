@@ -51,14 +51,10 @@ example:
         edges = s.T @ a @ s  # @coarseEdges
         return pooled, edges  # @diffPool
   scratch: |
-    import torch
-
     def diffpool(z, a, scores):  # @nodeFeatures @adjacency
-        w = (scores - scores.amax(-1, keepdim=True)).exp()  # @softmax
-        s = w / w.sum(-1, keepdim=True)  # @assignment
-        pooled = sum(torch.outer(row, x) for row, x in zip(s, z))  # @coarseNodes
-        edges = sum(a[i, j] * torch.outer(s[i], s[j])  # @coarseEdges
-                    for i in range(len(z)) for j in range(len(z)))
+        s = [softmax(row) for row in scores]  # @softmax @assignment
+        pooled = matmul(transpose(s), z)  # @coarseNodes
+        edges = matmul(matmul(transpose(s), a), s)  # @coarseEdges
         return pooled, edges  # @diffPool
   sample: |
     z = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])

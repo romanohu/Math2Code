@@ -30,10 +30,8 @@ example:
         weights = (gamma ** k.clamp_min(0)).triu()  # @discountWeight
         return weights @ rewards  # @discounted
   scratch: |
-    import torch
-
     def returns(rewards, gamma=0.9):  # @reward @gamma
-        out = torch.empty_like(rewards)
+        out = zeros_like(rewards)
         acc = 0.
         for t in reversed(range(len(rewards))):  # @horizon
             acc = rewards[t] + gamma * acc  # @discountWeight

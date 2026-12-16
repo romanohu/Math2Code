@@ -31,12 +31,13 @@ example:
         velocity = torch.addcmul(drift, beta, score, value=-0.5)  # @probFlowDrift
         return torch.addcmul(x, velocity, dt, value=-1)  # @probabilityFlow
   scratch: |
-    import torch
-
     def probability_flow(x, score, beta, dt):  # @odeState @diffusionScore @vpRate @backwardWidth
-        drift = -beta * x / 2  # @vpDrift
-        velocity = drift - beta * score / 2  # @probFlowDrift
-        return x - dt * velocity  # @probabilityFlow
+        drift = mul(x, -beta / 2)  # @vpDrift
+        velocity = sub(drift, mul(score, beta / 2))  # @probFlowDrift
+        return addcmul(x, velocity, -dt)  # @probabilityFlow
+  scratchSample: |
+    x = [1., -1.]
+    print(probability_flow(x, neg(x), 2., 0.01))
   sample: |
     x = torch.tensor([1., -1.])
     print(probability_flow(x, -x, torch.tensor(2.), torch.tensor(0.01)))

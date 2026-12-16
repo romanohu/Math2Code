@@ -53,15 +53,16 @@ example:
         joined = h.transpose(0, 1).flatten(1)  # @concat
         return joined @ wo  # @multiHead @outputProjection
   scratch: |
-    import torch
-
     def mha(q, k, v, wo):  # @query @key @attnValue
         outputs = []
-        for i in range(q.size(0)):  # @heads
-            s = q[i] @ k[i].T / k.size(-1)**0.5  # @attention
-            outputs.append(s.softmax(-1) @ v[i])  # @head
-        joined = torch.cat(outputs, dim=-1)  # @concat
-        return joined @ wo  # @multiHead @outputProjection
+        for qi, ki, vi in zip(q, k, v):  # @heads
+            head = scaled_dot_product_attention(qi, ki, vi)  # @attention
+            outputs.append(head)  # @head
+        joined = [cat(rows) for rows in zip(*outputs)]  # @concat
+        return matmul(joined, wo)  # @multiHead @outputProjection
+  scratchSample: |
+    x = div(reshape(arange(8), 2, 2, 2), 4)
+    print(mha(x, x, x, eye(4)))
   sample: |
     x = torch.arange(8.).view(2, 2, 2) / 4
     print(mha(x, x, x, torch.eye(4)))

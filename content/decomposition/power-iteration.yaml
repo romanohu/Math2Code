@@ -43,15 +43,11 @@ example:
             u = F.normalize(w @ v, dim=0)  # @powerLeft @unitVector
         return torch.dot(u, w @ v)  # @powerIter
   scratch: |
-    import torch
-
     def estimate(w, u, steps):  # @linearWeight
-        def unit(x):
-            return x / x.square().sum().sqrt().clamp_min(1e-12)  # @unitVector
         for _ in range(steps):
-            v = unit((w * u[:, None]).sum(0))  # @powerRight
-            u = unit((w * v).sum(1))  # @powerLeft
-        return (u * (w @ v)).sum()  # @powerIter
+            v = normalize(mv(transpose(w), u))  # @powerRight @unitVector
+            u = normalize(mv(w, v))  # @powerLeft @unitVector
+        return dot(u, mv(w, v))  # @powerIter
   sample: |
     w = torch.tensor([[3., 0.], [0., 4.]])
     for steps in (1, 5, 20):

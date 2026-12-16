@@ -45,12 +45,10 @@ example:
         k = distances.argmin(-1)  # @codeIndex
         return k, F.embedding(k, table)  # @vq
   scratch: |
-    import torch
-
     def quantize(z, table):  # @encoded @codebook
-        diff = z[:, None, :] - table[None, :, :]
-        k = diff.square().sum(-1).argmin(-1)  # @codeIndex
-        return k, table[k]  # @vq
+        distances = cdist(z, table)
+        k = [argmin(row) for row in distances]  # @codeIndex
+        return k, embedding(k, table)  # @vq
   sample: |
     z = torch.tensor([[0.1, 0.9], [0.8, 0.2]])
     table = torch.tensor([[1., 0.], [0., 1.]])

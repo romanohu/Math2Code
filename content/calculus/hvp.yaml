@@ -39,14 +39,12 @@ example:
         _, hv = torch.func.jvp(grad, (z,), (v,))  # @hvp @hessian @directional
         return hv
   scratch: |
-    import torch
-
     def hvp(z, v):  # @tangent
-        z = z.detach().requires_grad_()
-        x, y = z
-        grad = torch.stack([2*x + y, x + 2*y])  # @gradVector
-        slope = (grad * v.detach()).sum()  # @directional
-        return torch.autograd.grad(slope, z)[0]  # @hvp @hessian
+        u, w = v  # @directional
+        # grad(x, y) = [2*x + y, x + 2*y]  # @gradVector
+        dx = 2 * u + w  # @hessian
+        dy = u + 2 * w  # @hessian
+        return [dx, dy]  # @hvp
   sample: |
     z = torch.tensor([2., 3.])
     v = torch.tensor([1., -1.])

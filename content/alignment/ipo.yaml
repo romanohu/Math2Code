@@ -41,13 +41,11 @@ example:
         target = 0.5 / tau  # @ipoGoal
         return F.mse_loss(gap.expand_as(target), target, reduction="none")  # @ipo
   scratch: |
-    import torch
-
     def ipo(win, lose, ref_win, ref_lose, tau):  # @ipoReg
-        uw = win - ref_win.detach()  # @implicitWin
-        ul = lose - ref_lose.detach()  # @implicitLose
-        target = 1 / (2 * tau)  # @ipoGoal
-        return ((uw - ul) - target) ** 2  # @ipo
+        uw = win - ref_win  # @implicitWin
+        ul = lose - ref_lose  # @implicitLose
+        targets = [1 / (2 * t) for t in tau]  # @ipoGoal
+        return [((uw - ul) - t)**2 for t in targets]  # @ipo
   sample: |
     win, lose = torch.tensor([-2., -4.])
     ref_win, ref_lose = torch.tensor([-3., -3.])

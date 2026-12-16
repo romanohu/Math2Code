@@ -42,14 +42,20 @@ example:
         ld = undo.log_abs_det_jacobian(b, x2)  # @inverseLogdet
         return torch.stack([a, x2], -1), ld
   scratch: |
-    import torch
+    from math import exp
 
     def inverse_coupling(y):
-        a, b = y[..., 0], y[..., 1]  # @passThrough @coupledValue
-        s, t = coupling_params(a)  # @couplingScale @shift
-        centered = b - t  # @unshifted
-        x2 = centered * (-s).exp()  # @realNvpInverse
-        return torch.stack([a, x2], -1), -s  # @inverseLogdet
+        rows, logdet = [], []
+        for a, b in y:  # @passThrough @coupledValue
+            s, t = coupling_params(a)  # @couplingScale @shift
+            centered = b - t  # @unshifted
+            rows.append([a, centered * exp(-s)])  # @realNvpInverse
+            logdet.append(-s)  # @inverseLogdet
+        return rows, logdet
+  scratchSample: |
+    y, forward_ld = coupling([[0., 1.], [1., 2.]])
+    x, inverse_ld = inverse_coupling(y)
+    print((x, add(forward_ld, inverse_ld)))
   sample: |
     y, forward_ld = coupling(torch.tensor([[0., 1.], [1., 2.]]))
     x, inverse_ld = inverse_coupling(y)

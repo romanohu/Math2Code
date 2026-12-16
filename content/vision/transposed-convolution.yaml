@@ -38,15 +38,18 @@ example:
         y = F.conv_transpose2d(x[None, None], w[None, None])  # @convTransposeMatrix @spread
         return y[0, 0]  # @transposedConv
   scratch: |
-    import torch
-
-    def transpose_conv(x, w):  # @kernel
-        h, k = w.shape
-        out = x.new_zeros(x.size(0)+h-1, x.size(1)+k-1)
-        for i in range(x.size(0)):
-            for j in range(x.size(1)):
-                out[i:i+h, j:j+k] += x[i, j]*w  # @spread @convTransposeMatrix
+    def conv_transpose2d(x, w):  # @kernel
+        h, k = len(w), len(w[0])
+        out = zeros(len(x) + h - 1, len(x[0]) + k - 1)
+        for i, row in enumerate(x):
+            for j, value in enumerate(row):
+                for r in range(h):
+                    for c in range(k):
+                        out[i + r][j + c] += value * w[r][c]  # @spread @convTransposeMatrix
         return out  # @transposedConv
+  scratchSample: |
+    x = [[1., 2.], [3., 4.]]
+    print(conv_transpose2d(x, ones(2, 2)))
   sample: |
     x = torch.tensor([[1., 2.], [3., 4.]])
     print(transpose_conv(x, torch.ones(2, 2)))

@@ -47,18 +47,22 @@ example:
         scores = torch.func.jacrev(log_prob)(logits)  # @scoreVector
         return scores.T @ (p[:, None] * scores)  # @fisher
   scratch: |
-    import torch
+    from itertools import product
 
     def fisher(logits):
-        p = 1 / (1 + (-logits).exp())  # @modelDensity @sigmoid
-        f = logits.new_zeros(2, 2)
-        for a in (0., 1.):
-            for b in (0., 1.):
-                x = logits.new_tensor([a, b])
-                prob = (p**x * (1-p)**(1-x)).prod()
-                score = x - p  # @scoreVector
-                f += prob * score[:, None] * score[None, :]  # @fisher
+        p = [sigmoid(v) for v in logits]  # @modelDensity @sigmoid
+        n = len(p)
+        f = zeros(n, n)
+        for x in product([0, 1], repeat=n):
+            prob = 1.
+            for v, bit in zip(p, x):
+                prob *= v if bit else 1 - v
+            score = sub(list(x), p)  # @scoreVector
+            f = add(f, mul(outer(score, score), prob))  # @fisher
         return f
+  scratchSample: |
+    logits = [logit(v) for v in [0.5, 0.8]]
+    print(fisher(logits))
   sample: |
     logits = torch.logit(torch.tensor([0.5, 0.8]))
     print(fisher(logits))

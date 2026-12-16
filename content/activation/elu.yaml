@@ -36,12 +36,16 @@ example:
 
     def elu(x, alpha=1.):  # @actX @eluAlpha
         return F.elu(x, alpha)  # @elu @eluNegative
+  shared: true
   scratch: |
-    import torch
+    from math import expm1
 
     def elu(x, alpha=1.):  # @actX @eluAlpha
-        neg = alpha * torch.expm1(x.clamp_max(0))  # @eluNegative
-        return torch.where(x > 0, x, neg)  # @elu
+        out = []
+        for v in x:
+            neg = alpha * expm1(clamp_max(v, 0))  # @eluNegative
+            out.append(v if v > 0 else neg)  # @elu
+        return out
   sample: |
     x = torch.tensor([-8., -1., 0., 1.])
     print(elu(x))

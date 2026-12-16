@@ -14,7 +14,7 @@ formulas:
     symbol: 'y_i'
     formula: '@self=@keepScale\,@dropMask x_i,\quad\allowbreak m_i\sim @bernoulli{\operatorname{Bernoulli}}(1-@dropRate)'
     expanded: '@self=\begin{cases}0&@dropMask=0\quad @bernoulli{(P=@dropRate)}\\[4pt]@keepScale\,x_i&@dropMask=1\quad @bernoulli{(P=1-@dropRate)}\end{cases}'
-    text: 訓練時に各成分を確率pで0にし，残った値を大きくして期待値を保つ．推論時はそのまま通す．例は同じ乱数シードを使ったCPUでの訓練時の計算である．
+    text: 訓練時に各成分を確率pで0にし，残った値を大きくして期待値を保つ．推論時はそのまま通す．両実装でシードを固定しても，乱数の生成方法が異なるため残る要素は変わりうる．
     keywords: ドロップアウト regularization 正則化
 
   dropMask:
@@ -42,13 +42,18 @@ example:
 
     def dropout(x, p=0.5):  # @dropRate
         return F.dropout(x, p=p, training=True)  # @dropout @dropMask @keepScale @bernoulli
+  shared: true
   scratch: |
-    import torch
-
     def dropout(x, p=0.5):  # @dropRate
-        mask = torch.empty_like(x).bernoulli_(1-p)  # @dropMask @bernoulli
+        if p == 1:
+            return zeros_like(x)
+        mask = [bernoulli(1 - p) for _ in x]  # @dropMask @bernoulli
         scale = 1 / (1 - p)  # @keepScale
-        return scale * mask * x  # @dropout
+        return mul(mul(x, mask), scale)  # @dropout
+  scratchSample: |
+    from random import seed
+    seed(7)
+    print(dropout(arange(1., 9.)))
   sample: |
     torch.manual_seed(7)
     print(dropout(torch.arange(1., 9.)))

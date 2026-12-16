@@ -27,12 +27,10 @@ example:
         approx = estimate(w, u, 20)  # @powerIter
         return torch.div(w, exact), torch.div(w, approx)  # @spectralWeight
   scratch: |
-    import torch
-
     def normalize_weights(w, u):  # @linearWeight
-        exact = spectral_norm(w)  # @operatorNorm
+        exact = matrix_norm(w)  # @operatorNorm
         approx = estimate(w, u, 20)  # @powerIter
-        return w / exact, w / approx  # @spectralWeight
+        return mul(w, 1 / exact), mul(w, 1 / approx)  # @spectralWeight
   sample: |
     w = torch.tensor([[3., 0.], [0., 4.]])
     print(normalize_weights(w, torch.ones(2)))

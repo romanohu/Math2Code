@@ -34,13 +34,12 @@ example:
 
     def leaky_relu(x, slope=0.1):  # @actX @negativeSlope
         return F.leaky_relu(x, slope)  # @leaky @positivePart @negativePart
+  shared: true
   scratch: |
-    import torch
-
     def leaky_relu(x, slope=0.1):  # @actX @negativeSlope
-        pos = torch.where(x > 0, x, 0.)  # @positivePart
-        neg = torch.where(x > 0, 0., x)  # @negativePart
-        return pos + slope * neg  # @leaky
+        pos = [max(v, 0) for v in x]  # @positivePart
+        neg = [min(v, 0) for v in x]  # @negativePart
+        return add(pos, mul(neg, slope))  # @leaky
   sample: |
     x = torch.tensor([-2., 0., 1.5])
     print(leaky_relu(x))

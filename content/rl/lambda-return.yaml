@@ -47,12 +47,10 @@ example:
         w[-1] = lam**(m-1)  # @finalReturn
         return torch.dot(w, returns)  # @lambdaReturn
   scratch: |
-    import torch
-
     def lambda_return(returns, lam=0.8):  # @nStep @lambda
         m = len(returns)  # @remaining
         total = returns[-1]  # @finalReturn
-        for k in reversed(range(m-1)):
+        for k in reversed(range(m - 1)):
             total = (1 - lam) * returns[k] + lam * total  # @lambdaMix
         return total  # @lambdaReturn
   sample: |

@@ -54,11 +54,9 @@ example:
         hess = torch.autograd.grad(grad, p)[0].sum()  # @leafHess
         return -grad.detach() / (hess + lam)  # @xgbLeaf
   scratch: |
-    import torch
-
     def leaf_value(pred, target, lam):  # @pred @leafL2
-        grad = (pred - target).sum()  # @leafGrad
-        hess = pred.numel()  # @leafHess
+        grad = sum(sub(pred, target))  # @leafGrad
+        hess = len(pred)  # @leafHess
         return -grad / (hess + lam)  # @xgbLeaf
   sample: |
     pred = torch.tensor([2., 2.])

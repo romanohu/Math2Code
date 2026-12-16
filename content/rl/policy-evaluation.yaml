@@ -15,8 +15,8 @@ formulas:
     symbol: 'V^\pi'
     formula: '@self{(I-@gamma @policyTransition)@bellman{V^\pi}}=@policyReward'
     expanded: '@self{\sum_{s''}\left(\mathbf1\{s=s''\}-@gamma @policyTransition{\sum_a @actionProb @transition}\right)@bellman{V^\pi(s'')}}\allowbreak =@policyReward{\sum_a @actionProb @meanReward}'
-    text: ベルマン方程式を状態ごとに並べ，未知の価値を左辺に集める．有限の状態と行動，1未満の割引率を仮定する．PyTorch版は連立方程式を解き，スクラッチ版は同じ方策で最大500回の反復で近似する．
-    keywords: 方策評価 動的計画法 iterative policy evaluation マルコフ決定過程 MDP
+    text: ベルマン方程式を状態ごとに並べ，未知の価値を左辺に集める．有限の状態と行動，1未満の割引率を仮定する．スクラッチ版のsolveは，各列で絶対値が最大の成分を軸にして，行の入れ替えと消去を繰り返す．
+    keywords: 方策評価 動的計画法 policy evaluation マルコフ決定過程 MDP
     related: [solve]
 
   policyTransition:
@@ -41,18 +41,11 @@ example:
         eye = torch.eye(len(r), device=r.device, dtype=r.dtype)
         return torch.linalg.solve(eye - gamma * p, r)  # @policyEval @bellman
   scratch: |
-    import torch
-
     def evaluate(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
-        p = (policy[:, :, None] * prob).sum(1)  # @policyTransition
-        r = (policy * reward).sum(-1)  # @policyReward
-        value = torch.zeros_like(r)
-        for _ in range(500):
-            next_value = r + gamma * (p @ value)  # @bellman
-            if torch.equal(value, next_value):
-                break
-            value = next_value
-        return value  # @policyEval
+        p = [mv(transpose(m), pi) for m, pi in zip(prob, policy)]  # @policyTransition
+        r = [dot(pi, row) for pi, row in zip(policy, reward)]  # @policyReward
+        system = sub(eye(len(r)), mul(p, gamma))  # @bellman
+        return solve(system, r)  # @policyEval
   sample: |
     policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])
     prob = torch.tensor([[[1., 0.], [0., 1.]],

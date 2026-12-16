@@ -43,16 +43,13 @@ example:
         signs = r.diagonal().sign()
         return q * signs, signs[:, None] * r
   scratch: |
-    import torch
-
     def qr(a):  # @qr
         columns = []
-        for v in a.T:
+        for v in transpose(a):
             for q in columns:
-                v = v - (q @ v) * q  # @orthoResid
-            columns.append(v / v.square().sum().sqrt())  # @qBasis
-        q = torch.stack(columns, dim=1)
-        return q, q.T @ a  # @rTri
+                v = sub(v, mul(q, dot(q, v)))  # @orthoResid
+            columns.append(normalize(v))  # @qBasis
+        return transpose(columns), matmul(columns, a)  # @rTri
   sample: |
     a = torch.tensor([[1., 1.], [1., 0.], [0., 1.]])
     print(qr(a))

@@ -40,13 +40,10 @@ example:
         log_joint = prior.log() + like.log()
         return torch.softmax(log_joint, dim=0)  # @bayes @totalProb
   scratch: |
-    import torch
-
     def posterior(prior, table, j):  # @prior
-        like = table[:, j]  # @likelihood
-        joint = prior * like
-        evidence = joint.sum()  # @totalProb
-        return joint / evidence  # @bayes
+        like = [row[j] for row in table]  # @likelihood
+        log_joint = add(log_probs(prior), log_probs(like))
+        return softmax(log_joint)  # @bayes @totalProb
   sample: |
     prior = torch.tensor([0.25, 0.75])
     table = torch.tensor([[0.8, 0.2], [0.4, 0.6]])

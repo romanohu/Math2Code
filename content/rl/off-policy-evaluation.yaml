@@ -40,14 +40,10 @@ example:
         weighted = torch.dot(rho, g)
         return weighted / len(g), weighted / rho.sum()  # @offPolicy @wisEstimate
   scratch: |
-    import torch
-
     def evaluate_is(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
-        weights = prefix_ratio(pi, mu)[:, -1]  # @episodeRatio
-        total = r.new_zeros(())
-        for w, row in zip(weights, r):
-            g = sum(gamma**t * v for t, v in enumerate(row))  # @discounted
-            total = total + w*g
+        weights = [row[-1] for row in prefix_ratio(pi, mu)]  # @episodeRatio
+        g = [sum(gamma**t * v for t, v in enumerate(row)) for row in r]  # @discounted
+        total = dot(weights, g)
         return total / len(r), total / sum(weights)  # @offPolicy @wisEstimate
   sample: |
     pi = torch.tensor([[0.8, 0.25], [0.2, 0.75]])

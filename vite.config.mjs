@@ -16,6 +16,30 @@ function loadSections() {
   return { groups, parts, descriptions, examples, expansions }
 }
 
+// Reused Python functions and sample inputs share the same lines in the bundle.
+function exampleModule(examples) {
+  const lines = new Map()
+  const packed = {}
+  for (const [file, example] of Object.entries(examples)) {
+    packed[file] = {}
+    for (const [mode, rows] of Object.entries(example)) {
+      packed[file][mode] = rows.map(({ code, ids }) => {
+        const key = JSON.stringify([code, ...ids])
+        if (!lines.has(key)) lines.set(key, lines.size)
+        return lines.get(key)
+      })
+    }
+  }
+  return `
+    const lines = [${[...lines.keys()].join(',')}].map(([code, ...ids]) => ({ code, ids }))
+    const examples = ${JSON.stringify(packed)}
+    for (const example of Object.values(examples)) {
+      for (const key of Object.keys(example)) example[key] = example[key].map(i => lines[i])
+    }
+    export default examples
+  `
+}
+
 export default defineConfig({
   base: './',
   build: {
@@ -44,6 +68,7 @@ export default defineConfig({
       const key = modules.get(id.slice(1))
       if (key) {
         catalog ??= loadSections()
+        if (key === 'examples') return exampleModule(catalog.examples)
         return `export default ${JSON.stringify(catalog[key])}`
       }
     },

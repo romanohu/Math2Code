@@ -47,14 +47,12 @@ example:
         t = torch.arange(len(r), device=r.device, dtype=r.dtype)
         return value[0] + (gamma**t * w.cumprod(0) * err).sum()  # @doublyRobust
   scratch: |
-    import torch
-
     def dr(r, pi, mu, q, act, gamma):  # @reward @gamma
-        d = r.new_zeros(())
+        d = 0.
         for t in reversed(range(len(r))):
-            v = sum(pi[t] * q[t])  # @drBaseline @actionProb
-            w = pi[t, act[t]] / mu[t]  # @behaviorRatio
-            err = r[t] + gamma*d - q[t, act[t]]  # @drResidual @drQ
+            v = dot(pi[t], q[t])  # @drBaseline @actionProb
+            w = pi[t][act[t]] / mu[t]  # @behaviorRatio
+            err = r[t] + gamma * d - q[t][act[t]]  # @drResidual @drQ
             d = v + w * err  # @doublyRobust
         return d
   sample: |

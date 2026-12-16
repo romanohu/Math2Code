@@ -48,19 +48,21 @@ example:
         ei = diff * cdf(z) + std * density(z, 0., 1.)  # @normalCdf @normalPdf
         return torch.where(std > 0, ei, diff.clamp_min(0)).clamp_min(0)  # @expectedImprovement
   scratch: |
-    import torch
-
     def expected_improvement(mean, std, best):  # @gpMean @gpStd @bestObserved
-        values = []
-        for m, s in zip(mean, std):
-            diff = m - best  # @meanMargin
-            if s == 0:
-                value = diff
-            else:
-                z = diff / s  # @improvementZ
-                value = diff * cdf(z) + s * density(z, 0., 1.)  # @normalCdf @normalPdf
-            values.append(value.clamp_min(0))  # @expectedImprovement
-        return torch.stack(values)
+        diff = sub(mean, best)  # @meanMargin
+        z = [d / s if s > 0 else 0. for d, s in zip(diff, std)]  # @improvementZ
+        cdf = ndtr(z)  # @normalCdf
+        pdf = density(z, 0., 1.)  # @normalPdf
+        out = []
+        for d, s, p, f in zip(diff, std, cdf, pdf):
+            value = d * p + s * f if s > 0 else d
+            out.append(clamp_min(value, 0))  # @expectedImprovement
+        return out
+  scratchSample: |
+    mean = [0.8, 0.75, 0.5]
+    std = [0.05, 0.15, 0.3]
+    ei = expected_improvement(mean, std, 0.8)
+    print((ei, argmax(ei)))
   sample: |
     mean = torch.tensor([0.8, 0.75, 0.5])
     std = torch.tensor([0.05, 0.15, 0.3])

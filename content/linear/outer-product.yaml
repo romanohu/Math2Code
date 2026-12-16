@@ -32,13 +32,13 @@ example:
 
     def outer(x, y):  # @outerLeft @outerRight
         return torch.outer(x, y)  # @outerProduct
+  shared: true
   scratch: |
-    import torch
-
     def outer(x, y):
-        column = x[:, None]  # @outerLeft
-        row = y[None, :]  # @outerRight
-        return column * row  # @outerProduct
+        out = []
+        for a in x:  # @outerLeft
+            out.append([a * b for b in y])  # @outerRight
+        return out  # @outerProduct
   sample: |
     x = torch.tensor([1., 2.])
     y = torch.tensor([3., -1., 4.])

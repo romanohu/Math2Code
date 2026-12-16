@@ -36,16 +36,20 @@ example:
             q, k, v, enable_gqa=True  # @sharedKV
         )
   scratch: |
-    import torch
-
     def mqa(q, k, v):  # @query @key @attnValue
-        shared_k, shared_v = k[:, 0], v[:, 0]  # @sharedKV
-        heads = []
-        for qi in q.unbind(1):
-            scores = qi @ shared_k.transpose(-1, -2)
-            w = (scores / k.size(-1)**0.5).softmax(-1)  # @attention
-            heads.append(w @ shared_v)  # @mqa
-        return torch.stack(heads, dim=1)
+        out = []
+        for queries, keys, values in zip(q, k, v):
+            shared_k, shared_v = keys[0], values[0]  # @sharedKV
+            heads = []
+            for query in queries:
+                head = scaled_dot_product_attention(query, shared_k, shared_v)  # @attention
+                heads.append(head)  # @mqa
+            out.append(heads)
+        return out
+  scratchSample: |
+    q = div(reshape(arange(16), 1, 4, 2, 2), 8)
+    k = [heads[:1] for heads in q]
+    print(mqa(q, k, k))
   sample: |
     q = torch.arange(16.).view(1, 4, 2, 2) / 8
     k = q[:, :1].contiguous()

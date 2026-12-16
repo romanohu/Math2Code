@@ -57,18 +57,16 @@ example:
             out[t] = acc
         return out
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def gae_masked(r, v, next_v, end, timeout, gamma=0.9, lam=0.95):  # @gamma @lambda
-        out = torch.zeros_like(r)
-        for t in range(len(r)):
-            for k in range(t, len(r)):
-                tail = 0. if end[k] else next_v[k]  # @notTerminal @finalObsValue
-                td = r[k] + gamma * tail - v[k]  # @maskedTd @reward @value
-                out[t] += (gamma * lam)**(k-t) * td  # @boundaryGae
-                if end[k] or timeout[k]:  # @traceOpen @timeoutFlag
-                    break
+        out = zeros_like(r)
+        acc = 0.
+        for t in reversed(range(len(r))):
+            tail = 0. if end[t] else next_v[t]  # @notTerminal @finalObsValue
+            td = r[t] + gamma * tail - v[t]  # @maskedTd @reward @value
+            if end[t] or timeout[t]:  # @traceOpen @timeoutFlag
+                acc = 0.
+            acc = td + gamma * lam * acc  # @boundaryGae
+            out[t] = acc
         return out
   sample: |
     r = torch.tensor([1., 1., 10.])

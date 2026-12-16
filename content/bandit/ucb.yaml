@@ -47,19 +47,15 @@ example:
         scores = (mean + bonus).masked_fill(count == 0, torch.inf)
         return scores.argmax()  # @ucb
   scratch: |
-    import torch
-    import math
+    from math import inf, log, sqrt
 
     def ucb(mean, count):  # @armMean @armVisits
-        t = count.sum().item() + 1
-        scores = mean.clone()
-        for i, n in enumerate(count):
-            if n == 0:
-                scores[i] = torch.inf
-            else:
-                bonus = math.sqrt(2 * math.log(t) / n.item())  # @optimism @sqrt
-                scores[i] += bonus
-        return scores.argmax()  # @ucb
+        t = sum(count) + 1
+        scores = []
+        for m, n in zip(mean, count):
+            bonus = sqrt(2 * log(t) / n) if n else inf  # @optimism @sqrt
+            scores.append(m + bonus)
+        return argmax(scores)  # @ucb
   sample: |
     mean = torch.tensor([0.8, 0.6])
     print(ucb(mean, torch.tensor([40, 5])))

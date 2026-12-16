@@ -32,14 +32,15 @@ example:
     def cql_penalty(q, actions):
         return F.cross_entropy(q, actions)  # @cql @allActionCost @chosenQ @average @logSumExp
   scratch: |
-    import torch
-
     def cql_penalty(q, actions):
-        peak = q.amax(-1)
-        total = (q - peak[:, None]).exp().sum(-1)
-        cost = peak + total.log()  # @allActionCost @logSumExp
-        seen = q.gather(1, actions[:, None]).squeeze(1)  # @chosenQ
-        return (cost - seen).mean()  # @cql @average
+        cost = [logsumexp(row) for row in q]  # @allActionCost @logSumExp
+        seen = [row[a] for row, a in zip(q, actions)]  # @chosenQ
+        return mean(sub(cost, seen))  # @cql @average
+  scratchSample: |
+    actions = [0, 1]
+    q = [[2., 0.], [0., 1.]]
+    print(cql_penalty(q, actions))
+    print(cql_penalty([row[::-1] for row in q], actions))
   sample: |
     actions = torch.tensor([0, 1])
     q = torch.tensor([[2., 0.], [0., 1.]])

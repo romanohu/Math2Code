@@ -43,14 +43,11 @@ example:
         total = torch.dot(gamma ** k, rewards)  # @partialReturn @discountWeight
         return total + gamma**n * next_v  # @nStep @bootstrap
   scratch: |
-    import torch
-
     def n_step(rewards, next_v, gamma=0.9):  # @reward @value @gamma
-        total, weight = 0., 1.
-        for k in range(len(rewards)):  # @nSteps
-            total = total + weight * rewards[k]  # @partialReturn
-            weight *= gamma  # @discountWeight
-        return total + weight * next_v  # @nStep @bootstrap
+        n = len(rewards)  # @nSteps
+        weights = [gamma**t for t in range(n)]  # @discountWeight
+        total = dot(weights, rewards)  # @partialReturn
+        return total + gamma**n * next_v  # @nStep @bootstrap
   sample: |
     r = torch.tensor([1., 2.])
     print(n_step(r, torch.tensor(3.)))

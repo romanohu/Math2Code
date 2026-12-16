@@ -24,11 +24,9 @@ example:
     def relu6(x):  # @actX
         return F.relu6(x)  # @relu6 @relu
   scratch: |
-    import torch
-
     def relu6(x):  # @actX
-        positive = torch.where(x > 0, x, 0.)  # @relu
-        return torch.where(positive < 6, positive, 6.)  # @relu6
+        positive = [relu(v) for v in x]  # @relu
+        return [min(v, 6.) for v in positive]  # @relu6
   sample: |
     x = torch.tensor([-1., 2., 8.])
     print(relu6(x))

@@ -23,12 +23,10 @@ example:
         target = reward if done else reward + gamma * next_v
         return torch.lerp(value, target, lr)  # @tdZero @delta
   scratch: |
-    import torch
-
     def td(value, next_v, reward, done, lr=0.1, gamma=0.99):  # @value @rate @reward @gamma
         future = 0. if done else next_v
         delta = reward + gamma * future - value  # @delta
-        return value + lr * delta  # @tdZero
+        return lerp(value, value + delta, lr)  # @tdZero
   sample: |
     v = torch.tensor(1.2)
     print(td(v, torch.tensor(0.8), torch.tensor(1.), False))

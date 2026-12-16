@@ -39,13 +39,9 @@ example:
         predictions = y[indices].mean(dim=1)  # @bootstrapModel
         return predictions.mean()  # @bagging
   scratch: |
-    import torch
-
     def bagging(y, indices):  # @bagCount
-        total = 0.
-        for ids in indices:
-            total += y[ids].sum() / len(ids)  # @bootstrapModel
-        return total / len(indices)  # @bagging
+        pred = [mean(gather(y, ids)) for ids in indices]  # @bootstrapModel
+        return mean(pred)  # @bagging
   sample: |
     y = torch.tensor([1., 4., 7.])
     ids = torch.tensor([[0, 0, 2], [1, 2, 2], [0, 1, 1]])

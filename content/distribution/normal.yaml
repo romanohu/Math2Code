@@ -56,12 +56,12 @@ example:
         dist = Normal(mean, std)
         return dist.log_prob(x).exp()  # @normalPdf @normalScale @normalZ @sqrt
   scratch: |
-    import torch
+    from math import exp, pi, sqrt
 
     def density(x, mean, std):  # @normValue @normalMean @normalStd
-        z = (x - mean) / std  # @normalZ
-        scale = 1 / ((2 * torch.pi)**0.5 * std)  # @normalScale @sqrt
-        return scale * (-0.5 * z.square()).exp()  # @normalPdf
+        z = [(v - mean) / std for v in x]  # @normalZ
+        scale = 1 / (sqrt(2 * pi) * std)  # @normalScale @sqrt
+        return [scale * exp(-0.5 * v**2) for v in z]  # @normalPdf
   sample: |
     x = torch.tensor([-1., 0., 1.])
     print(density(x, 0., 1.))

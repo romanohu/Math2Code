@@ -56,15 +56,22 @@ example:
         denom = (left * right).sqrt()  # @mccDenom @sqrt
         return num / denom if denom > 0 else c.new_zeros(())  # @mcc
   scratch: |
-    import torch
+    from math import sqrt
 
     def mcc(y, pred):
-        (tn, fp), (fn, tp) = confusion(y, pred).double()  # @confusion @tp @fp @tn @fn
-        num = tp * tn - fp * fn  # @mccNumerator
+        matrix = confusion(y, pred)  # @confusion
+        (tn, fp), (fn, tp) = matrix  # @tp @fp @tn @fn
+        num = det(matrix)  # @mccNumerator
         left = (tp + fp) * (tn + fn)  # @predCounts
         right = (tp + fn) * (tn + fp)  # @actualCounts
-        denom = (left * right) ** 0.5  # @mccDenom @sqrt
-        return num / denom if denom > 0 else num.new_zeros(())  # @mcc
+        denom = sqrt(left * right)  # @mccDenom @sqrt
+        return num / denom if denom > 0 else 0.  # @mcc
+  scratchSample: |
+    y = [1, 1, 1, 0, 0, 0, 0, 0]
+    pred = [1, 1, 0, 1, 1, 0, 0, 0]
+    print(mcc(y, pred))
+    print(mcc(y, y))
+    print(mcc(y, [1 - v for v in y]))
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

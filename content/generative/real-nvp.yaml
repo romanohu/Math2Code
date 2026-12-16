@@ -66,17 +66,19 @@ example:
         ld = transform.log_abs_det_jacobian(b, y)  # @couplingLogdet
         return torch.stack([a, y], -1), ld
   scratch: |
-    import torch
+    from math import exp
 
     def coupling_params(a):
         s = a / 2  # @couplingScale
-        t = a*a  # @shift
+        t = square(a)  # @shift
         return s, t
 
     def coupling(x):
-        a, b = x[..., 0], x[..., 1]  # @passThrough
-        s, t = coupling_params(a)  # @couplingScale @shift
-        y = b*s.exp() + t  # @realNvp @coupledValue
-        return torch.stack([a, y], -1), s  # @couplingLogdet
+        rows, logdet = [], []
+        for a, b in x:  # @passThrough
+            s, t = coupling_params(a)  # @couplingScale @shift
+            rows.append([a, b * exp(s) + t])  # @realNvp @coupledValue
+            logdet.append(s)  # @couplingLogdet
+        return rows, logdet
   sample: |
     print(coupling(torch.tensor([[0., 1.], [1., 2.]])))

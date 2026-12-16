@@ -31,14 +31,11 @@ example:
     def pinv(a, rtol=1e-5):  # @svThreshold
         return torch.linalg.pinv(a, rtol=rtol)  # @pseudo @rightBasis @reciprocalS @leftBasis
   scratch: |
-    import torch
-
     def pinv(a, rtol=1e-5):
-        u, s, vh = torch.linalg.svd(a, full_matrices=False)  # @leftBasis @rightBasis
-        mask = s > rtol * s.max()  # @svThreshold
-        inv = torch.zeros_like(s)
-        inv[mask] = 1 / s[mask]  # @reciprocalS
-        return (vh.T * inv) @ u.T  # @pseudo
+        u, s, vh = svd(a)  # @leftBasis @rightBasis
+        threshold = rtol * max(s)  # @svThreshold
+        inv = [1 / v if v > threshold else 0 for v in s]  # @reciprocalS
+        return matmul(matmul(transpose(vh), diag(inv)), transpose(u))  # @pseudo
   sample: |
     a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
     print(pinv(a))

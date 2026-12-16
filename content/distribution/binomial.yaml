@@ -41,12 +41,15 @@ example:
     def binomial(n, k, p):  # @trials @successes @success
         return Binomial(n, probs=p).log_prob(k).exp()  # @binomial @combinations
   scratch: |
-    import torch
+    from math import exp, lgamma
 
     def binomial(n, k, p):  # @trials @successes @success
-        log_comb = (torch.lgamma(n + 1) - torch.lgamma(k + 1)
-                    - torch.lgamma(n - k + 1))  # @combinations
-        return log_comb.exp() * p**k * (1 - p)**(n - k)  # @binomial
+        out = []
+        for hits in k:
+            log_comb = lgamma(n + 1) - lgamma(hits + 1) - lgamma(n - hits + 1)  # @combinations
+            log_prob = log_comb + xlogy(hits, p) + xlogy(n - hits, 1 - p)
+            out.append(exp(log_prob))  # @binomial
+        return out
   sample: |
     n = torch.tensor(4.)
     k = torch.arange(5.)

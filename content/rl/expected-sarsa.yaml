@@ -47,16 +47,11 @@ example:
         delta = reward + gamma*v - q  # @expectedTd
         return torch.add(q, delta, alpha=lr)  # @expectedSarsa
   scratch: |
-    import torch
-
     def expected_sarsa(q, next_q, p, reward, done,  # @current @values @nextPolicy @reward
                        lr=0.1, gamma=0.99):  # @rate @gamma
-        v = 0.
-        if not done:
-            for i in range(len(p)):
-                v = v + p[i] * next_q[i]  # @expectedQ
-        delta = reward + gamma*v - q  # @expectedTd
-        return q + lr * delta  # @expectedSarsa
+        v = 0. if done else dot(p, next_q)  # @expectedQ
+        delta = reward + gamma * v - q  # @expectedTd
+        return add(q, lr * delta)  # @expectedSarsa
   sample: |
     q = torch.tensor(0.5)
     next_q = torch.tensor([0.3, 0.8, 0.4])

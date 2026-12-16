@@ -31,14 +31,12 @@ example:
         gain = torch.diff(points[:, 0])  # @recallGain @recall
         return torch.dot(gain, points[1:, 1])  # @averagePrecision @precision
   scratch: |
-    import torch
-
     def average_precision(y, p):
         points = pr_curve(y, p)  # @recall @precision
         total = 0.
-        for before, after in zip(points[:-1], points[1:]):
+        for before, after in zip(points, points[1:]):
             gain = after[0] - before[0]  # @recallGain @recall
-            total = total + gain * after[1]  # @precision @averagePrecision
+            total += gain * after[1]  # @precision @averagePrecision
         return total
   sample: |
     y = torch.tensor([1, 0, 1, 0])

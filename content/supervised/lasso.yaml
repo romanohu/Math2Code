@@ -35,12 +35,9 @@ example:
         penalty = lam * torch.linalg.vector_norm(w, 1)  # @lassoPenalty @lOne
         return 0.5 * loss + penalty  # @lasso
   scratch: |
-    import torch
-
     def lasso(x, y, w, lam):  # @layerInput @responseVector @regressionWeight @penaltyStrength
-        error = (x * w).sum(-1) - y
-        loss = (error * error).sum()  # @residualEnergy
-        penalty = lam * w.abs().sum()  # @lassoPenalty @lOne
+        loss = mse_loss(mv(x, w), y, reduction="sum")  # @residualEnergy
+        penalty = lam * sum(abs(v) for v in w)  # @lassoPenalty @lOne
         return 0.5 * loss + penalty  # @lasso
   sample: |
     x = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])

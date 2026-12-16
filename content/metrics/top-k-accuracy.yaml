@@ -30,14 +30,12 @@ example:
         hits = (ids == y[:, None]).any(1)
         return hits.float().mean()  # @topAccuracy @average
   scratch: |
-    import torch
-
     def top_accuracy(z, y, k):  # @classLogit @target
-        correct = z.gather(1, y[:, None])
-        before = torch.arange(z.size(1), device=z.device) < y[:, None]
-        higher = (z > correct) | ((z == correct) & before)  # @rankCandidates
-        rank = 1 + higher.sum(1)
-        return (rank <= k).sum() / len(y)  # @topAccuracy @average
+        hits = []
+        for row, label in zip(z, y):
+            order = argsort(row, descending=True)  # @rankCandidates
+            hits.append(label in order[:k])
+        return mean(hits)  # @topAccuracy @average
   sample: |
     z = torch.tensor([[2., 3., 0.], [3., 0., 1.]])
     print(top_accuracy(z, torch.tensor([1, 2]), 1))

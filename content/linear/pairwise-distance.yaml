@@ -25,12 +25,17 @@ example:
 
     def distances(x, centers):  # @featureVector @referencePoint
         return torch.cdist(x, centers, p=2)  # @pairDistance @euclidean @lTwo
+  shared: true
   scratch: |
-    import torch
-
-    def distances(x, centers):  # @featureVector @referencePoint
-        diff = x[:, None, :] - centers[None, :, :]
-        return diff.square().sum(-1).sqrt()  # @pairDistance @euclidean @lTwo
+    def cdist(x, centers):  # @featureVector @referencePoint
+        out = []
+        for row in x:
+            out.append([vector_norm(sub(row, c)) for c in centers])  # @euclidean @lTwo
+        return out  # @pairDistance
+  scratchSample: |
+    x = [[0., 0.], [3., 4.]]
+    centers = [[0., 0.], [3., 0.], [3., 4.]]
+    print(cdist(x, centers))
   sample: |
     x = torch.tensor([[0., 0.], [3., 4.]])
     centers = torch.tensor([[0., 0.], [3., 0.], [3., 4.]])

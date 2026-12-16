@@ -50,14 +50,17 @@ example:
         t = lr * lam  # @proxLimit
         return F.softshrink(v, lambd=t)  # @ista @softThreshold @positivePart
   scratch: |
-    import torch
-
     def ista(x, y, w, lr, lam):  # @layerInput @responseVector @regressionWeight @learningRate @penaltyStrength
-        residual = x @ w - y
-        v = w - lr * (x.T @ residual)  # @residualStep
+        v = sub(w, mul(grad(x, y, w), lr))  # @residualStep
         t = lr * lam  # @proxLimit
-        size = (v.abs() - t).clamp_min(0)  # @positivePart
-        return v.sign() * size  # @ista @softThreshold
+        return softshrink(v, t)  # @ista @softThreshold
+
+    def grad(x, y, w):
+        residual = sub(mv(x, w), y)
+        return mv(transpose(x), residual)  # @residualStep
+
+    def softshrink(x, t):
+        return [sign(v) * clamp_min(abs(v) - t, 0.) for v in x]  # @positivePart
   sample: |
     x = torch.eye(3)
     y = torch.tensor([0.04, -0.5, 1.])

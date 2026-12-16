@@ -34,16 +34,10 @@ example:
             return y.new_tensor(float("nan"))
         return 1 - rss / tss  # @rSquared
   scratch: |
-    import torch
-
     def r_squared(pred, y):  # @pred @truth
-        err = pred - y  # @error
-        rss = err.square().sum()  # @residualEnergy @square
-        mean = y.sum() / y.numel()  # @sampleMean
-        tss = ((y - mean) ** 2).sum()  # @totalVariation
-        if tss == 0:
-            return y.new_tensor(float("nan"))
-        return 1 - rss / tss  # @rSquared
+        rss = mse_loss(pred, y, reduction="sum")  # @error @residualEnergy @square
+        tss = var(y, correction=0) * len(y)  # @totalVariation @sampleMean
+        return 1 - rss / tss if tss else float("nan")  # @rSquared
   sample: |
     y = torch.tensor([1., 2., 3.])
     print(r_squared(y, y))

@@ -29,13 +29,14 @@ example:
     def inverse2(matrix):
         return torch.linalg.inv(matrix)  # @inverse @determinant @adjugate
   scratch: |
-    import torch
-
-    def inverse2(matrix):
+    def inv(matrix):
         (a, b), (c, d) = matrix
-        det = a * d - b * c  # @determinant
-        adj = torch.stack([d, -b, -c, a]).reshape(2, 2)  # @adjugate
-        return adj / det  # @inverse
+        denom = det(matrix)  # @determinant
+        adj = [[d, -b], [-c, a]]  # @adjugate
+        return div(adj, denom)  # @inverse
+  scratchSample: |
+    a = [[3., 1.], [1., 2.]]
+    print(inv(a))
   sample: |
     a = torch.tensor([[3., 1.], [1., 2.]])
     print(inverse2(a))

@@ -64,16 +64,21 @@ example:
             logits, labels, reduction='none'  # @nll @target
         )
         return losses.mean()  # @crossEntropy @average
+  shared: true
   scratch: |
-    import torch
-
-    def cross_entropy(logits, labels):  # @classLogit @target
-        z = logits - logits.amax(-1, keepdim=True)
-        log_z = z.exp().sum(-1, keepdim=True).log()  # @prob
-        log_p = z - log_z  # @prob
-        rows = torch.arange(len(z), device=z.device)  # @target
-        losses = -log_p[rows, labels]  # @nll
-        return losses.sum() / len(z)  # @crossEntropy @average
+    def cross_entropy(logits, labels, reduction="mean"):  # @classLogit @target
+        losses = []
+        for row, target in zip(logits, labels):  # @target
+            log_p = log_softmax(row)  # @prob
+            if isinstance(target, list):
+                losses.append(-dot(target, log_p))  # @nll
+            else:
+                losses.append(-log_p[target])  # @nll
+        if reduction == "none":
+            return losses
+        if reduction == "sum":
+            return sum(losses)
+        return mean(losses)  # @crossEntropy @average
   sample: |
     logits = torch.tensor([[2., 1., 0.], [1., 1., 2.]])
     labels = torch.tensor([0, 2])

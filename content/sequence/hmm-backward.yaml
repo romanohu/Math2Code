@@ -39,21 +39,19 @@ example:
             rows.append(torch.logsumexp(trans + future, 1))  # @logSumExp @hmmBackward
         return torch.stack(rows).flip(0)
   scratch: |
-    import torch
-
     def backward_scores(trans, emit):  # @markovTrans @hmmEmit
-        rows = [torch.zeros_like(emit[-1])]  # @hmmEnd
-        for t in range(len(emit)-1, 0, -1):
-            future = emit[t] + rows[-1]  # @hmmFuture
-            row = []
-            for jumps in trans:
-                via = jumps + future
-                s = via[0]
-                for v in via[1:]:
-                    s = torch.logaddexp(s, v)  # @logSumExp
-                row.append(s)  # @hmmBackward
-            rows.append(torch.stack(row))
-        return torch.stack(rows[::-1])
+        rows = [zeros_like(emit[-1])]  # @hmmEnd
+        for obs in reversed(emit[1:]):
+            future = add(obs, rows[-1])  # @hmmFuture
+            row = [logsumexp(add(jumps, future)) for jumps in trans]  # @logSumExp
+            rows.append(row)  # @hmmBackward
+        return rows[::-1]
+  scratchSample: |
+    a = [[0.7, 0.3], [0.2, 0.8]]
+    b = [[0.9, 0.1], [0.3, 0.7]]
+    x = [0, 1, 1]
+    emit = log_probs(gather(transpose(b), x))
+    print(backward_scores(log_probs(a), emit))
   sample: |
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])
     b = torch.tensor([[0.9, 0.1], [0.3, 0.7]])

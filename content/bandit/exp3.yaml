@@ -47,14 +47,14 @@ example:
         estimate[arm] = reward / p[arm]  # @rewardEstimate
         return p, w * torch.exp(gamma * estimate / k)  # @expThree
   scratch: |
-    import torch
+    from math import exp
 
     def exp3(w, arm, reward, gamma):  # @exploreMix @reward
         k = len(w)  # @actionsCount
-        p = (1 - gamma) * w / w.sum() + gamma / k  # @expPolicy
+        p = lerp(div(w, sum(w)), full_like(w, 1 / k), gamma)  # @expPolicy
         estimate = reward / p[arm]  # @rewardEstimate
-        updated = w.clone()
-        updated[arm] *= (gamma * estimate / k).exp()  # @expThree
+        updated = w.copy()
+        updated[arm] *= exp(gamma * estimate / k)  # @expThree
         return p, updated
   sample: |
     print(exp3(torch.ones(3), 1, 0.8, 0.2))

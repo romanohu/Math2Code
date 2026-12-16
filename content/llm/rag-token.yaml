@@ -41,15 +41,14 @@ example:
         log_p = torch.logsumexp(log_q[:, None] + probs.log(), dim=0)
         return log_p.sum().exp()  # @ragToken
   scratch: |
-    import torch
+    from math import exp
 
     def rag_token(scores, probs):  # @docToken
-        weights = (scores - scores.max()).exp()  # @softmax
-        q = weights / sum(weights)  # @docWeight
-        total = 1.
-        for col in probs.T:
-            total = total * sum(q * col)  # @ragToken
-        return total
+        log_q = log_softmax(scores)  # @softmax @docWeight
+        total = 0.
+        for col in transpose(probs):
+            total += logsumexp(add(log_q, log_probs(col)))  # @ragToken
+        return exp(total)
   sample: |
     scores = torch.tensor([0., 0.])
     probs = torch.tensor([[0.9, 0.1], [0.1, 0.9]])

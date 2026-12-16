@@ -60,15 +60,13 @@ example:
         weights = (c @ b.T) * mask  # @ssdMix @ssdState
         return weights @ x  # @ssd @ssdOutput
   scratch: |
-    import torch
-
     def ssd(x, a, b, c):  # @seqInput @selectB @selectC
-        h = x.new_zeros(b.size(1), x.size(1))
+        h = zeros(len(b[0]), len(x[0]))
         out = []
         for xt, decay, write, read in zip(x, a, b, c):  # @ssdDecay
-            h = decay * h + write[:, None] * xt  # @ssdMask @ssdState
-            out.append(read @ h)  # @ssdMix @ssdOutput
-        return torch.stack(out)  # @ssd
+            h = add(mul(h, decay), outer(write, xt))  # @ssdMask @ssdState
+            out.append(mv(transpose(h), read))  # @ssdMix @ssdOutput
+        return out  # @ssd
   sample: |
     x = torch.tensor([[2., 0.], [0., 3.], [4., 1.]])
     a = torch.tensor([0.9, 0.5, 0.8])

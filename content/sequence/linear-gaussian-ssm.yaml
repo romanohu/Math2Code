@@ -63,11 +63,9 @@ example:
         observation = torch.addmv(e, h, state)  # @measurement @measurementNoise
         return state, observation
   scratch: |
-    import torch
-
     def simulate_step(z, f, h, w, e):  # @prevLatent @motionMatrix @observationMatrix
-        state = (f * z).sum(1) + w  # @gaussianSsm @stateNoise
-        observation = (h * state).sum(1) + e  # @measurement @measurementNoise
+        state = addmv(w, f, z)  # @gaussianSsm @stateNoise
+        observation = addmv(e, h, state)  # @measurement @measurementNoise
         return state, observation
   sample: |
     z = torch.tensor([0., 1.])

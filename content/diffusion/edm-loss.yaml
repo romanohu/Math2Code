@@ -34,13 +34,20 @@ example:
         error = F.mse_loss(estimate, x0, reduction="none")  # @mse
         return (weight * error).mean()  # @edmLoss
   scratch: |
-    import torch
+    from math import sqrt
 
     def edm_loss(x0, eps, sigma, data=0.5):  # @cleanSample @edmSigma @dataSigma
         estimate = edm(x0, eps, sigma, data)  # @edm
-        out = sigma * data / (sigma**2 + data**2).sqrt()  # @edmOut
-        error = ((estimate - x0) / out) ** 2  # @edmWeight @mse
-        return error.sum() / error.numel()  # @edmLoss
+        losses = []
+        for row, target, s in zip(estimate, x0, sigma):
+            out = s * data / sqrt(s**2 + data**2)  # @edmOut
+            weight = 1 / square(out)  # @edmWeight
+            losses.append(weight * mse_loss(row, target))  # @mse
+        return mean(losses)  # @edmLoss
+  scratchSample: |
+    x0 = [[1., -1.], [1., -1.]]
+    eps = [[0., 1.], [0., 1.]]
+    print(edm_loss(x0, eps, [0.5, 1.]))
   sample: |
     x0 = torch.tensor([[1., -1.], [1., -1.]])
     eps = torch.tensor([[0., 1.], [0., 1.]])

@@ -55,15 +55,14 @@ example:
             x = torch.addmm(x, poly, x, beta=a)  # @newtonSchulz
         return x
   scratch: |
-    import torch
-
     def orthogonalize(m):
         a, b, c = 3.4445, -4.775, 2.0315  # @nsCoeffs
-        norm = m.square().sum().sqrt()  # @frobenius
-        x = m / norm.clamp_min(1e-7)  # @nsState @nsEps
+        norm = vector_norm(flatten(m))  # @frobenius
+        x = div(m, clamp_min(norm, 1e-7))  # @nsState @nsEps
         for _ in range(5):
-            gram = x @ x.T  # @nsGram
-            x = a*x + (b*gram + c*(gram @ gram)) @ x  # @newtonSchulz
+            gram = matmul(x, transpose(x))  # @nsGram
+            poly = addmm(gram, gram, gram, beta=b, alpha=c)
+            x = addmm(x, poly, x, beta=a)  # @newtonSchulz
         return x
   sample: |
     m = torch.tensor([[1., 0., 2.], [2., 1., 0.]])

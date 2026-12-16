@@ -94,21 +94,26 @@ example:
         objective = torch.minimum(surr1, surr2)  # @min
         return -objective.mean()  # @ppo @mean
   scratch: |
-    import torch
+    from math import exp
 
     def ppo_loss(log_p, log_p_old, adv, eps=0.2):
-        log_ratio = log_p - log_p_old.detach()  # @logDiff
-        ratio = log_ratio.exp()  # @ratio
-        adv = adv.detach()  # @adv
+        objective = []
+        for new, old, a in zip(log_p, log_p_old, adv):  # @adv
+            log_ratio = new - old  # @logDiff
+            ratio = exp(log_ratio)  # @ratio
 
-        surr1 = ratio * adv  # @raw
-        lo, hi = 1 - eps, 1 + eps  # @eps
-        clipped = torch.where(ratio < lo, lo, ratio)  # @clip
-        clipped = torch.where(clipped > hi, hi, clipped)  # @clip
-        surr2 = clipped * adv  # @bound
+            surr1 = ratio * a  # @raw
+            clipped = clamp(ratio, 1 - eps, 1 + eps)  # @clip @eps
+            surr2 = clipped * a  # @bound
 
-        obj = torch.where(surr1 < surr2, surr1, surr2)  # @min
-        return -obj.sum() / obj.numel()  # @ppo @mean
+            objective.append(minimum(surr1, surr2))  # @min
+        return -mean(objective)  # @ppo @mean
+  scratchSample: |
+    from math import log
+    log_p = [log(0.7), log(0.3)]
+    log_p_old = [log(0.5), log(0.5)]
+    adv = [1.0, -0.5]
+    print(ppo_loss(log_p, log_p_old, adv))
   sample: |
     log_p = torch.tensor([0.7, 0.3]).log()
     log_p_old = torch.tensor([0.5, 0.5]).log()

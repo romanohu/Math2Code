@@ -22,7 +22,7 @@ formulas:
     name: 各腕で引いた成功確率
     symbol: '\tilde p_i'
     formula: '\tilde p_i\in[0,1]'
-    text: 引くのは0と1の報酬を生む確率である．例では各腕に独立な一様事前分布を置き，成功数と失敗数を加えたベータ分布から引く．スクラッチ版は2成分のディリクレ分布の最初の成分がベータ分布に従うことを使う．
+    text: 引くのは0と1の報酬を生む確率である．例では各腕に独立な一様事前分布を置き，成功数と失敗数を加えたベータ分布から引く．スクラッチ版は独立な2つのガンマ乱数を引き，一方を合計で割ってベータ分布の標本にする．
     related: [betaPdf, betaUpdate, dirichlet]
 
 example:
@@ -34,16 +34,22 @@ example:
         sample = posterior.sample()  # @posteriorDraw
         return sample.argmax()  # @thompson
   scratch: |
-    import torch
+    from random import gammavariate
 
     def thompson(wins, losses):  # @betaUpdate
-        params = torch.stack([wins + 1, losses + 1], dim=-1)
-        pair = torch.distributions.Dirichlet(params).sample()  # @posteriorDraw
-        best = 0
-        for i in range(1, len(pair)):
-            if pair[i, 0] > pair[best, 0]:
-                best = i
-        return wins.new_tensor(best, dtype=torch.long)  # @thompson
+        draws = [sample(w + 1, l + 1) for w, l in zip(wins, losses)]  # @posteriorDraw
+        return argmax(draws)  # @thompson
+
+    def sample(a, b):
+        x = gammavariate(a, 1.)
+        y = gammavariate(b, 1.)
+        return x / (x + y)  # @posteriorDraw
+  scratchSample: |
+    from random import seed
+    seed(7)
+    wins = [8., 2., 0.]
+    losses = [2., 1., 0.]
+    print(thompson(wins, losses))
   sample: |
     torch.manual_seed(7)
     wins = torch.tensor([8., 2., 0.])

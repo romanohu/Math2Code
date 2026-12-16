@@ -43,15 +43,10 @@ example:
         sigmas = torch.lerp(bounds[0], bounds[1], u).pow(rho)  # @karrasSchedule
         return torch.cat([sigmas, sigmas.new_zeros(1)])  # @karrasSteps
   scratch: |
-    import torch
-
     def karras(steps, low=0.002, high=80., rho=7.):  # @karrasSteps @sigmaMin @sigmaMax @karrasPower
-        start, end = high**(1/rho), low**(1/rho)  # @karrasPower
-        sigmas = []
-        for i in range(steps):
-            u = i / (steps - 1)  # @karrasFraction
-            sigmas.append(((1 - u)*start + u*end)**rho)  # @karrasSchedule
-        sigmas.append(0.)  # @karrasSteps
-        return torch.tensor(sigmas, dtype=torch.float64)
+        start, end = high**(1 / rho), low**(1 / rho)  # @karrasPower
+        fractions = linspace(0., 1., steps)  # @karrasFraction
+        sigmas = [lerp(start, end, u)**rho for u in fractions]  # @karrasSchedule
+        return cat([sigmas, [0.]])  # @karrasSteps
   sample: |
     print(karras(5))

@@ -34,12 +34,9 @@ example:
         scaled = logits / temperature  # @scaledLogits
         return torch.softmax(scaled, -1)  # @tempered @softmax
   scratch: |
-    import torch
-
     def probabilities(logits, temperature):  # @temperature @logit
-        z = (logits - logits.amax(-1, keepdim=True))
-        weights = (z / temperature).exp()  # @scaledLogits
-        return weights / weights.sum(-1, keepdim=True)  # @tempered @softmax
+        scaled = div(logits, temperature)  # @scaledLogits
+        return softmax(scaled)  # @tempered @softmax
   sample: |
     z = torch.tensor([0., 1., 2.])
     print(probabilities(z, 0.5))

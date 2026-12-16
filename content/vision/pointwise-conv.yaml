@@ -31,13 +31,18 @@ example:
         kernel = w[:, :, None, None]  # @mixKernel
         return F.conv2d(x, kernel)  # @pointwise
   scratch: |
-    import torch
-
     def pointwise(x, w):  # @pixel
         channels = []
         for row in w:  # @mixKernel
-            channels.append(sum(a * plane for a, plane in zip(row, x)))  # @pointwise
-        return torch.stack(channels)
+            out = zeros_like(x[0])
+            for a, plane in zip(row, x):
+                out = add(out, mul(plane, a))  # @pointwise
+            channels.append(out)
+        return channels
+  scratchSample: |
+    x = reshape(arange(8), 2, 2, 2)
+    w = [[1., 1.], [1., -1.]]
+    print(pointwise(x, w))
   sample: |
     x = torch.arange(8.).reshape(2, 2, 2)
     w = torch.tensor([[1., 1.], [1., -1.]])

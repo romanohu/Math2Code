@@ -47,14 +47,19 @@ example:
         delta = next_p - prior  # @smoothCovDelta
         return mean, torch.addmm(p, j @ delta, j.T)  # @rtsSmoother
   scratch: |
-    import torch
-
     def smooth_step(m, p, f, q, next_m, next_p):  # @filteredMean @filteredCov @motionMatrix @processCov
         center, prior = predict_state(m, p, f, q)  # @kalmanPredict
-        j = conditioning_gain(p @ f.T, prior)  # @rtsGain
-        mean = m + j @ (next_m - center)  # @smoothDelta
-        delta = next_p - prior  # @smoothCovDelta
-        return mean, p + j @ delta @ j.T  # @rtsSmoother
+        j = conditioning_gain(matmul(p, transpose(f)), prior)  # @rtsGain
+        mean = addmv(m, j, sub(next_m, center))  # @smoothDelta
+        delta = sub(next_p, prior)  # @smoothCovDelta
+        return mean, addmm(p, matmul(j, delta), transpose(j))  # @rtsSmoother
+  scratchSample: |
+    m = [0., 1.]
+    p = diag([0.4, 0.1])
+    f, q = [[1., 1.], [0., 1.]], mul(eye(2), 0.1)
+    next_m = [1.3, 1.05]
+    next_p = [[0.24, 0.04], [0.04, 0.19]]
+    print(smooth_step(m, p, f, q, next_m, next_p))
   sample: |
     m = torch.tensor([0., 1.])
     p = torch.diag(torch.tensor([0.4, 0.1]))

@@ -32,12 +32,15 @@ example:
         return F.smooth_l1_loss(pred, target, beta=beta,
                                 reduction="none")  # @smoothL1 @error @huber
   scratch: |
-    import torch
-
-    def smooth(pred, target, beta=2.):  # @smoothThreshold
-        e = (pred - target).abs()  # @error
-        small = e**2 / (2*beta)  # @huber
-        return torch.where(e < beta, small, e - beta/2)  # @smoothL1
+    def smooth_l1_loss(pred, target, beta=2.):  # @smoothThreshold
+        errors = sub(pred, target)  # @error
+        if beta == 0:
+            return [abs(x) for x in errors]  # @smoothL1
+        losses = huber_loss(pred, target, beta)  # @huber
+        return [v / beta for v in losses]  # @smoothL1
+  scratchSample: |
+    pred = [1., 2., 5.]
+    print(smooth_l1_loss(pred, zeros_like(pred)))
   sample: |
     pred = torch.tensor([1., 2., 5.])
     print(smooth(pred, torch.zeros_like(pred)))

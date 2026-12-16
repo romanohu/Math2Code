@@ -58,10 +58,10 @@ example:
             rates.append(sched.get_last_lr()[0])  # @warmup
         return torch.tensor(rates)
   scratch: |
-    import torch
-
     def warmup(lr=0.1, steps=4, start=0.2):  # @peakRate @scheduleLength @startRatio
-        t = torch.arange(steps+1)  # @schedStep
-        return lr * (start + (1-start)*t/steps)  # @warmup
+        rates = []
+        for t in range(steps + 1):  # @schedStep
+            rates.append(lr * (start + (1 - start) * t / steps))  # @warmup
+        return rates
   sample: |
     print(warmup())

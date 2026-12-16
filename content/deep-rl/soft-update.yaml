@@ -42,11 +42,8 @@ example:
     def soft_update(target, online, tau=0.05):  # @targetParams @onlineParams @polyak
         return torch.lerp(target, online, tau)  # @softUpdate
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def soft_update(target, online, tau=0.05):  # @targetParams @onlineParams @polyak
-        return (1 - tau) * target + tau * online  # @softUpdate
+        return lerp(target, online, tau)  # @softUpdate
   sample: |
     old = torch.tensor([1., 0.])
     new = torch.tensor([3., 2.])

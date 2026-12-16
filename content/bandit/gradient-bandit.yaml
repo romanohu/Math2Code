@@ -51,11 +51,9 @@ example:
         score = -ce_gradient(h, arm)  # @preferenceScore @armProbability @indicator @softmax
         return torch.add(h, diff * score, alpha=lr)  # @gradientBandit
   scratch: |
-    import torch
-
     def gradient_bandit(h, arm, reward, baseline, lr):  # @armPreference @action @reward @baseline @learningRate
         diff = reward - baseline  # @centeredReward
-        score = -ce_gradient(h, arm)  # @preferenceScore @armProbability @indicator @softmax
-        return h + lr * diff * score  # @gradientBandit
+        score = neg(ce_gradient(h, arm))  # @preferenceScore @armProbability @indicator @softmax
+        return add(h, mul(score, lr * diff))  # @gradientBandit
   sample: |
     print(gradient_bandit(torch.zeros(3), torch.tensor(1), 1., 0.5, 0.3))

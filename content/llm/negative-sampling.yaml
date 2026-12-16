@@ -41,15 +41,12 @@ example:
         bad = out[neg] @ h  # @noisePair @dotProduct
         return -F.logsigmoid(good) - F.logsigmoid(-bad).sum()  # @sgns @sigmoid
   scratch: |
-    import torch
-
     def sgns(h, out, pos, neg):  # @embedding @outputTable
-        zero = h.new_zeros(())
-        score = (h * out[pos]).sum()  # @truePair @dotProduct
-        loss = torch.logaddexp(zero, -score)  # @sigmoid
+        score = dot(h, out[pos])  # @truePair @dotProduct
+        loss = -logsigmoid(score)  # @sigmoid
         for i in neg:
-            score = (h * out[i]).sum()  # @noisePair @dotProduct
-            loss = loss + torch.logaddexp(zero, score)  # @sgns @sigmoid
+            score = dot(h, out[i])  # @noisePair @dotProduct
+            loss -= logsigmoid(-score)  # @sgns @sigmoid
         return loss
   sample: |
     h = torch.tensor([1., 0.])

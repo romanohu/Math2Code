@@ -48,15 +48,19 @@ example:
             opt.step()  # @adagrad @adaScale @squareTotal
         return p.detach()
   scratch: |
-    import torch
+    from math import sqrt
 
     def adagrad(w, grads, lr=0.1):  # @parameter @learningRate
-        total = torch.zeros_like(w)
+        total = zeros_like(w)
         for g in grads:  # @gradient
-            total = total + g.square()  # @squareTotal
-            scale = total.sqrt()  # @adaScale
-            w = w - lr * g / (scale + 1e-10)  # @adagrad @adaEps
+            w, total = step(w, g, total, lr)
         return w
+
+    def step(w, g, total, lr):
+        total = add(total, mul(g, g))  # @squareTotal
+        scale = [sqrt(v) for v in total]  # @adaScale
+        update = div(mul(g, lr), add(scale, 1e-10))  # @adaEps
+        return sub(w, update), total  # @adagrad
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

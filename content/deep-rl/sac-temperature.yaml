@@ -42,13 +42,22 @@ example:
         gap = -logp.detach() - target  # @entropyGap @stopGradient
         return (alpha * gap).mean()  # @sacTemperature @average
   scratch: |
-    import torch
+    from math import exp
 
     def temperature_loss(log_alpha, logp, target):  # @sampledActionLog @entropyTarget
-        alpha = torch.exp(log_alpha)  # @sacAlpha @logAlpha
-        with torch.no_grad():  # @stopGradient
-            gap = -logp - target  # @entropyGap
-        return alpha * gap.sum() / gap.numel()  # @sacTemperature @average
+        alpha = exp(log_alpha)  # @sacAlpha @logAlpha
+        gap = [-v - target for v in logp]  # @entropyGap @stopGradient
+        return alpha * mean(gap)  # @sacTemperature @average
+
+    def grad(log_alpha, logp, target):
+        # d exp(x) / dx = exp(x)．logp と target は定数．
+        gap = [-v - target for v in logp]  # @stopGradient @entropyGap
+        return exp(log_alpha) * mean(gap)  # @sacTemperature
+  scratchSample: |
+    log_alpha = 0.
+    logp = [-0.1, -0.3]
+    print(temperature_loss(log_alpha, logp, 0.5))
+    print(grad(log_alpha, logp, 0.5))
   sample: |
     log_alpha = torch.tensor(0., requires_grad=True)
     logp = torch.tensor([-0.1, -0.3])

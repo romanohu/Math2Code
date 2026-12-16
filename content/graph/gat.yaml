@@ -66,22 +66,18 @@ example:
         alpha = e.masked_fill(~mask, -torch.inf).softmax(1)  # @gatAlpha
         return F.relu(alpha @ z)  # @gat @relu
   scratch: |
-    import torch
-
     def gat(a, h, w, att):  # @adjacency @nodeFeatures @attnVector
-        z = h @ w  # @projectedNode @nodeProjection @graphWeight
+        z = linear(h, transpose(w))  # @projectedNode @nodeProjection @graphWeight
         out = []
         for i, row in enumerate(a):
-            ids = (row > 0).clone()
-            ids[i] = True  # @loopNeighbors
-            nbr = z[ids]
-            pair = torch.cat([z[i].expand_as(nbr), nbr], 1)
-            s = pair @ att
-            e = torch.where(s >= 0, s, 0.2 * s)  # @gatScore @leaky
-            weights = (e - e.max()).exp()
-            alpha = weights / weights.sum()  # @gatAlpha
-            out.append((alpha @ nbr).clamp_min(0))  # @gat @relu
-        return torch.stack(out)
+            ids = [j for j, edge in enumerate(row) if edge or j == i]  # @loopNeighbors
+            neighbors = gather(z, ids)
+            pairs = [z[i] + v for v in neighbors]
+            scores = leaky_relu(mv(pairs, att), 0.2)  # @gatScore @leaky
+            alpha = softmax(scores)  # @gatAlpha
+            mixed = mv(transpose(neighbors), alpha)
+            out.append([relu(v) for v in mixed])  # @gat @relu
+        return out
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

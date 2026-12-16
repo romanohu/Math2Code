@@ -39,13 +39,16 @@ example:
         size = (x.size(-1),)  # @features
         return F.rms_norm(x, size, gain, eps)  # @rmsNorm @rmsScale @meanSquare
   scratch: |
-    import torch
+    from math import sqrt
 
     def rms_norm(x, gain, eps=1e-5):  # @input @gain @epsilon
-        d = x.size(-1)  # @features
-        power = (x * x).sum(-1, keepdim=True) / d  # @meanSquare
-        scale = (power + eps).sqrt()  # @rmsScale
-        return gain * (x / scale)  # @rmsNorm
+        out = []
+        for row in x:
+            d = len(row)  # @features
+            power = dot(row, row) / d  # @meanSquare
+            scale = sqrt(power + eps)  # @rmsScale
+            out.append([g * v / scale for g, v in zip(gain, row)])  # @rmsNorm
+        return out
   sample: |
     x = torch.tensor([[1., 2., 3.], [0., 0., 0.]])
     print(rms_norm(x, torch.tensor([1., 1., 2.])))

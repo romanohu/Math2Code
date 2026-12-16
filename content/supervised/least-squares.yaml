@@ -42,12 +42,14 @@ example:
         fit = torch.linalg.lstsq(x, y)  # @leastSquares @residualEnergy
         return fit.solution  # @regressionWeight
   scratch: |
-    import torch
-
-    def least_squares(x, y):  # @layerInput @responseVector
-        gram = x.T @ x  # @residualEnergy
-        rhs = x.T @ y  # @residualEnergy
-        return torch.linalg.solve(gram, rhs)  # @leastSquares @regressionWeight
+    def lstsq(x, y):  # @layerInput @responseVector
+        gram = matmul(transpose(x), x)  # @residualEnergy
+        rhs = mv(transpose(x), y)  # @residualEnergy
+        return solve(gram, rhs)  # @leastSquares @regressionWeight
+  scratchSample: |
+    x = [[1., 0.], [1., 1.], [1., 2.]]
+    y = [1., 2., 4.]
+    print(lstsq(x, y))
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
     y = torch.tensor([1., 2., 4.])

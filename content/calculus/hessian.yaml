@@ -39,13 +39,11 @@ example:
     def hessian(v):
         return torch.func.hessian(f)(v)  # @hessian @gradVector @secondPartial @mixed
   scratch: |
-    import torch
-
     def hessian(v):  # @scalarField
-        diag = v.new_tensor(2.)  # @secondPartial
-        cross = v.new_tensor(1.)  # @mixed
-        first = torch.stack([diag, cross])  # @gradVector
-        second = torch.stack([cross, diag])  # @gradVector
-        return torch.stack([first, second])  # @hessian
+        diagonal = 2.  # @secondPartial
+        cross = 1.  # @mixed
+        first = [diagonal, cross]  # @gradVector
+        second = [cross, diagonal]  # @gradVector
+        return [first, second]  # @hessian
   sample: |
     print(hessian(torch.tensor([2., 3.])))

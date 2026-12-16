@@ -49,16 +49,17 @@ example:
         parent, token = torch.unravel_index(flat, candidate.shape)  # @beamSearch
         return candidate[parent, token], parent, token
   scratch: |
-    import torch
-
     def beam_step(score, log_p, width):  # @beamScore @tokenLog @beamWidth
-        pool = []
-        for b in range(len(score)):
-            for j in range(log_p.size(1)):
-                pool.append((score[b] + log_p[b, j], b, j))  # @candidateScore
-        best = sorted(pool, key=lambda row: -row[0])[:width]  # @beamSearch
-        values, parents, tokens = zip(*best)
-        return torch.stack(values), torch.tensor(parents), torch.tensor(tokens)
+        pool = [add(row, s) for row, s in zip(log_p, score)]  # @candidateScore
+        values, ids = topk(flatten(pool), width)  # @beamSearch
+        shape = (len(score), len(log_p[0]))
+        pairs = [unravel_index(i, shape) for i in ids]
+        parents, tokens = transpose(pairs)
+        return values, parents, tokens
+  scratchSample: |
+    score = log_probs([0.6, 0.4])
+    log_p = log_probs([[0.45, 0.4, 0.15], [0.1, 0.8, 0.1]])
+    print(beam_step(score, log_p, 2))
   sample: |
     score = torch.tensor([0.6, 0.4]).log()
     log_p = torch.tensor([[0.45, 0.4, 0.15], [0.1, 0.8, 0.1]]).log()

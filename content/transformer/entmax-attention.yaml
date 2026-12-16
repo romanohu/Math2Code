@@ -37,14 +37,20 @@ example:
         weights = entmax(scores, alpha)  # @entWeights @entmax
         return weights @ v  # @entAttention
   scratch: |
-    import torch
+    from math import sqrt
 
     def sparse_attention(q, k, v, alpha):  # @query @key @attnValue @entAlpha
-        scale = k.shape[-1] ** 0.5  # @scale @dimension
-        dot = (q[:, None, :] * k[None, :, :]).sum(-1)  # @dot
-        scores = dot / scale  # @scores
+        scale = sqrt(len(k[0]))  # @scale @dimension
+        dots = matmul(q, transpose(k))  # @dot
+        scores = div(dots, scale)  # @scores
         weights = entmax(scores, alpha)  # @entWeights @entmax
-        return (weights[:, :, None] * v).sum(1)  # @entAttention
+        return matmul(weights, v)  # @entAttention
+  scratchSample: |
+    q = [[1.], [0.]]
+    k = [[1.], [0.], [-1.]]
+    v = eye(3)
+    for alpha in (1., 1.5, 2.):
+        print(sparse_attention(q, k, v, alpha))
   sample: |
     q = torch.tensor([[1.], [0.]], dtype=torch.float64)
     k = torch.tensor([[1.], [0.], [-1.]], dtype=q.dtype)

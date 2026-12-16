@@ -55,14 +55,13 @@ example:
         counts = torch.bincount(ids, minlength=4)  # @tn @fp @fn @tp
         return counts.reshape(2, 2)  # @confusion
   scratch: |
-    import torch
-
     def confusion(y, pred):  # @binaryLabel @binaryDecision
-        tn = ((y == 0) & (pred == 0)).sum()  # @tn
-        fp = ((y == 0) & (pred == 1)).sum()  # @fp
-        fn = ((y == 1) & (pred == 0)).sum()  # @fn
-        tp = ((y == 1) & (pred == 1)).sum()  # @tp
-        return torch.stack([tn, fp, fn, tp]).reshape(2, 2)  # @confusion
+        pairs = list(zip(y, pred))
+        tn = pairs.count((0, 0))  # @tn
+        fp = pairs.count((0, 1))  # @fp
+        fn = pairs.count((1, 0))  # @fn
+        tp = pairs.count((1, 1))  # @tp
+        return [[tn, fp], [fn, tp]]  # @confusion
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

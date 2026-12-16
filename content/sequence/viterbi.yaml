@@ -32,7 +32,7 @@ formulas:
     name: 最良の遷移元
     symbol: 'r_t(j)'
     formula: '@self=\arg\max_i @bestVia'
-    text: 最大値を与えた行番号を保存する．スクラッチ版は小さな入力で全経路を比較するので，経路自体に遷移元が含まれる．
+    text: 最大値を与えた行番号を保存する．スクラッチ版では各時刻の遷移元をparentsに記録し，最終状態から逆向きにたどる．
     keywords: backpointer バックトラック
 
   viterbiLast:
@@ -57,19 +57,20 @@ example:
             path.append(prev[path[-1]])  # @viterbiParent
         return torch.stack(path[::-1])  # @viterbi
   scratch: |
-    import torch
-    from itertools import product
-
     def decode(start, a, b, x):  # @hmmPrior @markovTrans @hmmEmit
-        paths = product(range(len(start)), repeat=len(x))
-        def score(z):
-            d = start[z[0]].log() + b[z[0], x[0]].log()
-            for t in range(1, len(x)):
-                d = d + a[z[t-1], z[t]].log()  # @bestVia @viterbiParent
-                d = d + b[z[t], x[t]].log()  # @hmmJoint
-            return d  # @viterbiScore
-        best = max(paths, key=score)  # @viterbiLast
-        return torch.tensor(best, device=x.device)  # @viterbi
+        emit = log_probs(gather(transpose(b), x))
+        scores = add(log_probs(start), emit[0])
+        columns = transpose(log_probs(a))
+        parents = []
+        for obs in emit[1:]:
+            via = [add(scores, col) for col in columns]  # @bestVia
+            parents.append([argmax(row) for row in via])  # @viterbiParent
+            best = [max(row) for row in via]  # @hmmJoint
+            scores = add(best, obs)  # @viterbiScore
+        path = [argmax(scores)]  # @viterbiLast
+        for row in reversed(parents):
+            path.append(row[path[-1]])
+        return path[::-1]  # @viterbi
   sample: |
     start = torch.tensor([0.6, 0.4])
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])

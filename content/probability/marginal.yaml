@@ -25,13 +25,8 @@ example:
     def marginal(p):  # @joint
         return torch.sum(p, dim=1)  # @marginal @marginalAxis
   scratch: |
-    import torch
-
     def marginal(p):  # @joint
-        out = p.new_zeros(p.size(0))
-        for j in range(p.size(1)):  # @marginalAxis
-            out = out + p[:, j]
-        return out  # @marginal
+        return [sum(row) for row in p]  # @marginal @marginalAxis
   sample: |
     p = torch.tensor([[0.1, 0.2], [0.3, 0.4]])
     print(marginal(p))

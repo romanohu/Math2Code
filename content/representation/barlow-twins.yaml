@@ -54,18 +54,16 @@ example:
         off = c[~mask].square().sum()  # @barlowOff
         return diag + weight * off  # @barlow
   scratch: |
-    import torch
-
     def barlow(a, b, weight):  # @redundancyWeight
         u, v = standardize(a), standardize(b)  # @zScore
+        corr = div(matmul(transpose(u), v), len(u))  # @viewCorrelation
         diag, off = 0., 0.
-        for i in range(u.size(1)):
-            for j in range(v.size(1)):
-                c = (u[:, i] * v[:, j]).mean()  # @viewCorrelation
+        for i, row in enumerate(corr):
+            for j, c in enumerate(row):
                 if i == j:
-                    diag = diag + (1 - c)**2  # @barlowDiag
+                    diag += square(1 - c)  # @barlowDiag
                 else:
-                    off = off + c**2  # @barlowOff
+                    off += square(c)  # @barlowOff
         return diag + weight * off  # @barlow
   sample: |
     a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])

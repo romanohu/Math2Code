@@ -41,14 +41,13 @@ example:
         union = torch.logical_or(pred, target).sum()  # @unionSize @fp @fn
         return torch.where(union > 0, common / union.clamp_min(1), 1.)  # @iou
   scratch: |
-    import torch
-
     def iou(pred, target):
-        tp = (pred & target).sum()  # @intersection @tp
-        fp = (pred & ~target).sum()  # @fp
-        fn = (~pred & target).sum()  # @fn
+        pairs = list(zip(flatten(pred), flatten(target)))
+        tp = pairs.count((True, True))  # @intersection @tp
+        fp = pairs.count((True, False))  # @fp
+        fn = pairs.count((False, True))  # @fn
         union = tp + fp + fn  # @unionSize
-        return tp / union if union > 0 else tp.float() + 1  # @iou
+        return tp / union if union > 0 else 1.  # @iou
   sample: |
     pred = torch.tensor([[True, True], [False, False]])
     target = torch.tensor([[True, False], [True, False]])

@@ -45,15 +45,12 @@ example:
         allowed = (dist >= 0) & (dist < width)  # @windowMask
         return F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)  # @windowAttn @scores @softmax
   scratch: |
-    import torch
-
     def sliding(q, k, v, width):  # @query @key @attnValue @windowSize
-        s = q @ k.T / k.size(-1)**0.5  # @scores
-        for i in range(len(q)):
-            for j in range(len(k)):
-                if not 0 <= i - j < width:  # @windowMask
-                    s[i, j] = -torch.inf
-        return s.softmax(-1) @ v  # @windowAttn @softmax
+        positions = arange(len(q))
+        allowed = []
+        for i in positions:
+            allowed.append([0 <= i - j < width for j in positions])  # @windowMask
+        return scaled_dot_product_attention(q, k, v, attn_mask=allowed)  # @windowAttn @scores @softmax
   sample: |
     q = torch.tensor([[1., 0.], [0., 1.], [1., 1.], [1., 0.]])
     print(sliding(q, q, torch.eye(4), 2))

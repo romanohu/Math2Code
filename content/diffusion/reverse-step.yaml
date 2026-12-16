@@ -28,10 +28,10 @@ example:
     def reverse_step(mean, var, z):  # @reverseMean @posteriorVar @reverseNoise
         return torch.addcmul(mean, torch.sqrt(var), z)  # @reverseStep @sqrt
   scratch: |
-    import torch
+    from math import sqrt
 
     def reverse_step(mean, var, z):  # @reverseMean @posteriorVar @reverseNoise
-        return mean + var**0.5 * z  # @reverseStep @sqrt
+        return addcmul(mean, z, sqrt(var))  # @reverseStep @sqrt
   sample: |
     mu = torch.tensor([0.8, -0.4])
     z = torch.tensor([0.5, 1.])

@@ -38,13 +38,10 @@ example:
         q[arm] = torch.lerp(q[arm], observed, count[arm].to(q.dtype).reciprocal())  # @banditError @banditMean
         return q, count
   scratch: |
-    import torch
-
     def update(q, count, arm, reward):  # @current @reward
-        q, count = q.clone(), count.clone()
+        q, count = q.copy(), count.copy()
         count[arm] += 1  # @pullCount
-        err = reward - q[arm]  # @banditError
-        q[arm] += err / count[arm]  # @banditMean
+        q[arm] = lerp(q[arm], reward, 1 / count[arm])  # @banditError @banditMean
         return q, count
   sample: |
     q = torch.tensor([0.5, 0.75])

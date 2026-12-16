@@ -37,10 +37,10 @@ example:
         curvature = torch.func.grad(grad)(x)  # @secondTerm
         return x.exp() + slope*h + curvature*h*h/2  # @taylor
   scratch: |
-    import torch
+    from math import exp
 
     def taylor(x, h):  # @increment
-        base = x.exp()
+        base = exp(x)
         linear = base * h  # @firstTerm
         quadratic = base * h**2 / 2  # @secondTerm
         return base + linear + quadratic  # @taylor

@@ -30,13 +30,13 @@ example:
         clean = torch.addcmul(xt, factor, pred, value=-1)  # @noiseAdjustment
         return clean * torch.rsqrt(1 - beta)  # @reverseMean @stepSignal @alphaStep
   scratch: |
-    import torch
+    from math import sqrt
 
     def reverse_mean(xt, pred, beta, abar):  # @ddpm @noisePred @noiseSchedule @alphaBar
         alpha = 1 - beta  # @alphaStep
-        sigma = (1 - abar).sqrt()  # @noiseCoeff
-        adjusted = beta / sigma * pred  # @noiseAdjustment
-        return (xt - adjusted) / alpha.sqrt()  # @reverseMean @stepSignal
+        sigma = sqrt(1 - abar)  # @noiseCoeff
+        adjusted = addcmul(xt, pred, -beta / sigma)  # @noiseAdjustment
+        return mul(adjusted, rsqrt(alpha))  # @reverseMean @stepSignal
   sample: |
     xt = torch.tensor([1.1, -0.68])
     pred = torch.tensor([0.5, 0.2])

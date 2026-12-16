@@ -48,18 +48,19 @@ example:
         kl = kl_divergence(p, q).mean()  # @policyKl @kl
         return gain, kl, kl <= limit  # @trpo
   scratch: |
-    import torch
+    from math import exp
 
     def evaluate(old, new, actions, adv, limit=0.01):  # @adv @klLimit
-        row = torch.arange(len(actions), device=actions.device)  # @action
-        lp = old.detach().log_softmax(-1)  # @oldActionDist @old
-        lq = new.log_softmax(-1)  # @newActionDist @policy @theta
-        diff = lq[row, actions] - lp[row, actions]  # @logDiff
-        ratio = diff.exp()  # @ratio
-        per_sample = ratio * adv.detach()  # @raw
-        gain = per_sample.sum() / len(actions)  # @mean @surrogate
-        per_state = (lp.exp() * (lp - lq)).sum(1)  # @kl
-        kl = per_state.mean()  # @policyKl
+        gains, divergences = [], []
+        for a, b, action, v in zip(old, new, actions, adv):  # @action
+            lp = log_softmax(a)  # @oldActionDist @old
+            lq = log_softmax(b)  # @newActionDist @policy @theta
+            diff = log_prob(lq, action) - log_prob(lp, action)  # @logDiff
+            ratio = exp(diff)  # @ratio
+            gains.append(ratio * v)  # @raw
+            divergences.append(kl_divergence(lp, lq))  # @kl
+        gain = mean(gains)  # @mean @surrogate
+        kl = mean(divergences)  # @policyKl
         return gain, kl, kl <= limit  # @trpo
   sample: |
     old = torch.tensor([[0., 0.], [0., 1.]])

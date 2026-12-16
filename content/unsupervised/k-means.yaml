@@ -39,14 +39,11 @@ example:
         best, ids = squared.min(-1)  # @closestSq @clusterAssign
         return ids, best.sum()  # @kMeans
   scratch: |
-    import torch
-
     def assign(x, centers):  # @featureVector @referencePoint
-        d = distances(x, centers)  # @pairDistance
-        ids = d.argmin(-1)  # @clusterAssign
-        rows = torch.arange(len(x), device=x.device)
-        best = d[rows, ids] ** 2  # @closestSq
-        return ids, best.sum()  # @kMeans
+        d = cdist(x, centers)  # @pairDistance
+        ids = [argmin(row) for row in d]  # @clusterAssign
+        best = [square(row[i]) for row, i in zip(d, ids)]  # @closestSq
+        return ids, sum(best)  # @kMeans
   sample: |
     x = torch.tensor([[0.], [1.], [5.], [6.]])
     centers = torch.tensor([[0.], [6.]])

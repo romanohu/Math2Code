@@ -46,13 +46,10 @@ example:
         weights = weights / weights.sum()  # @truncated
         return torch.zeros_like(p).scatter(0, ids, weights)  # @topK
   scratch: |
-    import torch
-
     def top_k(p, k):  # @probability @keepCount
-        ids = p.argsort(descending=True)[:k]  # @topSet
-        out = torch.zeros_like(p)
-        out[ids] = p[ids]  # @topK
-        return out / out.sum()  # @truncated
+        values, ids = topk(p, k)  # @topSet
+        out = scatter(zeros_like(p), ids, values)  # @topK
+        return div(out, sum(out))  # @truncated
   sample: |
     p = torch.tensor([0.1, 0.25, 0.5, 0.15])
     print(top_k(p, 2))

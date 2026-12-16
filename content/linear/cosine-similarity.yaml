@@ -21,13 +21,15 @@ example:
 
     def cosine(x, y):
         return F.cosine_similarity(x, y, dim=-1, eps=1e-8)  # @cosine @dotProduct @lTwo
+  shared: true
   scratch: |
-    import torch
-
-    def cosine(x, y):
-        nx = x.square().sum(-1).sqrt().clamp_min(1e-8)  # @lTwo
-        ny = y.square().sum(-1).sqrt().clamp_min(1e-8)  # @lTwo
-        return (x * y).sum(-1) / (nx * ny)  # @cosine @dotProduct
+    def cosine_similarity(x, y, eps=1e-8):
+        u, v = normalize(x, eps), normalize(y, eps)  # @lTwo
+        return dot(u, v)  # @cosine @dotProduct
+  scratchSample: |
+    x = [1., 0.]
+    y = [[2., 0.], [0., 1.], [-1., 0.]]
+    print([cosine_similarity(x, row) for row in y])
   sample: |
     x = torch.tensor([1., 0.])
     y = torch.tensor([[2., 0.], [0., 1.], [-1., 0.]])

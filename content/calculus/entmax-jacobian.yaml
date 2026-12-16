@@ -53,22 +53,19 @@ example:
             raise ValueError("alpha must be 1, 1.5 or 2")
         return torch.func.jacrev(probabilities)(z)  # @entJac @entSlope @entNormalizer @kronecker
   scratch: |
-    import torch
-
     def ent_jacobian(z, alpha):  # @entAlpha
         if alpha == 1:
-            w = (z - z.max()).exp()
-            p = w / w.sum()  # @jacProb @softmax
+            p = softmax(z)  # @jacProb @softmax
         elif alpha == 1.5:
-            p = entmax15(z[None, :])[0]  # @jacProb @entmax15
+            p = entmax15([z])[0]  # @jacProb @entmax15
         elif alpha == 2:
-            p = sparsemax(z[None, :])[0]  # @jacProb @sparsemax
+            p = sparsemax([z])[0]  # @jacProb @sparsemax
         else:
             raise ValueError("alpha must be 1, 1.5 or 2")
-        s = (p > 0).to(p.dtype) if alpha == 2 else p ** (2 - alpha)  # @entSlope
-        total = s.sum()  # @entNormalizer
-        eye = torch.eye(z.numel(), dtype=z.dtype, device=z.device)  # @kronecker
-        return s[:, None] * (eye - s[None, :] / total)  # @entJac
+        s = [v**(2 - alpha) if v > 0 else 0. for v in p]  # @entSlope
+        total = sum(s)  # @entNormalizer
+        identity = eye(len(z))  # @kronecker
+        return [mul(sub(row, div(s, total)), w) for row, w in zip(identity, s)]  # @entJac
   sample: |
     z = torch.tensor([1., 0.5, -1.])
     for alpha in (1., 1.5, 2.):

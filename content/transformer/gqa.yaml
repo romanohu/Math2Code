@@ -49,17 +49,21 @@ example:
             q, k, v, enable_gqa=True  # @kvIndex @groupWidth @heads
         )
   scratch: |
-    import torch
-
     def gqa(q, k, v):  # @query @kvKey @kvValue
-        r = q.size(1) // k.size(1)  # @groupWidth @heads
-        outputs = []
-        for i in range(q.size(1)):
-            j = i // r  # @kvIndex
-            s = q[:, i] @ k[:, j].transpose(-1, -2)
-            w = (s / k.size(-1)**0.5).softmax(-1)  # @attention
-            outputs.append(w @ v[:, j])  # @gqa
-        return torch.stack(outputs, dim=1)
+        out = []
+        for queries, keys, values in zip(q, k, v):
+            r = len(queries) // len(keys)  # @groupWidth @heads
+            heads = []
+            for i, query in enumerate(queries):
+                j = i // r  # @kvIndex
+                head = scaled_dot_product_attention(query, keys[j], values[j])  # @attention
+                heads.append(head)  # @gqa
+            out.append(heads)
+        return out
+  scratchSample: |
+    q = div(reshape(arange(16), 1, 4, 2, 2), 8)
+    k = [heads[::2] for heads in q]
+    print(gqa(q, k, k))
   sample: |
     q = torch.arange(16.).view(1, 4, 2, 2) / 8
     k = q[:, ::2].contiguous()

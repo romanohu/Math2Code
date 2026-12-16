@@ -37,13 +37,11 @@ example:
         lp = torch.pow((5 + lengths) / 6, alpha)  # @lengthPenalty
         return log_p / lp  # @lengthScore
   scratch: |
-    import torch
-
     def length_score(log_p, lengths, alpha=1.):  # @responseLog @responseLength @lengthPower
         scores = []
         for s, n in zip(log_p, lengths):
-            penalty = ((5 + n) / 6) ** alpha  # @lengthPenalty
+            penalty = ((5 + n) / 6)**alpha  # @lengthPenalty
             scores.append(s / penalty)  # @lengthScore
-        return torch.stack(scores)
+        return scores
   sample: |
     print(length_score(torch.tensor([-2., -3.]), torch.tensor([1, 7])))

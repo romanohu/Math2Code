@@ -49,16 +49,13 @@ example:
         z = logits[:-1]  # @prefix
         targets = ids[1:]  # @tokenId
         return F.cross_entropy(z, targets)  # @causalLM @nextNll @logSoftmax
+  shared: true
   scratch: |
-    import torch
-
-    def lm_loss(logits, ids):
+    def lm_loss(logits, ids):  # @seqLen
         z = logits[:-1]  # @prefix
-        z = z - z.amax(-1, keepdim=True)
-        logp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
-        t = torch.arange(len(ids) - 1, device=ids.device)  # @seqLen
-        nll = -logp[t, ids[1:]]  # @tokenId @nextNll
-        return nll.mean()  # @causalLM
+        targets = ids[1:]  # @tokenId
+        nll = cross_entropy(z, targets, reduction="none")  # @nextNll @logSoftmax
+        return mean(nll)  # @causalLM
   sample: |
     z = torch.tensor([[1., 0.], [0., 2.], [1., 1.]])
     ids = torch.tensor([1, 0, 1])

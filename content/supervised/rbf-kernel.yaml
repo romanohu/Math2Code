@@ -35,11 +35,11 @@ example:
         d = distances(x, centers)  # @pairDistance
         return torch.exp(-gamma * d.square())  # @rbfKernel
   scratch: |
-    import torch
+    from math import exp
 
     def rbf(x, centers, gamma):  # @featureVector @referencePoint @rbfGamma
-        d = distances(x, centers)  # @pairDistance
-        return (-gamma * d * d).exp()  # @rbfKernel
+        distances = cdist(x, centers)  # @pairDistance
+        return [[exp(-gamma * square(d)) for d in row] for row in distances]  # @rbfKernel
   sample: |
     x = torch.tensor([[0.], [1.], [2.]])
     print(rbf(x, x, 0.5))

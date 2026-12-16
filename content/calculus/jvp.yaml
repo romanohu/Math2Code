@@ -33,14 +33,12 @@ example:
         _, out = torch.func.jvp(f, (x,), (v,))  # @jacobian @jvp
         return out
   scratch: |
-    import torch
-
     def jvp(x, v):  # @tangent
         a, b = x  # @vectorField
         u, w = v
-        df1 = b*u + a*w  # @jacobian
-        df2 = u + 2*b*w  # @jacobian
-        return torch.stack([df1, df2])  # @jvp
+        df1 = b * u + a * w  # @jacobian
+        df2 = u + 2 * b * w  # @jacobian
+        return [df1, df2]  # @jvp
   sample: |
     x = torch.tensor([2., 3.])
     print(jvp(x, torch.tensor([1., -1.])))

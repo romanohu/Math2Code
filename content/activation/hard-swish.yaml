@@ -34,11 +34,12 @@ example:
     def hard_swish(x):  # @actX
         return F.hardswish(x)  # @hardSwish @hardGate @relu6
   scratch: |
-    import torch
-
-    def hard_swish(x):  # @actX
-        gate = (x + 3).clamp(0, 6) / 6  # @hardGate @relu6
-        return x * gate  # @hardSwish
+    def hardswish(x):  # @actX
+        gate = [clamp(v + 3, 0, 6) / 6 for v in x]  # @hardGate @relu6
+        return mul(x, gate)  # @hardSwish
+  scratchSample: |
+    x = [-4., -1., 0., 1., 4.]
+    print(hardswish(x))
   sample: |
     x = torch.tensor([-4., -1., 0., 1., 4.])
     print(hard_swish(x))

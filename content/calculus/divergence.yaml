@@ -29,8 +29,6 @@ example:
         j = jacobian(x)  # @jacobian @vectorField
         return trace(j)  # @divergence @trace @jacDiagonal
   scratch: |
-    import torch
-
     def divergence(x):
         j = jacobian(x)  # @jacobian @vectorField
         return trace(j)  # @divergence @trace @jacDiagonal

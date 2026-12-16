@@ -48,15 +48,11 @@ example:
         p = torch.softmax(logits, dim=-1)  # @atomProb @softmax
         return p @ z  # @c51
   scratch: |
-    import torch
-
     def c51(logits, low, high):
-        n = logits.size(-1)
-        step = (high - low) / (n - 1)  # @atomStep
-        z = low + step * torch.arange(n, device=logits.device, dtype=logits.dtype)  # @returnAtom
-        w = (logits - logits.amax(-1, keepdim=True)).exp()
-        p = w / w.sum(-1, keepdim=True)  # @atomProb @softmax
-        return (p * z).sum(-1)  # @c51
+        n = len(logits[0])
+        z = linspace(low, high, n)  # @atomStep @returnAtom
+        p = [softmax(row) for row in logits]  # @atomProb @softmax
+        return [dot(row, z) for row in p]  # @c51
   sample: |
     logits = torch.tensor([[0., 0., 0., 0., 0.], [0., 0., 0., 1., 2.]])
     print(c51(logits, -2., 2.))

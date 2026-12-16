@@ -29,11 +29,9 @@ example:
         dist = Categorical(probs=p)  # @count
         return dist.log_prob(i).exp()  # @categorical
   scratch: |
-    import torch
-
     def mass(p, i):  # @probability @category
-        normalized = p / p.sum()  # @count
-        return normalized[i]  # @categorical
+        total = sum(p)  # @count
+        return p[i] / total  # @categorical
   sample: |
     p = torch.tensor([0.3, 0.2, 0.5])
     print(mass(p, torch.tensor(2)))

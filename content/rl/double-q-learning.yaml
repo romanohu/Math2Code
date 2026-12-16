@@ -46,14 +46,12 @@ example:
         target = q.new_tensor(reward) if done else reward + gamma * score  # @doubleQTarget
         return torch.lerp(q, target, lr)  # @doubleQL
   scratch: |
-    import torch
-
     def double_q(q, next_a, next_b, reward, done,
                  lr=0.1, gamma=0.9):  # @current @reward @rate @gamma @notTerminal
-        index = max(range(len(next_a)), key=lambda i: next_a[i])  # @firstChoice
+        index = argmax(next_a)  # @firstChoice
         score = next_b[index]  # @secondEval
         target = reward if done else reward + gamma * score  # @doubleQTarget
-        return q + lr * (target - q)  # @doubleQL
+        return lerp(q, target, lr)  # @doubleQL
   sample: |
     q = torch.tensor(0.5)
     a = torch.tensor([3., 2.])

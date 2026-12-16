@@ -39,12 +39,12 @@ example:
         rr = hits.any(-1).float() / rank  # @recipRank
         return rr.mean()  # @mrr @average
   scratch: |
-    import torch
-
     def mrr(hits):
-        ranks = torch.arange(1, hits.size(1) + 1, device=hits.device)  # @firstRank
-        rr = (hits.float() / ranks).amax(-1)  # @recipRank
-        return rr.sum() / len(hits)  # @mrr @average
+        rr = []
+        for row in hits:
+            first = argmax(row) + 1  # @firstRank
+            rr.append(1 / first if any(row) else 0.)  # @recipRank
+        return mean(rr)  # @mrr @average
   sample: |
     hits = torch.tensor([[1, 0, 1], [0, 1, 0], [0, 0, 0]])
     print(mrr(hits))

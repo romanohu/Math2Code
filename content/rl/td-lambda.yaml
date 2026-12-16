@@ -41,15 +41,13 @@ example:
         trace = gamma * lam * e + hit  # @stateTrace
         return torch.addcmul(v, trace, delta, value=lr), trace  # @tdLambda
   scratch: |
-    import torch
-
     def td_lambda(v, e, s, r, next_s, done,
                   lr=0.1, gamma=0.9, lam=0.8):  # @value @state @reward @rate @gamma @lambda
         future = 0. if done else v[next_s]
         delta = r + gamma * future - v[s]  # @delta
-        trace = e * (gamma * lam)  # @stateTrace
+        trace = mul(e, gamma * lam)  # @stateTrace
         trace[s] += 1  # @stateHit
-        return v + lr * trace * delta, trace  # @tdLambda
+        return addcmul(v, trace, delta, value=lr), trace  # @tdLambda
   sample: |
     v = torch.tensor([0., 1.])
     e = torch.zeros_like(v)

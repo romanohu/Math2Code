@@ -42,14 +42,12 @@ example:
         k2 = velocity(trial, t_next)  # @heunSecond
         return euler(x, torch.lerp(k1, k2, 0.5), h)  # @heun
   scratch: |
-    import torch
-
     def heun(x, t, t_next, velocity):  # @odeState @flowPred
         h = t_next - t  # @odeStep
         k1 = velocity(x, t)  # @heunFirst
         trial = euler(x, k1, h)  # @euler
         k2 = velocity(trial, t_next)  # @heunSecond
-        return x + h * (k1 + k2) / 2  # @heun
+        return euler(x, lerp(k1, k2, 0.5), h)  # @heun
   sample: |
     def speed(x, t):
         return torch.full_like(x, 2*t)

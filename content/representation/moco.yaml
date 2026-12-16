@@ -48,21 +48,16 @@ example:
         labels = torch.zeros(len(q), dtype=torch.long, device=q.device)
         return info_nce(scores, labels, temperature).mean()  # @infoNce @moCo @average
   scratch: |
-    import torch
-
     def moco(q, key, queue, temperature):  # @temperature
-        def unit(x):
-            return x / x.square().sum(-1, keepdim=True).sqrt().clamp_min(1e-8)
-        q = unit(q)
-        k, bank = unit(key.detach()), unit(queue.detach())  # @stopGradient
+        bank = [normalize(row, 1e-8) for row in queue]  # @stopGradient
         rows = []
-        for x, y in zip(q, k):
-            pos = (x * y).sum().reshape(1)  # @mocoPositive @dotProduct
-            neg = (bank * x).sum(-1)  # @mocoNeg
-            rows.append(torch.cat([pos, neg]))
-        labels = torch.zeros(len(rows), device=q.device, dtype=torch.long)
-        loss = info_nce(torch.stack(rows), labels, temperature)  # @infoNce
-        return loss.sum() / len(q)  # @moCo @average
+        for query, target in zip(q, key):
+            x, y = normalize(query, 1e-8), normalize(target, 1e-8)  # @stopGradient
+            pos = dot(x, y)  # @mocoPositive @dotProduct
+            neg = mv(bank, x)  # @mocoNeg
+            rows.append(cat([[pos], neg]))
+        loss = info_nce(rows, [0] * len(rows), temperature)  # @infoNce
+        return mean(loss)  # @moCo @average
   sample: |
     q = torch.eye(2)
     key = torch.tensor([[1., 0.], [0.6, 0.8]])

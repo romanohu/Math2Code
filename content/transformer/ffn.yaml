@@ -39,12 +39,14 @@ example:
         h = F.relu(z)  # @ffnHidden @relu
         return F.linear(h, w2.T, b2)  # @ffn @linearOut
   scratch: |
-    import torch
-
     def ffn(x, w1, b1, w2, b2):  # @layerInput
-        z = x @ w1 + b1  # @affine
-        h = torch.where(z > 0, z, 0.)  # @ffnHidden @relu
-        return h @ w2 + b2  # @ffn @linearOut
+        z = linear(x, transpose(w1), b1)  # @affine
+        h = [[relu(v) for v in row] for row in z]  # @ffnHidden @relu
+        return linear(h, transpose(w2), b2)  # @ffn @linearOut
+  scratchSample: |
+    x = eye(2)
+    w = [[1., -1., 1.], [0., 2., 1.]]
+    print(ffn(x, w, zeros(3), transpose(w), zeros(2)))
   sample: |
     x = torch.eye(2)
     w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])

@@ -56,18 +56,24 @@ example:
         messages = torch.einsum("rij,jd,rod->rio", mean, h, w)  # @relationMsg
         return F.relu(own + messages.sum(0))  # @rgcn @relu
   scratch: |
-    import torch
-
     def rgcn(h, a, w, w_self):  # @nodeFeatures @relationSet @relationWeight
         rows = []
         for i, x in enumerate(h):
-            total = w_self @ x  # @selfNode
-            for r in range(len(w)):
-                senders = torch.where(a[r, i] > 0)[0]  # @relationSet
-                if len(senders):
-                    total = total + sum(w[r] @ h[j] for j in senders) / len(senders)  # @relationMsg
-            rows.append(total.clamp_min(0))  # @rgcn @relu
-        return torch.stack(rows)
+            total = linear(x, w_self)  # @selfNode
+            for edges, weights in zip(a, w):  # @relationSet
+                ids = [j for j, edge in enumerate(edges[i]) if edge > 0]
+                if ids:
+                    messages = linear(gather(h, ids), weights)  # @relationMsg
+                    total = add(total, [mean(col) for col in transpose(messages)])
+            rows.append([relu(v) for v in total])  # @rgcn @relu
+        return rows
+  scratchSample: |
+    a = zeros(2, 3, 3)
+    a[0][0][1:] = [1., 1.]
+    a[1][0][2] = 1.
+    h = [[1., 0.], [0., 2.], [2., 0.]]
+    w = [eye(2), eye(2)[::-1]]
+    print(rgcn(h, a, w, eye(2)))
   sample: |
     a = torch.zeros(2, 3, 3)
     a[0, 0, 1:] = 1.

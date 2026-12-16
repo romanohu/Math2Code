@@ -41,14 +41,22 @@ example:
             w, b, mean, var, eps, gain, bias)  # @runningMean @runningVar @foldScale @gain @bias @evalScale
         return weight, offset  # @foldWeight @foldBias @foldBn
   scratch: |
-    import torch
+    from math import sqrt
 
-    def fold(w, b, mean, var, gain, bias, eps=1e-5):  # @linearWeight @linearBias @epsilon
-        denom = (var + eps).sqrt()  # @runningVar @evalScale
-        scale = gain / denom  # @gain @foldScale
-        weight = w * scale[:, None]  # @foldWeight
-        offset = (b - mean) * scale + bias  # @runningMean @foldBias @bias
+    def fuse_linear_bn_weights(w, b, mean, var, eps, gain, bias):  # @linearWeight @linearBias @epsilon
+        denom = [sqrt(v + eps) for v in var]  # @runningVar @evalScale
+        scale = [g / d for g, d in zip(gain, denom)]  # @gain @foldScale
+        weight = [mul(row, s) for row, s in zip(w, scale)]  # @foldWeight
+        offset = add(mul(sub(b, mean), scale), bias)  # @runningMean @foldBias @bias
         return weight, offset  # @foldBn
+  scratchSample: |
+    x = [[1., 4.], [3., 2.]]
+    mean, var = [2., 3.], [4., 1.]
+    gain, bias = [2., 0.5], [0.5, 1.]
+    w = [[1., 2.], [-1., 0.]]
+    b = [1., -0.5]
+    weight, offset = fuse_linear_bn_weights(w, b, mean, var, 1e-5, gain, bias)
+    print([linear(row, weight, offset) for row in x])
   sample: |
     x = torch.tensor([[1., 4.], [3., 2.]])
     mean, var = torch.tensor([2., 3.]), torch.tensor([4., 1.])

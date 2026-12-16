@@ -42,15 +42,11 @@ example:
         return torch.linalg.solve(
             gram + lam * eye, x.T @ y)  # @ridge @regressionWeight @ridgePenalty @lTwo
   scratch: |
-    import torch
-
     def ridge(x, y, lam):  # @layerInput @responseVector @penaltyStrength
-        d = x.shape[1]
-        eye = torch.eye(d, device=x.device, dtype=x.dtype)
-        extra = lam**0.5 * eye  # @ridgePenalty @lTwo
-        design = torch.cat([x, extra])  # @residualEnergy
-        target = torch.cat([y, y.new_zeros(d)])
-        return torch.linalg.lstsq(design, target).solution  # @ridge @regressionWeight
+        gram = matmul(transpose(x), x)  # @residualEnergy
+        penalty = mul(eye(len(gram)), lam)  # @ridgePenalty @lTwo
+        rhs = mv(transpose(x), y)
+        return solve(add(gram, penalty), rhs)  # @ridge @regressionWeight
   sample: |
     x = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
     y = torch.tensor([1., 2., 3.])

@@ -47,14 +47,17 @@ example:
         gap = log_odds(win) - log_odds(lose)  # @oddsDiff
         return -win - weight * F.logsigmoid(gap)  # @orpo @sigmoid
   scratch: |
-    import torch
+    from math import expm1, log
 
     def orpo(win, lose, weight=0.1):  # @avgResponse @oddsWeight
-        ow = win - (-win.expm1()).log()  # @respOdds
-        ol = lose - (-lose.expm1()).log()  # @respOdds
-        gap = ow - ol  # @oddsDiff
-        penalty = torch.logaddexp(torch.zeros_like(gap), -gap)  # @sigmoid
-        return -win + weight * penalty  # @orpo
+        ow = win - log(-expm1(win))  # @respOdds
+        losses = []
+        for x in lose:
+            ol = x - log(-expm1(x))  # @respOdds
+            gap = ow - ol  # @oddsDiff
+            penalty = -logsigmoid(gap)  # @sigmoid
+            losses.append(-win + weight * penalty)  # @orpo
+        return losses
   sample: |
     win = torch.tensor(-0.5)
     lose = torch.tensor([-0.5, -1., -2.])

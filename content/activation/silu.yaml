@@ -23,12 +23,11 @@ example:
 
     def silu(x):  # @actX
         return F.silu(x)  # @silu @sigmoid
+  shared: true
   scratch: |
-    import torch
-
     def silu(x):  # @actX
-        gate = torch.sigmoid(x)  # @sigmoid
-        return x * gate  # @silu
+        gate = [sigmoid(v) for v in x]  # @sigmoid
+        return mul(x, gate)  # @silu
   sample: |
     x = torch.tensor([-2., -0.5, 0., 2.])
     print(silu(x))

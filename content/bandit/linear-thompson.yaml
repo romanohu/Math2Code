@@ -47,13 +47,11 @@ example:
         draw = torch.addmv(mean, lower, eps, alpha=scale)  # @sampledWeight
         return draw, torch.mv(x, draw).argmax()  # @linearThompson
   scratch: |
-    import torch
-
     def lin_ts(x, mean, cov, eps, scale=1.):  # @contextVec @bayesMean @bayesCov @latentNoise @drawScale
-        lower = torch.linalg.cholesky(cov)  # @posteriorFactor @cholesky
-        draw = mean + scale * (lower * eps).sum(1)  # @sampledWeight
-        scores = torch.stack([(row * draw).sum() for row in x])
-        return draw, scores.argmax()  # @linearThompson
+        lower = cholesky(cov)  # @posteriorFactor @cholesky
+        draw = addmv(mean, lower, mul(eps, scale))  # @sampledWeight
+        scores = mv(x, draw)
+        return draw, argmax(scores)  # @linearThompson
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
     mean, cov = bayes_linear(x, torch.tensor([1., 2., 3.]))

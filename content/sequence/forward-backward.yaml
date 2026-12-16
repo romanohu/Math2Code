@@ -31,12 +31,19 @@ example:
         log_mass = f + g  # @stateLogMass
         return torch.softmax(log_mass, -1)  # @softmax @hmmPosterior
   scratch: |
-    import torch
-
     def smooth(f, g):  # @hmmForward @hmmBackward
-        score = f + g  # @stateLogMass
-        mass = (score - score.amax(-1, keepdim=True)).exp()  # @softmax
-        return mass / mass.sum(-1, keepdim=True)  # @hmmPosterior
+        scores = add(f, g)  # @stateLogMass
+        return [softmax(row) for row in scores]  # @softmax @hmmPosterior
+  scratchSample: |
+    start = [0.6, 0.4]
+    a = [[0.7, 0.3], [0.2, 0.8]]
+    b = [[0.9, 0.1], [0.3, 0.7]]
+    x = [0, 1, 1]
+    emit = log_probs(gather(transpose(b), x))
+    trans = log_probs(a)
+    f = forward_scores(log_probs(start), trans, emit)
+    g = backward_scores(trans, emit)
+    print(smooth(f, g))
   sample: |
     start = torch.tensor([0.6, 0.4])
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])

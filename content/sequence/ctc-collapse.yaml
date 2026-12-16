@@ -48,12 +48,9 @@ example:
         runs = torch.unique_consecutive(path)  # @ctcRuns
         return runs[runs != blank]  # @ctcCollapse @ctcStrip
   scratch: |
-    import torch
-
     def collapse(path, blank=0):  # @ctcPath @ctcBlank
-        keep = torch.ones_like(path, dtype=torch.bool)
-        keep[1:] = path[1:] != path[:-1]  # @ctcRuns
-        return path[keep & (path != blank)]  # @ctcCollapse @ctcStrip
+        runs = unique_consecutive(path)  # @ctcRuns
+        return [v for v in runs if v != blank]  # @ctcCollapse @ctcStrip
   sample: |
     print(collapse(torch.tensor([1, 1, 0, 1, 1])))
     print(collapse(torch.tensor([1, 1, 1, 1, 1])))

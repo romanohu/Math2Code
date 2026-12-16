@@ -31,11 +31,9 @@ example:
     def sft(logits, ids, mask):  # @responseMask
         return F.cross_entropy(logits[mask], ids[mask])  # @sft @responseLog @responseLength
   scratch: |
-    import torch
-
     def sft(logits, ids, mask):  # @responseMask
         total = response_logp(logits, ids, mask)  # @responseLog
-        return -total / mask.sum()  # @sft @responseLength
+        return -total / sum(mask)  # @sft @responseLength
   sample: |
     z = torch.tensor([[0., 1.], [2., 0.], [1., 1.]])
     ids = torch.tensor([1, 0, 1])

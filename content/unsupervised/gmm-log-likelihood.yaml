@@ -35,19 +35,21 @@ example:
         scores = log_joint(x, weights, means, stds)
         return torch.logsumexp(scores, dim=-1).sum()  # @gmmLog @logSumExp
   scratch: |
-    import torch
-    import math
+    from math import log
 
     def log_joint(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
-        z = (x[:, None] - means) / stds
-        log_pdf = -(z**2 + math.log(2*math.pi)) / 2 - stds.log()  # @normalLog @componentDensity
-        return weights.log() + log_pdf  # @jointLog
+        rows = []
+        for v in x:
+            row = []
+            for w, m, s in zip(weights, means, stds):
+                log_pdf = normal_log_prob(v, m, s)  # @normalLog @componentDensity
+                row.append(log(w) + log_pdf)  # @jointLog
+            rows.append(row)
+        return rows
 
     def mixture_ll(x, weights, means, stds):
         scores = log_joint(x, weights, means, stds)
-        peak = scores.amax(-1, keepdim=True)
-        total = (scores - peak).exp().sum(-1, keepdim=True)
-        return (peak + total.log()).sum()  # @gmmLog @logSumExp
+        return sum(logsumexp(row) for row in scores)  # @gmmLog @logSumExp
   sample: |
     x = torch.tensor([-2., 0., 2., 100.])
     weights = torch.tensor([0.25, 0.75])

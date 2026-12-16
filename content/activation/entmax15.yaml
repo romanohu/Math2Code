@@ -59,24 +59,26 @@ example:
         tau = cuts.gather(-1, size - 1)  # @entHalfCut
         return torch.relu(x - tau).square()  # @entmax15 @positivePart
   scratch: |
-    import torch
+    from math import sqrt
 
     def entmax15_row(z):  # @logit
-        x = (z - z.max()) / 2  # @entHalf @maximum
-        v = x.sort(descending=True).values
-        for k in range(1, v.numel() + 1):
-            mean = v[:k].sum() / k  # @topMean
-            ss = ((v[:k] - mean) ** 2).sum()  # @topScatter
-            if ss >= 1:
+        m = max(z)  # @maximum
+        x = [(v - m) / 2 for v in z]  # @entHalf
+        values, _ = sort(x, descending=True)
+        ranks = arange(1, len(x) + 1)
+        centers = div(cumsum(values), ranks)  # @topMean
+        ss = sub(cumsum(square(values)), mul(ranks, square(centers)))  # @topScatter
+        cuts = []
+        for k, avg, s in zip(ranks, centers, ss):
+            if s >= 1:
                 break
-            cut = mean - ((1 - ss) / k).sqrt()  # @entHalfCut @sqrt
-            if v[k - 1] <= cut:
-                break
-            tau = cut  # @entHalfCut
-        return (x - tau).clamp_min(0) ** 2  # @entmax15 @positivePart
+            cuts.append(avg - sqrt((1 - s) / k))  # @entHalfCut @sqrt
+        size = sum(v > t for v, t in zip(values, cuts))
+        tau = gather(cuts, [size - 1])[0]  # @entHalfCut
+        return square([relu(v - tau) for v in x])  # @entmax15 @positivePart
 
     def entmax15(z):
-        return torch.stack([entmax15_row(row) for row in z])
+        return [entmax15_row(row) for row in z]
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
     print(entmax15(z))

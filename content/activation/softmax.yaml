@@ -56,14 +56,18 @@ example:
 
     def softmax(z):  # @logit
         return torch.softmax(z, dim=-1)  # @softmax @weight @normalizer @maximum @count
+  shared: true
   scratch: |
-    import torch
+    from math import exp
 
     def softmax(z):  # @logit
-        m = z.amax(dim=-1, keepdim=True)  # @maximum
-        weights = torch.exp(z - m)  # @weight
-        total = weights.sum(dim=-1, keepdim=True)  # @normalizer @count
-        return weights / total  # @softmax
+        m = max(z)  # @maximum
+        weights = [exp(x - m) for x in z]  # @weight
+        total = sum(weights)  # @normalizer @count
+        return [w / total for w in weights]  # @softmax
+  scratchSample: |
+    z = [[1., 0., -1.], [1., 0.5, 0.]]
+    print([softmax(row) for row in z])
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
     print(softmax(z))

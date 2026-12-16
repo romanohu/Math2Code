@@ -52,12 +52,9 @@ example:
         gap = chosen - rejected  # @gap
         return -F.logsigmoid(gap)  # @rewardModel @preference @sigmoid
   scratch: |
-    import torch
-
     def reward_loss(chosen, rejected):  # @preferred @rejected
-        gap = chosen - rejected  # @gap
-        zero = torch.zeros_like(gap)
-        return torch.logaddexp(zero, -gap)  # @rewardModel @preference @sigmoid
+        gaps = sub(chosen, rejected)  # @gap
+        return [-logsigmoid(g) for g in gaps]  # @rewardModel @preference @sigmoid
   sample: |
     win = torch.tensor([2., 1., 0.])
     lose = torch.ones(3)

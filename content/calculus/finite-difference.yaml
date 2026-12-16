@@ -34,8 +34,6 @@ example:
         y = (x + offsets)**3
         return torch.gradient(y, spacing=h)[0][1]  # @centralDiff
   scratch: |
-    import torch
-
     def central(x, h=1e-4):  # @increment
         right = (x + h)**3  # @plusPoint
         left = (x - h)**3  # @minusPoint

@@ -53,16 +53,18 @@ example:
         hidden = F.leaky_relu(pairs, 0.2)  # @leaky
         return torch.einsum("ijd,d->ij", hidden, att)  # @gatVTwo
   scratch: |
-    import torch
-
     def scores(h, wl, wr, att):  # @nodeFeatures @dynamicVector
-        out = h.new_empty(len(h), len(h))
-        for i, x in enumerate(h):
-            for j, y in enumerate(h):
-                u = x @ wl + y @ wr  # @targetMatrix @sourceMatrix @pairHidden
-                z = torch.where(u >= 0, u, 0.2 * u)  # @leaky
-                out[i, j] = (z * att).sum()  # @gatVTwo
+        left = linear(h, transpose(wl))  # @targetMatrix
+        right = linear(h, transpose(wr))  # @sourceMatrix
+        out = []
+        for x in left:
+            pairs = [add(x, y) for y in right]  # @pairHidden
+            hidden = [leaky_relu(row, 0.2) for row in pairs]  # @leaky
+            out.append(mv(hidden, att))  # @gatVTwo
         return out
+  scratchSample: |
+    h = [[1., 0.], [0., 4.], [3., 2.]]
+    print(scores(h, eye(2), neg(eye(2)), ones(2)))
   sample: |
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
     print(scores(h, torch.eye(2), -torch.eye(2), torch.ones(2)))

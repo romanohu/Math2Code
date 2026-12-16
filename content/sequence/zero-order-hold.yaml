@@ -57,13 +57,12 @@ example:
         exp = torch.linalg.matrix_exp(dt * block)  # @zoh
         return exp[:-1, :-1].diagonal(), exp[:-1, -1]  # @zohDecay @zohIntegral
   scratch: |
-    import torch
+    from math import exp, expm1
 
     def discretize(a, b, dt):  # @zohRate @zohInput @ssmDelta
-        decay = (dt * a).exp()  # @zohDecay
-        safe = torch.where(a == 0, 1., a)
-        area = torch.where(a == 0, dt, (dt * a).expm1() / safe)  # @zohIntegral
-        return decay, area * b  # @zoh
+        decay = [exp(dt * v) for v in a]  # @zohDecay
+        area = [dt if v == 0 else expm1(dt * v) / v for v in a]  # @zohIntegral
+        return decay, mul(area, b)  # @zoh
   sample: |
     a = torch.tensor([-2., -0.5, 0.], dtype=torch.float64)
     b = torch.tensor([1., 0.5, 2.], dtype=a.dtype)

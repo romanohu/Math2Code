@@ -24,12 +24,12 @@ example:
         noise = torch.sqrt(1 - abar)  # @noiseCoeff
         return torch.addcmul(signal, noise, v, value=-1)  # @vToX
   scratch: |
-    import torch
+    from math import sqrt
 
     def restore(xt, v, abar):  # @ddpm @velocity @alphaBar
-        a = abar**0.5  # @signalCoeff
-        b = (1 - abar)**0.5  # @noiseCoeff
-        return a*xt - b*v  # @vToX
+        signal = sqrt(abar)  # @signalCoeff
+        noise = sqrt(1 - abar)  # @noiseCoeff
+        return addcmul(mul(xt, signal), v, -noise)  # @vToX
   sample: |
     xt = torch.tensor([1.1, -0.68])
     v = torch.tensor([-0.2, 0.76])

@@ -46,13 +46,9 @@ example:
                      training=True, momentum=m)  # @unbiasedBatch @runningVar
         return running
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def update(x, old, m=0.1):  # @runningOld @runningMomentum
-        diff = x - x.mean(0)
-        var = diff.square().sum(0) / (len(x) - 1)  # @unbiasedBatch
-        return (1 - m)*old + m*var  # @runningVar
+        batch = [var(col, correction=1) for col in transpose(x)]  # @unbiasedBatch
+        return lerp(old, batch, m)  # @runningVar
   sample: |
     x = torch.tensor([[1., 4.], [3., 2.], [5., 3.]])
     print(update(x, torch.ones(2)))

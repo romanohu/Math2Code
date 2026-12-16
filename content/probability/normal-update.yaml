@@ -53,14 +53,10 @@ example:
         mean = (tau0 * m0 + data_precision * center) / precision  # @normalUpdate
         return mean, 1 / precision
   scratch: |
-    import torch
-
     def normal_update(x, m0, tau0, var):  # @priorCenter @priorPrecision @observationVariance
-        precision = tau0
-        weighted = m0 * tau0
-        for value in x:  # @numSamples
-            precision = precision + 1 / var  # @meanPrecision
-            weighted = weighted + value / var  # @sampleMean
+        n = len(x)  # @numSamples
+        precision = tau0 + n / var  # @meanPrecision
+        weighted = m0 * tau0 + n * mean(x) / var  # @sampleMean
         return weighted / precision, 1 / precision  # @normalUpdate
   sample: |
     x = torch.tensor([1., 2., 3.])

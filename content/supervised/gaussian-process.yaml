@@ -42,14 +42,9 @@ example:
         eye = torch.eye(len(x), dtype=x.dtype, device=x.device)
         return kernel + noise * eye  # @trainCov
   scratch: |
-    import torch
-
     def train_cov(x, gamma, noise):  # @layerInput @rbfGamma @observationVariance
         kernel = rbf(x, x, gamma)  # @gpPrior @gpKernel @rbfKernel
-        cov = kernel.clone()
-        for i in range(len(x)):
-            cov[i, i] += noise  # @trainCov
-        return cov
+        return add(kernel, mul(eye(len(x)), noise))  # @trainCov
   sample: |
     train = torch.tensor([[-1.], [0.], [1.]])
     print(train_cov(train, 1., 0.1))

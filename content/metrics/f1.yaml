@@ -27,13 +27,11 @@ example:
         actual = m[1].sum()  # @recall @fn
         return 2 * tp / (predicted + actual).clamp_min(1)  # @fOne
   scratch: |
-    import torch
-
     def f1(y, pred):
         (_, fp), (fn, tp) = confusion(y, pred)  # @tp @fp @fn
-        p = tp / (tp + fp).clamp_min(1)  # @precision
-        r = tp / (tp + fn).clamp_min(1)  # @recall
-        return 2 * p * r / (p + r) if tp > 0 else tp.float()  # @fOne
+        p = tp / clamp_min(tp + fp, 1)  # @precision
+        r = tp / clamp_min(tp + fn, 1)  # @recall
+        return 2 * p * r / (p + r) if tp > 0 else 0.  # @fOne
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

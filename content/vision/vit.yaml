@@ -48,14 +48,19 @@ example:
         z = F.conv2d(x, kernel, bias, stride=p)  # @patchEmbed
         return z.flatten(2).transpose(1, 2)  # @patchEmbed
   scratch: |
-    import torch
-
     def embed(x, weight, bias, p):  # @patchWeight @patchBias
-        n, c, h, w = x.shape
-        blocks = x.reshape(n, c, h//p, p, w//p, p)
-        blocks = blocks.permute(0, 2, 4, 1, 3, 5)  # @imagePatch
-        patches = blocks.reshape(n, -1, c*p*p)
-        return patches @ weight.T + bias  # @patchEmbed
+        out = []
+        for image in x:
+            columns = []
+            for plane in image:
+                columns.extend(unfold(plane, p, stride=p))  # @imagePatch
+            patches = transpose(columns)
+            out.append(linear(patches, weight, bias))  # @patchEmbed
+        return out
+  scratchSample: |
+    x = reshape(arange(16), 1, 1, 4, 4)
+    w = [[1., 0., 0., 0.], [0., 0., 0., 1.]]
+    print(embed(x, w, zeros(2), p=2))
   sample: |
     x = torch.arange(16.).reshape(1, 1, 4, 4)
     w = torch.tensor([[1., 0., 0., 0.], [0., 0., 0., 1.]])

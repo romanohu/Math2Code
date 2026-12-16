@@ -22,15 +22,11 @@ example:
         loss = F.cross_entropy(logits[:-1], ids[1:])  # @causalLM @nextNll
         return loss.exp()  # @perplexity
   scratch: |
-    import torch
+    from math import exp
 
     def perplexity(logits, ids):
-        z = logits[:-1]
-        z = z - z.amax(-1, keepdim=True)
-        t = torch.arange(len(ids) - 1, device=z.device)  # @seqLen
-        nll = z.exp().sum(-1).log() - z[t, ids[1:]]  # @nextNll
-        mean = nll.sum() / len(t)  # @causalLM
-        return torch.exp(mean)  # @perplexity
+        loss = lm_loss(logits, ids)  # @seqLen @nextNll @causalLM
+        return exp(loss)  # @perplexity
   sample: |
     z = torch.zeros(3, 4)
     print(perplexity(z, torch.tensor([0, 2, 1])))

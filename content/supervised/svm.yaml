@@ -42,13 +42,11 @@ example:
         penalty = 0.5 * norm.square()  # @svmPenalty
         return penalty + c * hinge(scores, y).sum()  # @svm @hinge
   scratch: |
-    import torch
-
     def svm_objective(x, y, w, b, c):  # @featureVector @signedLabel @regressionWeight @intercept @svmCost
-        scores = (x * w).sum(-1) + b  # @linearScore
-        penalty = (w * w).sum() / 2  # @svmPenalty @lTwo
+        scores = add(mv(x, w), b)  # @linearScore
+        penalty = square(vector_norm(w)) / 2  # @svmPenalty @lTwo
         costs = hinge(scores, y)  # @hinge
-        return penalty + c * costs.sum()  # @svm
+        return penalty + c * sum(costs)  # @svm
   sample: |
     x = torch.tensor([[-2., 1.], [1., 2.], [0.2, 1.]])
     y = torch.tensor([-1., 1., 1.])

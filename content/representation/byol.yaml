@@ -44,18 +44,17 @@ example:
         second = distance(p2, z1)  # @byolReverse
         return first + second  # @byol
   scratch: |
-    import torch
-
     def byol(p1, p2, z1, z2):
-        def unit(v):
-            n = v.square().sum(-1, keepdim=True).sqrt()  # @lTwo
-            return v / n.clamp_min(1e-8)  # @unitVector
-        def distance(p, z):
-            diff = unit(p) - unit(z.detach())  # @stopGradient
-            return (diff * diff).sum() / len(p)
         first = distance(p1, z2)  # @byolForward
         second = distance(p2, z1)  # @byolReverse
         return first + second  # @byol
+
+    def distance(p, z):
+        errors = []
+        for pred, target in zip(p, z):  # @stopGradient
+            diff = sub(normalize(pred, 1e-8), normalize(target, 1e-8))  # @unitVector
+            errors.append(sum(square(diff)))  # @lTwo
+        return mean(errors)
   sample: |
     p1 = torch.tensor([[1., 0.]])
     p2 = torch.tensor([[0., 1.]])

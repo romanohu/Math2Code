@@ -40,12 +40,10 @@ example:
     def jacobian(x):
         return torch.func.jacrev(f)(x)  # @jacobian @jacEntry
   scratch: |
-    import torch
-
     def jacobian(x):
         a, b = x  # @vectorField
-        row1 = torch.stack([b, a])  # @jacEntry
-        row2 = torch.stack([a.new_ones(()), 2*b])  # @jacEntry
-        return torch.stack([row1, row2])  # @jacobian
+        row1 = [b, a]  # @jacEntry
+        row2 = [1., 2 * b]  # @jacEntry
+        return [row1, row2]  # @jacobian
   sample: |
     print(jacobian(torch.tensor([2., 3.])))

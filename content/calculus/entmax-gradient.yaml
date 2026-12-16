@@ -25,13 +25,13 @@ example:
         loss = entmax_loss(z, y, alpha)  # @entmaxLoss @entPrediction @indicator
         return torch.autograd.grad(loss.sum(), z)[0]  # @entmaxGrad
   scratch: |
-    import torch
-
     def loss_gradient(z, y, alpha):  # @logit @entAlpha @entmaxLoss
         p = entmax(z, alpha)  # @entPrediction
-        ids = torch.arange(z.size(-1), device=z.device)
-        target = (ids == y[:, None]).to(z.dtype)  # @indicator
-        return p - target  # @entmaxGrad
+        return grad(p, y)  # @entmaxGrad
+
+    def grad(p, y):
+        target = [one_hot(i, len(p[0])) for i in y]  # @indicator
+        return sub(p, target)  # @entmaxGrad
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0., -1.]], dtype=torch.float64)
     y = torch.tensor([0, 2])

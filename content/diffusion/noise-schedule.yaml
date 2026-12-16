@@ -47,10 +47,7 @@ example:
     def schedule(steps, start=1e-4, end=0.02):  # @diffusionLength @betaStart @betaEnd
         return torch.linspace(start, end, steps)  # @noiseSchedule @diffusionTime
   scratch: |
-    import torch
-
     def schedule(steps, start=1e-4, end=0.02):  # @diffusionLength @betaStart @betaEnd
-        t = torch.arange(1, steps + 1)  # @diffusionTime
-        return start + (t - 1) / (steps - 1) * (end - start)  # @noiseSchedule
+        return linspace(start, end, steps)  # @diffusionTime @noiseSchedule
   sample: |
     print(schedule(5))

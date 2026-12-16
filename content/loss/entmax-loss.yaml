@@ -35,13 +35,14 @@ example:
         score = ((p - target) * z).sum(-1)
         return score + tsallis(p, alpha)  # @entmaxLoss @tsallis
   scratch: |
-    import torch
-
     def entmax_loss(z, y, alpha):  # @logit @entAlpha
-        p = entmax(z, alpha).detach()  # @entPrediction @entmax
-        average = (p * z).sum(-1)
-        correct = z.gather(-1, y[:, None]).squeeze(-1)  # @indicator
-        return average - correct + tsallis(p, alpha)  # @entmaxLoss @tsallis
+        p = entmax(z, alpha)  # @entPrediction @entmax
+        losses = []
+        for row, prob, label, h in zip(z, p, y, tsallis(p, alpha)):  # @tsallis
+            target = one_hot(label, len(row))  # @indicator
+            score = dot(sub(prob, target), row)
+            losses.append(score + h)  # @entmaxLoss
+        return losses
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0., -1.]], dtype=torch.float64)
     y = torch.tensor([0, 2])

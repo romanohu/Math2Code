@@ -41,12 +41,17 @@ example:
         norm = w / w.sum()  # @weightTotal @normIS
         return torch.dot(norm, values)  # @snis
   scratch: |
-    import torch
-
     def weighted(values, w):  # @isValue @isRatio
         total = sum(w)  # @weightTotal
-        terms = [(wi / total) * x for wi, x in zip(w, values)]  # @normIS
-        return sum(terms)  # @snis
+        weights = div(w, total)  # @normIS
+        return dot(weights, values)  # @snis
+  scratchSample: |
+    values = [2., 8., 8.]
+    p = [0.75, 0.25, 0.25]
+    q = [0.5, 0.5, 0.5]
+    w = div(p, q)
+    print(weighted(values, w))
+    print(weighted(values, mul(w, 10)))
   sample: |
     values = torch.tensor([2., 8., 8.])
     p = torch.tensor([0.75, 0.25, 0.25])

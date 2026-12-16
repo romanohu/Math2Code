@@ -45,12 +45,12 @@ example:
         scores = torch.add(mean, bonus)
         return scores, scores.argmax()  # @gpUcb
   scratch: |
-    import torch
+    from math import sqrt
 
     def gp_ucb(mean, std, beta):  # @gpMean @gpStd @ucbWidth
-        width = beta**0.5  # @sqrt
-        scores = torch.stack([m + width*s for m, s in zip(mean, std)])  # @gpBonus
-        return scores, scores.argmax()  # @gpUcb
+        width = sqrt(beta)  # @sqrt
+        scores = add(mean, mul(std, width))  # @gpBonus
+        return scores, argmax(scores)  # @gpUcb
   sample: |
     mean = torch.tensor([0.8, 0.75, 0.5])
     std = torch.tensor([0.05, 0.15, 0.3])

@@ -37,17 +37,17 @@ example:
         nll = -F.log_softmax(logits, dim=-1)  # @infoNce
         return nll.masked_fill(~same, 0.).sum(1) / same.sum(1)  # @supCon
   scratch: |
-    import torch
+    from math import inf
 
     def supcon(z, y, temperature):  # @target @temperature
-        scores = similarities(z, z) / temperature  # @simMatrix
+        scores = div(similarities(z, z), temperature)  # @simMatrix
         losses = []
         for i, row in enumerate(scores):
-            other = torch.arange(len(y), device=y.device) != i  # @viewScore
-            positive = other & (y == y[i])  # @positiveSet
-            log_z = torch.logsumexp(row[other], dim=0)  # @infoNce
-            losses.append(log_z - row[positive].mean())  # @supCon
-        return torch.stack(losses)
+            row[i] = -inf  # @viewScore
+            positive = [j for j, label in enumerate(y) if j != i and label == y[i]]  # @positiveSet
+            log_p = log_softmax(row)  # @infoNce
+            losses.append(-mean(gather(log_p, positive)))  # @supCon
+        return losses
   sample: |
     z = torch.tensor([[1., 0.], [1., 1.], [1., -1.], [0., 1.], [0., 2.]])
     y = torch.tensor([0, 0, 0, 1, 1])

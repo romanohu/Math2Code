@@ -25,12 +25,14 @@ example:
         mean = torch.zeros_like(y)  # @numSamples
         return logp(y, mean, cov)  # @gpEvidence @mvn
   scratch: |
-    import torch
-
     def gp_evidence(train, y, gamma, noise):  # @responseVector @rbfGamma @observationVariance
         cov = train_cov(train, gamma, noise)  # @trainCov
-        mean = y.new_zeros(len(y))  # @numSamples
-        return logp(y, mean, cov)  # @gpEvidence @mvn
+        mean = zeros_like(y)  # @numSamples
+        return log_prob(y, mean, cov)  # @gpEvidence @mvn
+  scratchSample: |
+    train = [[-1.], [0.], [1.]]
+    y = [0., 1., 0.]
+    print([gp_evidence(train, y, g, 0.1) for g in [0.1, 1.]])
   sample: |
     train = torch.tensor([[-1.], [0.], [1.]])
     y = torch.tensor([0., 1., 0.])

@@ -48,12 +48,12 @@ example:
         noise = torch.sqrt(1 - abar)  # @noiseCoeff
         return torch.addcmul(signal*x0, noise, eps)  # @ddpm
   scratch: |
-    import torch
+    from math import sqrt
 
     def diffuse(x0, abar, eps):  # @cleanSample @alphaBar @diffusionNoise
-        signal = abar ** 0.5  # @signalCoeff
-        noise = (1 - abar) ** 0.5  # @noiseCoeff
-        return signal*x0 + noise*eps  # @ddpm
+        signal = mul(x0, sqrt(abar))  # @signalCoeff
+        noise = sqrt(1 - abar)  # @noiseCoeff
+        return addcmul(signal, eps, noise)  # @ddpm
   sample: |
     x0 = torch.tensor([1., -1.])
     eps = torch.tensor([0.5, 0.2])

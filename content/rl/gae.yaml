@@ -72,16 +72,14 @@ example:
             adv[t] = acc  # @adv
         return adv
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def gae(rewards, values, gamma=0.99, lam=0.95):  # @gamma @lambda
         T = len(rewards)  # @horizon
-        td = rewards + gamma * values[1:] - values[:-1]  # @delta @reward @value
-        adv = torch.zeros_like(td)
+        td = [rewards[t] + gamma * values[t+1] - values[t]  # @delta @reward @value
+                        for t in range(T)]
+        adv = zeros_like(td)
         for t in range(T):
             for k in range(T - t):
-                adv[t] += (gamma * lam)**k * td[t + k]  # @adv @gamma @lambda
+                adv[t] += (gamma * lam)**k * td[t+k]  # @adv @gamma @lambda
         return adv
   sample: |
     rewards = torch.tensor([1., 0., 2.])

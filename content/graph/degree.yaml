@@ -34,13 +34,12 @@ example:
     def degree(a):  # @adjacency @numNodes
         d = a.sum(dim=1)  # @nodeDegree @neighbors
         return torch.diag(d)  # @degreeMatrix
+  shared: true
   scratch: |
-    import torch
-
     def degree(a):  # @adjacency
-        n = a.size(0)  # @numNodes
-        d = a @ a.new_ones(n)  # @nodeDegree @neighbors
-        return torch.eye(n, device=a.device) * d  # @degreeMatrix
+        n = len(a)  # @numNodes
+        d = [sum(a[i]) for i in range(n)]  # @nodeDegree @neighbors
+        return diag(d)  # @degreeMatrix
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     print(degree(a))

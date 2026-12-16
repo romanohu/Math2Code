@@ -45,12 +45,12 @@ example:
         scale = torch.sqrt(1 - abar_s)  # @earlierNoise
         return torch.addcmul(signal, scale, pred)  # @ddim
   scratch: |
-    import torch
+    from math import sqrt
 
     def ddim(x0_hat, pred, abar_s):  # @predictClean @noisePred @jumpAlpha
-        a = abar_s ** 0.5  # @earlierSignal
-        b = (1 - abar_s) ** 0.5  # @earlierNoise
-        return a*x0_hat + b*pred  # @ddim
+        signal = mul(x0_hat, sqrt(abar_s))  # @earlierSignal
+        noise = sqrt(1 - abar_s)  # @earlierNoise
+        return addcmul(signal, pred, noise)  # @ddim
   sample: |
     x0_hat = torch.tensor([1., -1.])
     pred = torch.tensor([0.5, 0.2])

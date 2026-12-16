@@ -42,16 +42,21 @@ example:
         v = soft_value(z_next, q1_next, q2_next, alpha)  # @targetSoft
         return r + gamma * v.masked_fill(end, 0.)  # @discreteTarget @notTerminal
   scratch: |
-    import torch
-
     def actor(z, q1, q2, alpha):
-        v = soft_value(z, q1.detach(), q2.detach(), alpha)  # @discreteSoft
-        return -sum(v) / len(v)  # @discreteSac
+        v = soft_value(z, q1, q2, alpha)  # @discreteSoft
+        return -mean(v)  # @discreteSac
 
-    @torch.no_grad()
     def target(r, end, z_next, q1_next, q2_next, alpha, gamma):  # @reward @gamma
         v = soft_value(z_next, q1_next, q2_next, alpha)  # @targetSoft
-        return torch.where(end, r, r + gamma*v)  # @discreteTarget @notTerminal
+        return [x if done else x + gamma * y for x, done, y in zip(r, end, v)]  # @discreteTarget @notTerminal
+  scratchSample: |
+    logits = [[0., 0.], [1., -1.]]
+    q1 = [[2., 4.], [3., 1.]]
+    q2 = [[1., 5.], [4., 0.]]
+    print(actor(logits, q1, q2, 0.2))
+    r = [1., 2.]
+    end = [False, True]
+    print(target(r, end, logits[::-1], add(q1, 1), add(q2, 1), 0.2, 0.9))
   sample: |
     logits = torch.tensor([[0., 0.], [1., -1.]])
     q1 = torch.tensor([[2., 4.], [3., 1.]])

@@ -24,12 +24,12 @@ example:
         clean = torch.addcmul(xt, noise, pred, value=-1)
         return clean / torch.sqrt(abar)  # @predictClean @signalCoeff
   scratch: |
-    import torch
+    from math import sqrt
 
     def restore(xt, pred, abar):  # @ddpm @noisePred @alphaBar
-        a = abar ** 0.5  # @signalCoeff
-        b = (1 - abar) ** 0.5  # @noiseCoeff
-        return (xt - b*pred) / a  # @predictClean
+        signal = sqrt(abar)  # @signalCoeff
+        noise = sqrt(1 - abar)  # @noiseCoeff
+        return div(addcmul(xt, pred, -noise), signal)  # @predictClean
   sample: |
     xt = torch.tensor([1.1, -0.68])
     pred = torch.tensor([0.5, 0.2])

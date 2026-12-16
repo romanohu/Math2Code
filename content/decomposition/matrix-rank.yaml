@@ -28,12 +28,13 @@ example:
     def rank(a, rtol=1e-5):  # @svThreshold
         return torch.linalg.matrix_rank(a, rtol=rtol)  # @matrixRank @singularValues
   scratch: |
-    import torch
-
-    def rank(a, rtol=1e-5):
-        s = torch.linalg.svdvals(a)  # @singularValues
-        threshold = rtol * s.max()  # @svThreshold
-        return (s > threshold).sum()  # @matrixRank
+    def matrix_rank(a, rtol=1e-5):
+        s = svdvals(a)  # @singularValues
+        threshold = rtol * max(s)  # @svThreshold
+        return sum(value > threshold for value in s)  # @matrixRank
+  scratchSample: |
+    a = [[1., 2.], [2., 4.], [3., 6.]]
+    print(matrix_rank(a))
   sample: |
     a = torch.tensor([[1., 2.], [2., 4.], [3., 6.]])
     print(rank(a))

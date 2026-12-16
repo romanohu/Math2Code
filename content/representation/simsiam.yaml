@@ -42,16 +42,13 @@ example:
         b = loss(p2, z1)  # @siamOther
         return (a + b).mean() / 2  # @simSiam
   scratch: |
-    import torch
-
     def simsiam(p1, p2, z1, z2):
-        def unit(x):
-            return x / x.square().sum(-1, keepdim=True).sqrt().clamp_min(1e-8)
-        def loss(p, z):
-            return -(unit(p) * unit(z.detach())).sum(-1)  # @cosine @stopGradient
         a = loss(p1, z2)  # @siamCost
         b = loss(p2, z1)  # @siamOther
-        return (a.sum() + b.sum()) / (2 * len(a))  # @simSiam
+        return (a + b) / 2  # @simSiam
+
+    def loss(p, z):
+        return -mean([cosine_similarity(x, y) for x, y in zip(p, z)])  # @cosine @stopGradient
   sample: |
     p1 = torch.tensor([[1., 0.]])
     p2 = torch.tensor([[0., 1.]])

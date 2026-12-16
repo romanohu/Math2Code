@@ -34,12 +34,15 @@ example:
     def eigenvalues(a):  # @symMatrix
         return torch.linalg.eigvalsh(a)  # @eigen @eigenPair @sqrt
   scratch: |
-    import torch
+    from math import sqrt
 
-    def eigenvalues(matrix):
+    def eigvalsh(matrix):
         (a, b), (_, d) = matrix  # @symMatrix
-        gap = ((a - d)**2 + 4*b*b).sqrt()  # @eigenPair @sqrt
-        return torch.stack([a + d - gap, a + d + gap]) / 2  # @eigen
+        gap = sqrt((a - d)**2 + 4*b*b)  # @eigenPair @sqrt
+        return [(a+d-gap) / 2, (a+d+gap) / 2]  # @eigen
+  scratchSample: |
+    a = [[2., 1.], [1., 2.]]
+    print(eigvalsh(a))
   sample: |
     a = torch.tensor([[2., 1.], [1., 2.]])
     print(eigenvalues(a))

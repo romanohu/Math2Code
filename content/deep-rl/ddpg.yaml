@@ -39,13 +39,25 @@ example:
         q = -F.mse_loss(a, s, reduction="none").sum(-1)  # @deterministicQ
         return -q.mean()  # @ddpg
   scratch: |
-    import torch
+    from math import tanh
 
     def actor_loss(s, w, b):
-        z = s @ w.T + b
-        a = 2 * (2 * z).sigmoid() - 1  # @detAction @tanh
-        q = -(a - s).square().sum(-1)  # @deterministicQ
-        return -q.sum() / len(s)  # @ddpg
+        a = [[tanh(v) for v in row] for row in linear(s, w, b)]  # @detAction @tanh
+        q = [-mse_loss(x, y, reduction="sum") for x, y in zip(a, s)]  # @deterministicQ
+        return -mean(q), a  # @ddpg
+
+    def grad(s, a):
+        delta = []
+        for state, action in zip(s, a):
+            da = mul(sub(action, state), 2 / len(s))
+            delta.append(mul(da, [1 - v**2 for v in action]))
+        return matmul(transpose(delta), s)
+  scratchSample: |
+    s = [[0.2], [0.8]]
+    w = [[0.5]]
+    b = zeros(1)
+    loss, a = actor_loss(s, w, b)
+    print(grad(s, a))
   sample: |
     s = torch.tensor([[0.2], [0.8]])
     w = torch.tensor([[0.5]], requires_grad=True)

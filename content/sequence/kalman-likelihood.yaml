@@ -36,17 +36,22 @@ example:
             mean, cov = correct_state(m, p, h, err, s)  # @kalmanUpdate
         return torch.stack(scores).sum()  # @kalmanLikelihood
   scratch: |
-    import torch
-
     def filter_logp(mean, cov, f, q, h, r, ys):  # @motionMatrix @processCov @observationMatrix @measurementCov
-        total = ys.new_zeros(())
+        total = 0.
         for y in ys:  # @measurement
             m, p = predict_state(mean, cov, f, q)  # @kalmanPredict
             err, s = innovation(m, p, h, r, y)  # @kalmanInnovation @innovationCov
-            score = logp(err, err.new_zeros(len(err)), s)  # @predictionDensity @mvn
-            total = total + score  # @kalmanLikelihood
+            score = log_prob(err, zeros_like(err), s)  # @predictionDensity @mvn
+            total += score  # @kalmanLikelihood
             mean, cov = correct_state(m, p, h, err, s)  # @kalmanUpdate
         return total
+  scratchSample: |
+    mean = [0., 1.]
+    cov = diag([0.4, 0.1])
+    f, q = [[1., 1.], [0., 1.]], mul(eye(2), 0.1)
+    h, r = [[1., 0.]], [[0.4]]
+    ys = [[1.5], [2.2], [3.4]]
+    print(filter_logp(mean, cov, f, q, h, r, ys))
   sample: |
     mean = torch.tensor([0., 1.])
     cov = torch.diag(torch.tensor([0.4, 0.1]))

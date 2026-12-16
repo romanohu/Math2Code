@@ -26,11 +26,9 @@ example:
         actual = matrix[1].sum()  # @tp @fn
         return tp / actual.clamp_min(1)  # @recall
   scratch: |
-    import torch
-
     def recall(y, pred):  # @binaryLabel @binaryDecision
         _, (fn, tp) = confusion(y, pred)  # @tp @fn
-        return tp / (tp + fn).clamp_min(1)  # @recall
+        return tp / clamp_min(tp + fn, 1)  # @recall
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

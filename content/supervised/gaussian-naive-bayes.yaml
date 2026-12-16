@@ -37,15 +37,18 @@ example:
         scores = prior.log() + density.sum(-1)  # @nbScore
         return torch.softmax(scores, dim=-1)  # @gaussianNB @softmax
   scratch: |
-    import torch
-    import math
+    from math import log
 
     def naive_bayes(x, prior, mean, std):  # @prior @normalMean @normalStd
-        z = (x[:, None, :] - mean) / std
-        log_p = -0.5 * (z**2 + math.log(2*math.pi)) - std.log()  # @normalLog
-        scores = log_p.sum(-1) + prior.log()  # @nbScore
-        w = (scores - scores.amax(-1, keepdim=True)).exp()
-        return w / w.sum(-1, keepdim=True)  # @gaussianNB @softmax
+        out = []
+        for row in x:
+            scores = []
+            for p, mu, sigma in zip(prior, mean, std):
+                inputs = zip(row, mu, sigma)
+                terms = [normal_log_prob(v, m, s) for v, m, s in inputs]  # @normalLog
+                scores.append(sum(terms) + log(p))  # @nbScore
+            out.append(softmax(scores))  # @gaussianNB @softmax
+        return out
   sample: |
     x = torch.tensor([[0., 0.], [1., 1.]])
     mean = torch.tensor([[0., 0.], [2., 2.]])

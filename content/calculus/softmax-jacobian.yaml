@@ -37,13 +37,10 @@ example:
             return torch.softmax(x, dim=0)  # @classProb @softmax
         return torch.func.jacrev(probabilities)(z)  # @softJac @kronecker
   scratch: |
-    import torch
-
     def jacobian(z):  # @logit
-        weights = (z - z.max()).exp()
-        p = weights / weights.sum()  # @classProb @softmax
-        eye = torch.eye(len(z), device=z.device, dtype=z.dtype)  # @kronecker
-        return p[:, None] * (eye - p[None, :])  # @softJac
+        p = softmax(z)  # @classProb @softmax
+        identity = eye(len(z))  # @kronecker
+        return [mul(sub(row, p), w) for row, w in zip(identity, p)]  # @softJac
   sample: |
     z = torch.tensor([0., 0., 1.])
     print(jacobian(z))

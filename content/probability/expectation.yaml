@@ -38,14 +38,10 @@ example:
 
     def expectation(x, p):  # @outcome @probability
         return torch.dot(p, x)  # @expectation @weighted
+  shared: true
   scratch: |
-    import torch
-
     def expectation(x, p):  # @outcome @probability
-        total = 0.0
-        for i in range(len(x)):
-            total += p[i] * x[i]  # @weighted
-        return total  # @expectation
+        return dot(p, x)  # @weighted @expectation
   sample: |
     x = torch.tensor([1., 2., 3.])
     p = torch.tensor([0.2, 0.3, 0.5])

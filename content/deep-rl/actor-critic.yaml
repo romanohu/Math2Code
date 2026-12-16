@@ -37,14 +37,10 @@ example:
         adv = (returns - v).detach()  # @acAdvantage
         return -(logp * adv).mean()  # @actorCritic
   scratch: |
-    import torch
-
     def actor_loss(logits, actions, returns, v):  # @action @nStep @value
-        z = logits - logits.amax(1, keepdim=True)
-        i = torch.arange(len(z), device=z.device)
-        logp = z[i, actions] - z.exp().sum(1).log()  # @chosenLogProb
-        adv = returns.detach() - v.detach()  # @acAdvantage
-        return -(logp * adv).sum() / len(v)  # @actorCritic
+        logp = [log_prob(log_softmax(row), a) for row, a in zip(logits, actions)]  # @chosenLogProb
+        adv = sub(returns, v)  # @acAdvantage
+        return -mean(mul(logp, adv))  # @actorCritic
   sample: |
     logits = torch.tensor([[2., 1.], [0., 1.]])
     actions = torch.tensor([0, 0])

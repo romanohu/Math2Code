@@ -48,13 +48,11 @@ example:
         grad = -weight.T.mv(ce_gradient(logits, y))  # @classifierScore @ceGrad
         return torch.addcmul(mean, var, grad, value=strength)  # @classifierGuidance
   scratch: |
-    import torch
-
     def guided_mean(mean, var, xt, weight, y, strength):  # @reverseMean @posteriorVar @ddpm @classifierWeight @guidanceStrength
-        logits = (weight * xt).sum(-1)  # @classifierWeight
-        dz = -ce_gradient(logits, y)  # @ceGrad
-        grad = (dz[:, None] * weight).sum(0)  # @classifierScore
-        return mean + strength * var * grad  # @classifierGuidance
+        logits = linear(xt, weight)  # @classifierWeight
+        dz = neg(ce_gradient(logits, y))  # @ceGrad
+        grad = mv(transpose(weight), dz)  # @classifierScore
+        return addcmul(mean, grad, var, value=strength)  # @classifierGuidance
   sample: |
     mean = torch.tensor([0.2, -0.3])
     xt = torch.tensor([0.5, 0.5])

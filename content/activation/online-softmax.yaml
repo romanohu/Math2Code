@@ -55,20 +55,21 @@ example:
             out.append(total)
         return torch.stack(out)
   scratch: |
-    import torch
+    from math import exp, inf
 
     def normalizers(z, size):  # @logit
-        m = z.new_tensor(-torch.inf)
+        m = -inf
         total = 0.
         out = []
-        for b in z.split(size):
-            new_m = max(m, b.max())  # @runningMax
-            r = (m - new_m).exp()  # @rescaleOld
-            mass = sum((x - new_m).exp() for x in b)  # @chunkMass
+        for i in range(0, len(z), size):
+            block = z[i:i+size]
+            new_m = max(m, max(block))  # @runningMax
+            r = exp(m - new_m)  # @rescaleOld
+            mass = sum(exp(x - new_m) for x in block)  # @chunkMass
             total = r * total + mass  # @onlineSum
             m = new_m
             out.append(total)
-        return torch.stack(out)
+        return out
   sample: |
     z = torch.tensor([1000., 999., 1001., 999., 998.])
     print(normalizers(z, 2))

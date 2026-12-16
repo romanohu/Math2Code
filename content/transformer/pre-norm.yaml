@@ -36,14 +36,11 @@ example:
         branch = F.linear(z, w)  # @residualBlock @matrixProduct
         return x + branch  # @preNorm
   scratch: |
-    import torch
-
     def pre_norm(x, w):  # @layerInput
-        c = x - x.mean(-1, keepdim=True)
-        var = c.square().mean(-1, keepdim=True)
-        z = c / (var + 1e-5).sqrt()  # @layerNorm
-        branch = z @ w.T  # @residualBlock @matrixProduct
-        return x + branch  # @preNorm
+        d = len(x[0])
+        z = layer_norm(x, ones(d), zeros(d))  # @layerNorm
+        branch = linear(z, w)  # @residualBlock @matrixProduct
+        return add(x, branch)  # @preNorm
   sample: |
     x = torch.tensor([[1., 2., 4.]])
     print(pre_norm(x, torch.eye(3)))

@@ -33,15 +33,14 @@ example:
     def smoothed_loss(z, y, eps=0.3):  # @smoothAmount
         return F.cross_entropy(z, y, label_smoothing=eps)  # @smoothing @indicator @count
   scratch: |
-    import torch
-
     def smoothed_loss(z, y, eps=0.3):  # @smoothAmount
-        k = z.size(-1)  # @count
-        classes = torch.arange(k, device=y.device)
-        one_hot = (classes == y[:, None]).to(z.dtype)  # @indicator
-        q = (1 - eps)*one_hot + eps/k  # @smoothing
-        logp = z - torch.logsumexp(z, -1, keepdim=True)
-        return -(q * logp).sum(-1).mean()
+        targets = []
+        for row, label in zip(z, y):
+            k = len(row)  # @count
+            target = one_hot(label, k)  # @indicator
+            q = [(1 - eps) * v + eps / k for v in target]  # @smoothing
+            targets.append(q)
+        return cross_entropy(z, targets)
   sample: |
     z = torch.tensor([[0., 1., 2.], [1., 0., -1.]])
     y = torch.tensor([2, 0])

@@ -26,12 +26,12 @@ example:
         b = torch.sqrt(1 - abar)  # @noiseCoeff
         return torch.addcmul(a*eps, b, x0, value=-1)  # @velocity
   scratch: |
-    import torch
+    from math import sqrt
 
     def velocity(x0, eps, abar):  # @cleanSample @diffusionNoise @alphaBar
-        a = abar**0.5  # @signalCoeff
-        b = (1 - abar)**0.5  # @noiseCoeff
-        return a*eps - b*x0  # @velocity
+        signal = sqrt(abar)  # @signalCoeff
+        noise = sqrt(1 - abar)  # @noiseCoeff
+        return addcmul(mul(eps, signal), x0, -noise)  # @velocity
   sample: |
     x0 = torch.tensor([1., -1.])
     eps = torch.tensor([0.5, 0.2])

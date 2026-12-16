@@ -47,15 +47,15 @@ example:
         v = x @ wv  # @valueProjection @attnValue
         return F.scaled_dot_product_attention(q, k, v)  # @selfAttention @attention
   scratch: |
-    import torch
-
     def self_attention(x, wq, wk, wv):  # @layerInput
-        q = x @ wq  # @queryProjection @query
-        k = x @ wk  # @keyProjection @key
-        v = x @ wv  # @valueProjection @attnValue
-        s = (q @ k.T) / k.size(-1)**0.5  # @attention
-        w = (s - s.amax(-1, keepdim=True)).exp()
-        return (w / w.sum(-1, keepdim=True)) @ v  # @selfAttention @attention
+        q = matmul(x, wq)  # @queryProjection @query
+        k = matmul(x, wk)  # @keyProjection @key
+        v = matmul(x, wv)  # @valueProjection @attnValue
+        return scaled_dot_product_attention(q, k, v)  # @selfAttention @attention
+  scratchSample: |
+    x = [[1., 0.], [1., 1.], [0., 1.]]
+    w = eye(2)
+    print(self_attention(x, w, w[::-1], mul(w, 2)))
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])
     w = torch.eye(2)

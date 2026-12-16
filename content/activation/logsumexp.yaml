@@ -27,13 +27,19 @@ example:
 
     def lse(z):  # @logit
         return torch.logsumexp(z, dim=-1)  # @logSumExp @maximum @shiftedSum @normalizer
+  shared: true
   scratch: |
-    import torch
+    from math import exp, inf, log
 
-    def lse(z):  # @logit
-        m = z.amax(-1, keepdim=True)  # @maximum
-        total = (z - m).exp().sum(-1)  # @shiftedSum @normalizer
-        return m.squeeze(-1) + total.log()  # @logSumExp
+    def logsumexp(z):  # @logit
+        m = max(z)  # @maximum
+        if m == -inf:
+            return -inf
+        total = sum(exp(v - m) for v in z)  # @shiftedSum @normalizer
+        return m + log(total)  # @logSumExp
+  scratchSample: |
+    z = [[1000., 999.], [-2., 0.]]
+    print([logsumexp(row) for row in z])
   sample: |
     z = torch.tensor([[1000., 999.], [-2., 0.]])
     print(lse(z))

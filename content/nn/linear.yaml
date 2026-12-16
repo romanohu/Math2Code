@@ -46,13 +46,13 @@ example:
 
     def linear(x, w, b):  # @layerInput @linearWeight @linearBias
         return F.linear(x, w, b)  # @affine @linearMap
+  shared: true
   scratch: |
-    import torch
-
-    def linear(x, w, b):  # @layerInput @linearWeight @linearBias
-        products = x[:, None, :] * w[None, :, :]
-        out = products.sum(-1)  # @linearMap
-        return out + b  # @affine
+    def linear(x, w, b=None):  # @layerInput @linearWeight @linearBias
+        if isinstance(x[0], list):
+            return [linear(row, w, b) for row in x]
+        products = [dot(x, weight) for weight in w]  # @linearMap
+        return products if b is None else add(products, b)  # @affine
   sample: |
     x = torch.tensor([[1., 2.], [-1., 0.]])
     w = torch.tensor([[1., 2.], [3., 4.], [-1., 1.]])

@@ -28,12 +28,14 @@ example:
     def mae(pred, target):  # @pred @truth
         return F.l1_loss(pred, target)  # @mae @error @absoluteError @average
   scratch: |
-    import torch
-
-    def mae(pred, target):  # @pred @truth
-        err = pred - target  # @error
-        absolute = torch.where(err >= 0, err, -err)  # @absoluteError
-        return absolute.sum() / absolute.numel()  # @mae @average
+    def l1_loss(pred, target):  # @pred @truth
+        error = sub(pred, target)  # @error
+        absolute = [abs(v) for v in error]  # @absoluteError
+        return mean(absolute)  # @mae @average
+  scratchSample: |
+    pred = [0., 2., 7.]
+    target = [1., 2., 3.]
+    print(l1_loss(pred, target))
   sample: |
     pred = torch.tensor([0., 2., 7.])
     target = torch.tensor([1., 2., 3.])

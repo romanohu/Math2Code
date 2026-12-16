@@ -33,12 +33,9 @@ example:
         logits = torch.mv(x, w) + b  # @logOdds @linearScore
         return torch.sigmoid(logits)  # @logistic @sigmoid @binaryProb
   scratch: |
-    import torch
-
     def logistic(x, w, b):  # @featureVector @regressionWeight @intercept
-        z = (x * w).sum(-1) + b  # @logOdds @linearScore
-        t = (-z.abs()).exp()
-        return torch.where(z >= 0, 1 / (1 + t), t / (1 + t))  # @logistic @sigmoid @binaryProb
+        scores = add(mv(x, w), b)  # @logOdds @linearScore
+        return [sigmoid(s) for s in scores]  # @logistic @sigmoid @binaryProb
   sample: |
     x = torch.tensor([[-1., 1.], [0., 1.], [1., 1.]])
     w = torch.tensor([2., 1.])

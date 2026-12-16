@@ -37,11 +37,12 @@ example:
         y = torch.sigmoid(u)  # @sigmoid @outerGrad
         return torch.autograd.grad(y, x)[0]  # @chainRule @sigmoidGrad
   scratch: |
-    import torch
-
     def chain(x):
-        u = 2*x + 1
-        y = 1 / (1 + (-u).exp())  # @sigmoid
+        u = 2 * x + 1
+        y = sigmoid(u)  # @sigmoid
+        return grad(y)  # @chainRule
+
+    def grad(y):
         dy_du = y * (1 - y)  # @outerGrad @sigmoidGrad
         du_dx = 2  # @innerGrad
         return dy_du * du_dx  # @chainRule

@@ -56,13 +56,27 @@ example:
         bc = F.mse_loss(action, data)  # @actionMse
         return bc - scale * q.mean()  # @td3Bc @actorQ
   scratch: |
-    import torch
-
     def td3_bc(action, data, q, alpha=2.5):  # @detAction @bcStrength
-        mean_abs = sum(q.detach().abs()) / len(q)  # @qMagnitude
+        mean_abs = mean([abs(v) for v in q])  # @qMagnitude
         scale = alpha / mean_abs  # @td3Scale
-        bc = (action - data).square().sum() / action.numel()  # @actionMse
-        return bc - scale * sum(q) / len(q)  # @td3Bc @actorQ
+        bc = mse_loss(flatten(action), flatten(data))  # @actionMse
+        loss = bc - scale * mean(q)  # @td3Bc @actorQ
+        return loss, scale
+
+    def grad(action, data, weights, scale):
+        # q = action @ weights．scale は定数．
+        n = len(action)
+        d_bc = mul(sub(action, data), 2 / (n * len(weights)))  # @actionMse
+        d_q = mul(weights, scale / n)  # @actorQ
+        return [sub(row, d_q) for row in d_bc]  # @td3Bc
+  scratchSample: |
+    action = [[0.5, -0.2], [-0.1, 0.6]]
+    data = [[0.2, 0.], [0., 0.5]]
+    weights = [2., -1.]
+    q = mv(action, weights)
+    loss, scale = td3_bc(action, data, q)
+    print(loss)
+    print(grad(action, data, weights, scale))
   sample: |
     action = torch.tensor([[0.5, -0.2], [-0.1, 0.6]], requires_grad=True)
     data = torch.tensor([[0.2, 0.], [0., 0.5]])

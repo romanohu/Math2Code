@@ -64,17 +64,26 @@ example:
         p = AdaptiveEntmax.apply(z.requires_grad_(), alpha.requires_grad_())
         return torch.autograd.grad(p, (z, alpha), g)  # @entBackward
   scratch: |
-    import torch
-
     def gradients(z, alpha, g):  # @logit @entAlpha @entUpstream
-        p = entmax(z, alpha.item())  # @entPrediction @entmax
+        p = forward(z, alpha)
+        return backward(p, alpha, g)  # @entBackward
+
+    def forward(z, alpha):
+        return entmax(z, alpha)  # @entPrediction @entmax
+
+    def backward(p, alpha, g):
         s, dp = ent_derivatives(p, alpha)  # @entSlope @entAlphaGrad
         rows = []
         for weights, grad in zip(s, g):
-            avg = sum(weights * grad) / sum(weights)  # @entEscort
-            rows.append(weights * (grad - avg))  # @entLogitGrad
-        da = sum(sum(u * v) for u, v in zip(g, dp))  # @learnedAlphaGrad
-        return torch.stack(rows), da  # @entBackward
+            avg = dot(weights, grad) / sum(weights)  # @entEscort
+            rows.append(mul(weights, [v - avg for v in grad]))  # @entLogitGrad
+        da = sum(dot(u, v) for u, v in zip(g, dp))  # @learnedAlphaGrad
+        return rows, da  # @entBackward
+  scratchSample: |
+    z = [[1., 0., -1.], [1., 0.5, 0.]]
+    alpha = 1.5
+    g = [[1., 0., 0.], [0., 1., 0.]]
+    print(gradients(z, alpha, g))
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
     alpha = z.new_tensor(1.5)

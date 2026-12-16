@@ -38,13 +38,13 @@ example:
     def selu(x):  # @actX
         return F.selu(x)  # @selu @seluScale @elu @seluAlpha
   scratch: |
-    import torch
+    from math import expm1
 
     def selu(x):  # @actX
         scale = 1.0507009873554805  # @seluScale
         alpha = 1.6732632423543772  # @seluAlpha
-        y = torch.where(x > 0, x, alpha * x.clamp_max(0).expm1())  # @elu
-        return scale * y  # @selu
+        y = [v if v > 0 else alpha * expm1(v) for v in x]  # @elu
+        return mul(y, scale)  # @selu
   sample: |
     x = torch.tensor([-8., -1., 0., 1.])
     print(selu(x))

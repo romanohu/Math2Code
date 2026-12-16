@@ -32,14 +32,15 @@ example:
         precision = F.pad(precision, (1, 0), value=1.)
         return torch.stack([recall, precision], dim=1)  # @prCurve
   scratch: |
-    import torch
-
     def pr_curve(y, p):  # @binaryLabel @binaryProb
         _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
-        total = tp + fp
-        precision = torch.where(total > 0, tp / total.clamp_min(1), 1.)  # @precision
-        recall = tp / (y == 1).sum()  # @recall
-        return torch.stack([recall, precision], dim=1)  # @prCurve
+        positives = sum(y)
+        points = []
+        for a, b in zip(tp, fp):
+            precision = a / (a + b) if a + b > 0 else 1.  # @precision
+            recall = a / positives  # @recall
+            points.append([recall, precision])  # @prCurve
+        return points
   sample: |
     y = torch.tensor([1, 0, 1, 0])
     p = torch.tensor([0.9, 0.7, 0.7, 0.1])

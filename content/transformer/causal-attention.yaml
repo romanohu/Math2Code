@@ -33,14 +33,9 @@ example:
             q, k, v, is_causal=True  # @causalMask
         )
   scratch: |
-    import torch
-
     def causal(q, k, v):  # @query @key @attnValue
-        scores = q @ k.T / k.size(-1)**0.5  # @scores
-        future = torch.ones_like(scores).triu(1).bool()  # @causalMask
-        scores = scores.masked_fill(future, -torch.inf)  # @causalMask
-        weights = scores.softmax(-1)  # @softmax
-        return weights @ v  # @causal
+        allowed = [[j <= i for j in range(len(k))] for i in range(len(q))]  # @causalMask
+        return scaled_dot_product_attention(q, k, v, attn_mask=allowed)  # @causal @scores @softmax
   sample: |
     q = torch.tensor([[1., 0.], [1., 1.], [0., 1.]])
     print(causal(q, q, torch.eye(3)))

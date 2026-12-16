@@ -23,11 +23,8 @@ example:
     def cross_entropy(p, q):  # @p @q
         return F.cross_entropy(q.log(), p)  # @crossDist
   scratch: |
-    import torch
-
     def cross_entropy(p, q):  # @p @q
-        valid = p > 0
-        return -(p[valid] * q[valid].log()).sum()  # @crossDist
+        return -sum(xlogy(a, b) for a, b in zip(p, q))  # @crossDist
   sample: |
     p = torch.tensor([0.25, 0.75])
     q = torch.tensor([0.5, 0.5])

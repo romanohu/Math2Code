@@ -43,12 +43,15 @@ example:
         dist = torch.distributions.Beta(a, b)  # @betaNorm
         return dist.log_prob(p).exp()  # @betaPdf
   scratch: |
-    import torch
+    from math import exp, lgamma
 
     def beta_pdf(p, a, b):  # @success @betaA @betaB
-        log_b = a.lgamma() + b.lgamma() - (a + b).lgamma()  # @betaNorm
-        log_density = (a - 1) * p.log() + (b - 1) * torch.log1p(-p)
-        return (log_density - log_b).exp()  # @betaPdf
+        log_b = lgamma(a) + lgamma(b) - lgamma(a + b)  # @betaNorm
+        out = []
+        for x in p:
+            log_prob = xlogy(a - 1, x) + xlogy(b - 1, 1 - x) - log_b
+            out.append(exp(log_prob))  # @betaPdf
+        return out
   sample: |
     p = torch.tensor([0.25, 0.5, 0.75])
     print(beta_pdf(p, torch.tensor(3.), torch.tensor(2.)))

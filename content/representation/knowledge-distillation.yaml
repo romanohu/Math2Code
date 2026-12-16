@@ -43,16 +43,13 @@ example:
         kl = F.kl_div(log_p, target, reduction="batchmean")  # @kl
         return t**2 * kl  # @distillation
   scratch: |
-    import torch
-
     def distill(student, teacher, t):  # @temperature
-        def log_probs(z):
-            scores = z / t
-            return scores - torch.logsumexp(scores, dim=-1, keepdim=True)  # @softmax
-        log_q = log_probs(teacher.detach())  # @teacherProb @stopGradient
-        log_p = log_probs(student)  # @studentProb
-        kl = (log_q.exp() * (log_q - log_p)).sum(-1)  # @kl
-        return t * t * kl.mean()  # @distillation
+        losses = []
+        for a, b in zip(teacher, student):
+            q = softmax(div(a, t))  # @softmax @teacherProb @stopGradient
+            log_p = log_softmax(div(b, t))  # @studentProb
+            losses.append(sum(kl_div(log_p, q)))  # @kl
+        return t**2 * mean(losses)  # @distillation
   sample: |
     teacher = torch.tensor([[4., 1., 0.], [0., 3., 2.]])
     student = torch.tensor([[2., 0., 1.], [1., 2., 0.]])

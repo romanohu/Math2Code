@@ -51,16 +51,13 @@ example:
         updated = torch.lerp(center, teacher.detach().mean(0), 1 - m)  # @dinoCenter
         return loss, updated
   scratch: |
-    import torch
-
     def dino(teacher, student, center, t_teacher, t_student, m):  # @temperature
-        z = (teacher.detach() - center) / t_teacher  # @stopGradient @dinoCenter
-        w = (z - z.amax(-1, keepdim=True)).exp()  # @softmax
-        target = w / w.sum(-1, keepdim=True)  # @dinoTeacher
-        logits = student / t_student
-        log_p = logits - torch.logsumexp(logits, -1, keepdim=True)  # @dinoStudent
-        loss = -(target * log_p).sum(-1).mean()  # @dino @crossDist
-        updated = m * center + (1 - m) * teacher.detach().mean(0)  # @dinoCenter
+        logits = [div(sub(row, center), t_teacher) for row in teacher]  # @stopGradient @dinoCenter
+        target = [softmax(row) for row in logits]  # @softmax @dinoTeacher
+        scaled = div(student, t_student)  # @dinoStudent
+        loss = cross_entropy(scaled, target)  # @dino @crossDist
+        batch = [mean(col) for col in transpose(teacher)]
+        updated = lerp(center, batch, 1 - m)  # @dinoCenter
         return loss, updated
   sample: |
     teacher = torch.tensor([[0.2, 0.1], [0.1, 0.3]])

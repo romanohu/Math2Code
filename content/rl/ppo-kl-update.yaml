@@ -42,18 +42,11 @@ example:
         smaller = torch.where(d < target / 1.5, beta / 2, beta)  # @klSmall
         return torch.where(d > 1.5 * target, beta * 2, smaller)  # @klLarge @updateKlBeta
   scratch: |
-    import torch
-
     def adapt(beta, d, target):  # @penaltyBeta @policyKl @targetKl
-        out = []
-        for kl in d:
-            if kl < target / 1.5:  # @klSmall
-                out.append(beta / 2)
-            elif kl > 1.5 * target:  # @klLarge
-                out.append(beta * 2)
-            else:
-                out.append(beta)
-        return torch.stack(out)  # @updateKlBeta
+        small = [kl < target / 1.5 for kl in d]  # @klSmall
+        large = [kl > 1.5 * target for kl in d]  # @klLarge
+        out = where(small, full_like(d, beta / 2), full_like(d, beta))
+        return where(large, full_like(d, beta * 2), out)  # @updateKlBeta
   sample: |
     d = torch.tensor([0.004, 0.01, 0.02])
     print(adapt(torch.tensor(2.), d, 0.01))

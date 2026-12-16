@@ -46,11 +46,13 @@ example:
             rates.append(sched.get_last_lr()[0])  # @cosineDecay
         return torch.tensor(rates)
   scratch: |
-    import torch
+    from math import cos, pi
 
     def cosine(lr=0.1, floor=0.01, steps=4):  # @peakRate @floorRate @scheduleLength
-        t = torch.arange(steps+1)  # @schedStep
-        ratio = (1 + torch.cos(torch.pi * t/steps))/2  # @decayRatio
-        return floor + (lr-floor)*ratio  # @cosineDecay
+        rates = []
+        for t in range(steps + 1):  # @schedStep
+            ratio = (1 + cos(pi * t / steps)) / 2  # @decayRatio
+            rates.append(floor + (lr - floor) * ratio)  # @cosineDecay
+        return rates
   sample: |
     print(cosine())

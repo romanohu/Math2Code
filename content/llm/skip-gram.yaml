@@ -39,13 +39,11 @@ example:
         logits = z.expand(len(ids), -1)
         return F.cross_entropy(logits, ids, reduction="sum")  # @skipGram @contextProb @softmax @tokenId
   scratch: |
-    import torch
-
     def skip_gram(center, ids, table, out):  # @wordWindow @embedTable @outputTable
-        z = out @ table[center]  # @embedding
-        log_p = z - torch.logsumexp(z, 0)  # @softmax
-        terms = [log_p[i] for i in ids]  # @contextProb @tokenId
-        return -sum(terms)  # @skipGram
+        h = embedding([center], table)[0]  # @embedding
+        z = linear(h, out)
+        logits = [z] * len(ids)  # @tokenId
+        return cross_entropy(logits, ids, reduction="sum")  # @skipGram @contextProb @softmax
   sample: |
     table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
     out = torch.tensor([[0., 1.], [1., 1.], [-1., 0.]])

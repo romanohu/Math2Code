@@ -38,18 +38,19 @@ example:
         after = sum(len(i) * entropy(p[i]) for i in (left, right))
         return entropy(p) - after / len(y)  # @infoGain @conditionalEntropy
   scratch: |
-    import torch
-
     def information_gain(x, y, t, classes):  # @splitCut
         left, right = split(x, t)  # @splitBranch @leftChild @rightChild
-        def entropy(labels):
-            freq = torch.bincount(labels, minlength=classes)
-            p = freq[freq > 0] / len(labels)
-            return -(p * p.log()).sum()  # @entropy
+        p = [one_hot(label, classes) for label in y]
         after = 0.
         for ids in (left, right):
-            after += len(ids) / len(y) * entropy(y[ids])  # @conditionalEntropy
-        return entropy(y) - after  # @infoGain
+            if ids:
+                h = node_entropy(gather(p, ids))  # @entropy
+                after += len(ids) / len(y) * h  # @conditionalEntropy
+        return node_entropy(p) - after  # @infoGain
+
+    def node_entropy(rows):
+        probs = [mean(col) for col in transpose(rows)]
+        return sum(entr(v) for v in probs)  # @entropy
   sample: |
     x = torch.tensor([1., 2., 4., 5.])
     y = torch.tensor([0, 0, 1, 1])

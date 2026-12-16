@@ -43,11 +43,14 @@ example:
         return torch.addmm(initial, s, z,
                            beta=alpha, alpha=1-alpha)  # @appnp
   scratch: |
-    import torch
-
     def appnp(s, z, initial, alpha=0.1):  # @normAdj @propagated @nodePrediction @restart
-        nearby = s @ z
-        return (1 - alpha) * nearby + alpha * initial  # @appnp
+        return addmm(initial, s, z, beta=alpha, alpha=1 - alpha)  # @appnp
+  scratchSample: |
+    a = [[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]]
+    h = [[1., 0.], [0., 4.], [3., 2.]]
+    s = normalized(a)
+    z = appnp(s, h, h)
+    print(appnp(s, z, h))
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

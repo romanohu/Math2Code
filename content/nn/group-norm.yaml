@@ -53,15 +53,26 @@ example:
     def group_norm(x, groups, eps=1e-5):  # @pixel @normGroup @epsilon
         return F.group_norm(x, groups, eps=eps)  # @groupNorm @grpMean @grpVariance @grpScale
   scratch: |
-    import torch
+    from math import sqrt
 
     def group_norm(x, groups, eps=1e-5):  # @pixel @epsilon
-        z = x.reshape(x.size(0), groups, -1)  # @normGroup
-        avg = z.mean(-1, keepdim=True)  # @grpMean
-        var = (z - avg).square().mean(-1, keepdim=True)  # @grpVariance
-        denom = (var + eps).sqrt()  # @grpScale @epsilon
-        y = (z - avg) / denom
-        return y.reshape_as(x)  # @groupNorm
+        out = []
+        for image in x:
+            size = len(image) // groups  # @normGroup
+            h, w = len(image[0]), len(image[0][0])
+            channels = []
+            for start in range(0, len(image), size):
+                values = flatten(image[start:start+size])  # @normGroup
+                avg = mean(values)  # @grpMean
+                var = mean([(v - avg)**2 for v in values])  # @grpVariance
+                denom = sqrt(var + eps)  # @grpScale @epsilon
+                z = [(v - avg) / denom for v in values]  # @groupNorm
+                channels.extend(reshape(z, size, h, w))
+            out.append(channels)
+        return out
+  scratchSample: |
+    x = reshape(arange(16.), 1, 4, 2, 2)
+    print(group_norm(x, 2))
   sample: |
     x = torch.arange(16.).reshape(1, 4, 2, 2)
     print(group_norm(x, 2))

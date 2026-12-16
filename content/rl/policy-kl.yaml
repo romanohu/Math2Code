@@ -39,13 +39,13 @@ example:
         per_state = kl_divergence(p, q)  # @kl
         return per_state.mean()  # @policyKl @mean
   scratch: |
-    import torch
-
     def policy_kl(old, new):
-        log_p = old.detach().log_softmax(-1)  # @oldActionDist @old
-        log_q = new.log_softmax(-1)  # @newActionDist @policy
-        per_state = (log_p.exp() * (log_p - log_q)).sum(-1)  # @kl
-        return per_state.sum() / len(per_state)  # @policyKl @mean
+        per_state = []
+        for a, b in zip(old, new):
+            log_p = log_softmax(a)  # @oldActionDist @old
+            log_q = log_softmax(b)  # @newActionDist @policy
+            per_state.append(kl_divergence(log_p, log_q))  # @kl
+        return mean(per_state)  # @policyKl @mean
   sample: |
     old = torch.tensor([[0., 0.], [0., 1.]])
     new = torch.tensor([[0.2, 0.], [0., 1.1]])

@@ -46,13 +46,11 @@ example:
         diff = win / n_win - lose / n_lose  # @avgResponse
         return -F.logsigmoid(beta * diff - margin)  # @simPo @sigmoid
   scratch: |
-    import torch
-
     def simpo(win, lose, n_win, n_lose, beta, margin):  # @responseLog @responseLength @prefScale @prefMargin
-        score_w = beta * win / n_win  # @avgResponse
-        score_l = beta * lose / n_lose  # @avgResponse
-        gap = score_w - score_l - margin
-        return torch.logaddexp(torch.zeros_like(gap), -gap)  # @simPo @sigmoid
+        score_w = div(mul(win, beta), n_win)  # @avgResponse
+        score_l = div(mul(lose, beta), n_lose)  # @avgResponse
+        gaps = sub(score_w, score_l)
+        return [-logsigmoid(g - margin) for g in gaps]  # @simPo @sigmoid
   sample: |
     win = torch.tensor([-4., -4.])
     lose = torch.tensor([-3., -3.])

@@ -41,13 +41,17 @@ example:
         v = torch.addmm(w.detach(), b, a, alpha=scale)  # @rankUp @rankDown @lowRankUpdate @doraDirection
         return weight_norm(v, m)  # @dora
   scratch: |
-    import torch
-
     def dora(w, a, b, m, alpha):  # @doraLength @linearWeight
-        scale = alpha / a.shape[0]  # @loraScale @loraRank
-        update = b @ a  # @rankUp @rankDown @lowRankUpdate
-        v = w.detach() + scale * update  # @doraDirection
+        scale = alpha / len(a)  # @loraScale @loraRank
+        v = addmm(w, b, a, alpha=scale)  # @rankUp @rankDown @lowRankUpdate @doraDirection
         return weight_norm(v, m)  # @dora
+  scratchSample: |
+    w = [[3., 4.], [1., 0.]]
+    m = [vector_norm(row) for row in w]
+    a = [[1., -1.]]
+    b = [[0.2], [0.3]]
+    print(dora(w, a, zeros_like(b), m, 1.))
+    print(dora(w, a, b, m, 1.))
   sample: |
     w = torch.tensor([[3., 4.], [1., 0.]])
     m = w.norm(dim=1)

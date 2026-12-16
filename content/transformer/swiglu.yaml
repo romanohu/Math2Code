@@ -43,13 +43,15 @@ example:
         h = F.silu(gate) * up  # @silu
         return F.linear(h, wo.T)  # @swiGlu @linearOut
   scratch: |
-    import torch
-
     def swiglu(x, wg, wu, wo):  # @layerInput
-        gate = x @ wg  # @gateProjection @gateInput
-        up = x @ wu  # @upProjection @signal
-        h = gate * torch.sigmoid(gate) * up  # @silu
-        return h @ wo  # @swiGlu @linearOut
+        gate = linear(x, transpose(wg))  # @gateProjection @gateInput
+        up = linear(x, transpose(wu))  # @upProjection @signal
+        hidden = mul([silu(row) for row in gate], up)  # @silu
+        return linear(hidden, transpose(wo))  # @swiGlu @linearOut
+  scratchSample: |
+    x = eye(2)
+    w = [[1., -1., 1.], [0., 2., 1.]]
+    print(swiglu(x, w, neg(w), transpose(w)))
   sample: |
     x = torch.eye(2)
     w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])

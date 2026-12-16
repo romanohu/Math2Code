@@ -48,11 +48,9 @@ example:
         y = torch.lerp(yb, ya, ratio)  # @mixLabel
         return x, y  # @mixup
   scratch: |
-    import torch
-
     def mixup(xa, xb, ya, yb, ratio):  # @mixFraction
-        x = ratio * xa + (1 - ratio) * xb  # @mixInput
-        y = ratio * ya + (1 - ratio) * yb  # @mixLabel
+        x = lerp(xb, xa, ratio)  # @mixInput
+        y = lerp(yb, ya, ratio)  # @mixLabel
         return x, y  # @mixup
   sample: |
     a, b = torch.ones(2, 2), torch.zeros(2, 2)

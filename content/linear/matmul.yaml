@@ -37,17 +37,13 @@ example:
 
     def matmul(a, b):  # @row @column
         return torch.matmul(a, b)  # @matrixProduct @dotProduct @innerSize
+  shared: true
   scratch: |
-    import torch
-
     def matmul(a, b):
-        m, d = a.shape  # @row @innerSize
-        n = b.size(1)  # @column
-        out = a.new_zeros(m, n)
-        for i in range(m):
-            for j in range(n):
-                for k in range(d):
-                    out[i, j] += a[i, k] * b[k, j]  # @dotProduct
+        columns = transpose(b)  # @column
+        out = []
+        for row in a:  # @row
+            out.append([dot(row, col) for col in columns])  # @innerSize @dotProduct
         return out  # @matrixProduct
   sample: |
     a = torch.tensor([[1., 2.], [3., 4.]])

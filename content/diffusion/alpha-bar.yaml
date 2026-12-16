@@ -29,15 +29,8 @@ example:
         alpha = 1 - betas  # @alphaStep
         return torch.cumprod(alpha, dim=0)  # @alphaBar @diffusionTime
   scratch: |
-    import torch
-
     def cumulative(betas):  # @noiseSchedule
-        product = betas.new_ones(())
-        history = []
-        for beta in betas:  # @diffusionTime
-            alpha = 1 - beta  # @alphaStep
-            product = product * alpha  # @alphaBar
-            history.append(product)
-        return torch.stack(history)
+        alphas = [1 - beta for beta in betas]  # @diffusionTime @alphaStep
+        return cumprod(alphas)  # @alphaBar
   sample: |
     print(cumulative(torch.tensor([0.1, 0.2, 0.3])))

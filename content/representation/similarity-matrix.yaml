@@ -25,14 +25,10 @@ example:
         b = F.normalize(y, dim=-1, eps=1e-8)  # @unitVector
         return a @ b.T  # @simMatrix @cosine @dotProduct
   scratch: |
-    import torch
-
     def similarities(x, y):
-        def unit(v):
-            norm = v.square().sum(-1, keepdim=True).sqrt()
-            return v / norm.clamp_min(1e-8)  # @unitVector
-        a, b = unit(x), unit(y)
-        return (a[:, None] * b[None, :]).sum(-1)  # @simMatrix @cosine @dotProduct
+        a = [normalize(row, 1e-8) for row in x]  # @unitVector
+        b = [normalize(row, 1e-8) for row in y]  # @unitVector
+        return matmul(a, transpose(b))  # @simMatrix @cosine @dotProduct
   sample: |
     x = torch.tensor([[1., 0.], [0., 2.]])
     y = torch.tensor([[2., 0.], [1., 1.], [-1., 0.]])

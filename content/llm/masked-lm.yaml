@@ -47,14 +47,11 @@ example:
         return F.cross_entropy(
             logits, labels, ignore_index=-100)  # @mlm @maskedProb
   scratch: |
-    import torch
-
     def masked_loss(logits, ids, mask):  # @corruptedInput
-        z, y = logits[mask], ids[mask]  # @maskedPositions
-        z = z - z.amax(-1, keepdim=True)
-        lp = z - z.exp().sum(-1, keepdim=True).log()
-        idx = torch.arange(len(y), device=y.device)
-        return -lp[idx, y].mean()  # @mlm @maskedProb
+        positions = [i for i, include in enumerate(mask) if include]  # @maskedPositions
+        z = gather(logits, positions)
+        y = gather(ids, positions)
+        return cross_entropy(z, y)  # @mlm @maskedProb
   sample: |
     z = torch.tensor([[2., 1.], [0., 1.], [2., -1.]])
     ids = torch.tensor([0, 1, 1])

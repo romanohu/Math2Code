@@ -38,10 +38,8 @@ example:
         snr = abar / (1 - abar)  # @signalNoise
         return snr.clamp(max=cap) / snr  # @snrWeight
   scratch: |
-    import torch
-
     def weight(abar, cap=5.):  # @alphaBar @snrCap
-        snr = abar / (1 - abar)  # @signalNoise
-        return torch.where(snr <= cap, 1., cap/snr)  # @snrWeight
+        snr = [v / (1 - v) for v in abar]  # @signalNoise
+        return [clamp(s, 0., cap) / s if s else 1. for s in snr]  # @snrWeight
   sample: |
     print(weight(torch.tensor([10/11, 0.5, 0.1])))

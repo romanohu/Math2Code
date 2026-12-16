@@ -49,20 +49,22 @@ example:
         return F.ctc_loss(logp, target, steps, size,
                           blank=0, reduction="sum")  # @ctcAlign @ctcPathProb @ctcLoss
   scratch: |
-    import torch
+    from math import inf
     from itertools import product
 
     def ctc_loss(logits, target):
-        logp = logits - logits.logsumexp(-1, keepdim=True)  # @ctcFrame @logSoftmax
-        t, k = logp.shape
+        logp = [log_softmax(row) for row in logits]  # @ctcFrame @logSoftmax
+        t, k = len(logp), len(logp[0])
         scores = []
-        for seq in product(range(k), repeat=t):
-            path = target.new_tensor(seq)
-            if torch.equal(collapse(path), target):  # @ctcAlign
-                scores.append(logp[range(t), path].sum())  # @ctcPathProb
-        if not scores:
-            return logp.new_tensor(float("inf"))
-        return -torch.logsumexp(torch.stack(scores), 0)  # @ctcLoss
+        for path in product(range(k), repeat=t):
+            if collapse(path) == target:  # @ctcAlign
+                scores.append(sum(row[i] for row, i in zip(logp, path)))  # @ctcPathProb
+        return -logsumexp(scores) if scores else inf  # @ctcLoss
+  scratchSample: |
+    logits = [[0., 2.], [0., 1.], [2., 0.], [0., 3.]]
+    target = [1, 1]
+    print(collapse([argmax(row) for row in logits]))
+    print(ctc_loss(logits, target))
   sample: |
     logits = torch.tensor([[0., 2.], [0., 1.], [2., 0.], [0., 3.]])
     target = torch.tensor([1, 1])

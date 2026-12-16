@@ -49,21 +49,21 @@ example:
         ok = (own > 0) & (scale > 0)
         return torch.where(ok, (b - a) / scale.where(ok, 1.), 0.)  # @silhouette
   scratch: |
-    import torch
-
     def silhouette(x, labels):
-        d = distances(x, x)  # @pairDistance
-        out = x.new_zeros(len(x))
+        d = cdist(x, x)  # @pairDistance
+        out = zeros(len(x))
         for i, c in enumerate(labels):
-            same = labels == c
-            same[i] = False
-            if not same.any():
+            groups = {k: [] for k in set(labels)}
+            for j, k in enumerate(labels):
+                if i != j:
+                    groups[k].append(d[i][j])
+            same = groups.pop(c)
+            if not same or not groups:
                 continue
-            a = d[i, same].mean()  # @withinCluster
-            b = min(d[i, labels == k].mean()
-                    for k in labels.unique() if k != c)  # @otherCluster
-            if max(a, b) > 0:
-                out[i] = (b - a) / max(a, b)  # @silhouette
+            a = mean(same)  # @withinCluster
+            b = min(mean(group) for group in groups.values())  # @otherCluster
+            if maximum(a, b) > 0:
+                out[i] = (b - a) / maximum(a, b)  # @silhouette
         return out
   sample: |
     x = torch.tensor([[0.], [1.], [5.], [6.], [12.]])

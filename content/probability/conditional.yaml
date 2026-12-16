@@ -22,14 +22,12 @@ example:
         rows = p.sum(dim=1, keepdim=True)  # @marginal
         return torch.div(p, rows)  # @conditional
   scratch: |
-    import torch
-
     def conditional(p):  # @joint
         rows = []
         for row in p:
             px = sum(row)  # @marginal
-            rows.append(row / px)  # @conditional
-        return torch.stack(rows)
+            rows.append(div(row, px))  # @conditional
+        return rows
   sample: |
     p = torch.tensor([[0.1, 0.2], [0.3, 0.4]])
     print(conditional(p))

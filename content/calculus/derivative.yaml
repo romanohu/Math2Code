@@ -43,10 +43,11 @@ example:
         slope = ((x + h)**3 - y) / h  # @diffQuot
         return slope, torch.autograd.grad(y, x)[0]  # @derivative
   scratch: |
-    import torch
-
     def derivative(x, h=0.1):  # @increment
-        slope = 3*x**2 + 3*x*h + h**2  # @diffQuot @cubic
-        return slope, 3*x**2  # @derivative
+        slope = ((x + h)**3 - x**3) / h  # @diffQuot @cubic
+        return slope, grad(x)  # @derivative
+
+    def grad(x):
+        return 3 * x**2  # @derivative
   sample: |
     print(derivative(torch.tensor(2., dtype=torch.float64)))

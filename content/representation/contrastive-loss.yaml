@@ -58,13 +58,14 @@ example:
         far = y * F.relu(margin - d).square()  # @differentCost @positivePart
         return (close + far) / 2  # @contrastive
   scratch: |
-    import torch
-
     def contrastive(a, b, y, margin):  # @pairLabel @pairMargin
-        d2 = ((a - b)**2).sum(-1)  # @pairDist @euclidean
-        pull = (1 - y) * d2  # @similarCost
-        push = y * (margin - d2.sqrt()).clamp_min(0)**2  # @differentCost @positivePart
-        return 0.5 * (pull + push)  # @contrastive
+        losses = []
+        for x, z, label in zip(a, b, y):
+            d = vector_norm(sub(x, z))  # @pairDist @euclidean
+            pull = (1 - label) * square(d)  # @similarCost
+            push = label * square(relu(margin - d))  # @differentCost @positivePart
+            losses.append(0.5 * (pull + push))  # @contrastive
+        return losses
   sample: |
     a = torch.zeros(3, 2)
     b = torch.tensor([[0.25, 0.], [0., 0.25], [1., 1.]])

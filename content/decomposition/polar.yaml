@@ -42,15 +42,10 @@ example:
         p = (vh.T * s) @ vh  # @polarStretch
         return q, p  # @polar
   scratch: |
-    import torch
-
     def polar(a):
-        gram = a.T @ a  # @gramMatrix
-        eig, v = torch.linalg.eigh(gram)  # @rightBasis
-        s = eig.sqrt()  # @singularValues
-        p = (v * s) @ v.T  # @polarStretch
-        u = (a @ v) / s  # @leftBasis
-        q = u @ v.T  # @polarFactor
+        u, s, vh = svd(a)  # @leftBasis @singularValues @rightBasis @gramMatrix
+        q = matmul(u, vh)  # @polarFactor
+        p = matmul(matmul(transpose(vh), diag(s)), vh)  # @polarStretch
         return q, p  # @polar
   sample: |
     a = torch.tensor([[1., 2.], [0., 1.], [2., 0.]])

@@ -33,10 +33,8 @@ example:
     def euler(x, velocity, h):  # @odeState @flowPred @odeStep
         return torch.add(x, velocity, alpha=h)  # @euler
   scratch: |
-    import torch
-
     def euler(x, velocity, h):  # @odeState @flowPred @odeStep
-        return x + h * velocity  # @euler
+        return add(x, mul(velocity, h))  # @euler
   sample: |
     x = torch.tensor([-1., 1.])
     velocity = torch.tensor([4., -1.])

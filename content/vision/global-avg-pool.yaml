@@ -31,11 +31,15 @@ example:
     def gap(x):  # @pixel
         return F.adaptive_avg_pool2d(x, 1).flatten(1)  # @globalPool @spatialSize
   scratch: |
-    import torch
-
-    def gap(x):  # @pixel
-        area = x.size(-2) * x.size(-1)  # @spatialSize
-        return x.sum((-2, -1)) / area  # @globalPool
+    def adaptive_avg_pool2d(x):  # @pixel
+        out = []
+        for image in x:
+            pixels = [flatten(plane) for plane in image]  # @spatialSize
+            out.append([mean(channel) for channel in pixels])  # @globalPool
+        return out
+  scratchSample: |
+    x = reshape(arange(12), 1, 2, 2, 3)
+    print(adaptive_avg_pool2d(x))
   sample: |
     x = torch.arange(12.).reshape(1, 2, 2, 3)
     print(gap(x))

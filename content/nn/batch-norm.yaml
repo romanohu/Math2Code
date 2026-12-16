@@ -54,14 +54,16 @@ example:
         return F.batch_norm(x, None, None, scale, bias,
                             training=True, eps=eps)  # @batchNorm @batchMean @batchVar @batchScale
   scratch: |
-    import torch
+    from math import sqrt
 
     def batch_norm(x, scale, bias, eps=1e-5):  # @channelSample @gain @bias @epsilon
-        mean = x.mean(dim=0)  # @batchMean
-        var = (x - mean).square().mean(0)  # @batchVar
-        denom = (var + eps).sqrt()  # @batchScale @epsilon
-        z = (x - mean) / denom
-        return scale * z + bias  # @batchNorm
+        channels = []
+        for col, g, b in zip(transpose(x), scale, bias):
+            avg = mean(col)  # @batchMean
+            var = mean([(v - avg)**2 for v in col])  # @batchVar
+            denom = sqrt(var + eps)  # @batchScale @epsilon
+            channels.append([g * (v - avg) / denom + b for v in col])  # @batchNorm
+        return transpose(channels)
   sample: |
     x = torch.tensor([[1., 4.], [3., 2.], [5., 3.]])
     print(batch_norm(x, torch.ones(2), torch.zeros(2)))

@@ -37,12 +37,14 @@ example:
     def glu(x):  # @signal @gateInput
         return F.glu(x, dim=-1)  # @glu @sigmoid
   scratch: |
-    import torch
-
     def glu(x):
-        a, b = x.chunk(2, dim=-1)  # @signal @gateInput
-        gate = torch.sigmoid(b)  # @sigmoid
-        return a * gate  # @glu
+        out = []
+        for row in x:
+            half = len(row) // 2
+            a, b = row[:half], row[half:]  # @signal @gateInput
+            gate = [sigmoid(v) for v in b]  # @sigmoid
+            out.append(mul(a, gate))  # @glu
+        return out
   sample: |
     x = torch.tensor([[1., 2., 0., 2.]])
     print(glu(x))

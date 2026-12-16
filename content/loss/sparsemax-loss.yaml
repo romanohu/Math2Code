@@ -41,16 +41,17 @@ example:
         score = ((p - target) * x).sum(-1)
         return score + (1 - p.square().sum(-1)) / 2  # @sparsemaxLoss
   scratch: |
-    import torch
-
     def sparsemax_loss(z, y):  # @logit
-        x = z - z.amax(-1, keepdim=True)
-        p = sparsemax(x)  # @sparsemax
-        mask = p > 0  # @activeSet
-        tau = ((x * mask).sum(-1) - 1) / mask.sum(-1)  # @sparseCut
-        terms = (x.square() - tau[:, None].square()) * mask
-        correct = x.gather(-1, y[:, None]).squeeze(-1)  # @correctScore @indicator
-        return 0.5 - correct + terms.sum(-1) / 2  # @sparsemaxLoss
+        losses = []
+        for row, p, label in zip(z, sparsemax(z), y):  # @sparsemax
+            m = max(row)
+            x = [v - m for v in row]
+            active = [v for v, w in zip(x, p) if w > 0]  # @activeSet
+            tau = (sum(active) - 1) / len(active)  # @sparseCut
+            terms = sum(square(v) - square(tau) for v in active)
+            correct = x[label]  # @correctScore @indicator
+            losses.append(0.5 - correct + terms / 2)  # @sparsemaxLoss
+        return losses
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0., -1.]])
     y = torch.tensor([0, 2])

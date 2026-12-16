@@ -30,11 +30,8 @@ example:
     def noise_loss(pred, eps):  # @noisePred @diffusionNoise
         return F.mse_loss(pred, eps.detach())  # @noisePredLoss @mse
   scratch: |
-    import torch
-
     def noise_loss(pred, eps):  # @noisePred @diffusionNoise
-        diff = pred - eps.detach()
-        return diff.square().sum() / diff.numel()  # @noisePredLoss @mse
+        return mse_loss(flatten(pred), flatten(eps))  # @noisePredLoss @mse
   sample: |
     eps = torch.tensor([0.5, 0.2])
     pred = torch.tensor([0.4, 0.5])

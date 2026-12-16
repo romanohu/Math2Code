@@ -50,18 +50,21 @@ example:
         bonus = alpha * torch.sqrt((u * x).sum(-1))  # @linearBonus @sqrt
         return (mean + bonus).argmax()  # @linUcb
   scratch: |
-    import torch
+    from math import sqrt
 
     def linucb(x, a, b, alpha):  # @contextVec @armDesign @armResponse
         scores = []
         for xi, ai, bi in zip(x, a, b):
-            lower = torch.linalg.cholesky(ai)  # @inverse
-            z = torch.linalg.solve_triangular(lower, xi[:, None], upper=False)
-            y = torch.linalg.solve_triangular(lower, bi[:, None], upper=False)
-            mean = (z * y).sum()  # @linearPayoff
-            bonus = alpha * z.square().sum().sqrt()  # @linearBonus @sqrt
-            scores.append(mean + bonus)
-        return torch.stack(scores).argmax()  # @linUcb
+            theta = solve(ai, bi)  # @inverse
+            payoff = dot(xi, theta)  # @linearPayoff
+            bonus = alpha * sqrt(dot(xi, solve(ai, xi)))  # @linearBonus @sqrt
+            scores.append(payoff + bonus)
+        return argmax(scores)  # @linUcb
+  scratchSample: |
+    x = [[1., 0.], [1., 0.]]
+    a = [mul(eye(2), 4), eye(2)]
+    b = [[2., 0.], [0., 0.]]
+    print(linucb(x, a, b, 1.5))
   sample: |
     x = torch.tensor([[1., 0.], [1., 0.]])
     a = torch.stack([4 * torch.eye(2), torch.eye(2)])

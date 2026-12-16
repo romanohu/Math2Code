@@ -51,17 +51,16 @@ example:
         var = (r * diff.square()).sum(0) / n  # @emVar
         return weights, means, var  # @emUpdate
   scratch: |
-    import torch
-
     def m_step(x, r):  # @responsibility
         weights, means, variances = [], [], []
-        for values in r.T:
-            n = values.sum()  # @effCount
+        for values in transpose(r):
+            n = sum(values)  # @effCount
             weights.append(n / len(x))  # @mixtureWeight
-            mean = (values * x).sum() / n  # @emMean
-            means.append(mean)
-            variances.append((values * (x - mean)**2).sum() / n)  # @emVar
-        return tuple(torch.stack(a) for a in (weights, means, variances))  # @emUpdate
+            center = dot(values, x) / n  # @emMean
+            means.append(center)
+            errors = square(sub(x, center))
+            variances.append(dot(values, errors) / n)  # @emVar
+        return weights, means, variances  # @emUpdate
   sample: |
     x = torch.tensor([-2., 0., 2.])
     weights = torch.tensor([0.25, 0.75])

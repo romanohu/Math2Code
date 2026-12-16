@@ -32,12 +32,10 @@ example:
     def trace(a):  # @matrixSize
         return torch.trace(a)  # @trace @diagonal
   scratch: |
-    import torch
-
     def trace(a):
-        i = torch.arange(a.size(0), device=a.device)  # @matrixSize
-        diagonal = a[i, i]  # @diagonal
-        return diagonal.sum()  # @trace
+        n = len(a)  # @matrixSize
+        diagonal = [a[i][i] for i in range(n)]  # @diagonal
+        return sum(diagonal)  # @trace
   sample: |
     a = torch.tensor([[1., 4.], [2., 3.]])
     print(trace(a))

@@ -32,13 +32,12 @@ example:
         loss = F.cross_entropy(z, y)  # @crossEntropy @classProb @indicator
         return torch.autograd.grad(loss, z)[0]  # @ceGrad
   scratch: |
-    import torch
-
     def ce_gradient(z, y):  # @crossEntropy
-        e = (z - z.max()).exp()
-        p = e / e.sum()  # @classProb
-        ids = torch.arange(len(z), device=z.device)
-        one_hot = (ids == y).to(z.dtype)  # @indicator
-        return p - one_hot  # @ceGrad
+        p = softmax(z)  # @classProb
+        return grad(p, y)  # @ceGrad
+
+    def grad(p, y):
+        target = one_hot(y, len(p))  # @indicator
+        return sub(p, target)  # @ceGrad
   sample: |
     print(ce_gradient(torch.zeros(3), torch.tensor(1)))

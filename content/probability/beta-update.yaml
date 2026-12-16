@@ -40,12 +40,10 @@ example:
         n = data.size(-1)  # @trials
         return a + k, b + (n - k)  # @betaUpdate @successShape @failureShape
   scratch: |
-    import torch
-
     def beta_update(data, a, b):  # @betaA @betaB
-        for hit in data.unbind(-1):  # @trials
-            a = a + hit  # @successShape @successes
-            b = b + (1 - hit)  # @failureShape
+        for hit in data:  # @trials
+            a += hit  # @successShape @successes
+            b += 1 - hit  # @failureShape
         return a, b  # @betaUpdate
   sample: |
     data = torch.tensor([1., 0., 1., 1.])

@@ -49,15 +49,13 @@ example:
         d = loop.sum(1)  # @augmentedDegree
         scale = torch.diag(torch.rsqrt(d))  # @invDegree @sqrt
         return scale @ loop @ scale  # @normAdj
+  shared: true
   scratch: |
-    import torch
-
     def normalized(a):  # @adjacency
-        loop = a.clone()
-        loop.diagonal().add_(1)  # @selfEdges @nodeIdentity
-        d = loop.sum(1)  # @augmentedDegree
-        scale = 1 / d.sqrt()  # @invDegree @sqrt
-        return scale[:, None] * loop * scale[None, :]  # @normAdj
+        loop = add(a, eye(len(a)))  # @selfEdges @nodeIdentity
+        d = [sum(row) for row in loop]  # @augmentedDegree
+        scale = diag([rsqrt(v) for v in d])  # @invDegree @sqrt
+        return matmul(matmul(scale, loop), scale)  # @normAdj
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     print(normalized(a))

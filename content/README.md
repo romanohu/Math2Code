@@ -26,7 +26,15 @@ page:
 - **ページ**　ファイル名は英小文字で始め，英小文字，数字，ハイフンを使う．`order` の小さい順に並ぶ．前提になる概念を先に置き，難易度が近い手法は発表年を目安にする．ページを開くと，`root` で指定した式全体の解説と実装を最初に表示する．`legend` には主式に現れる1〜4項を指定する．共有部品だけのファイルでは `page` を省略できる．[方策の例](rl/policy.yaml)
 - **数式ID**　全教材で一意の英数字を使い，英字で始める．`self` は予約語である．名前や記号が同じでも意味が異なる場合は区別する．例えばPPOのクリップ幅とLayerNormの安定化項は別の量である．
 - **式の組み立て**　`symbol` が他の式から挿入されるTeX，`formula` が選択時の展開式である．`formula` を省くと `symbol` を表示する．長い項には一覧用の `short` も指定できる．TeXはシングルクォートで囲む．
-- **コード**　`torch` と `scratch` はそれぞれ単独で動く実装にする．末尾の `# @id` が選択と連動し，表示とコピー時には取り除かれる．`# @id1 @id2` で複数項を対応付けられる．`sample` は両方で使う入力例で，結果を `print` する．
+- **コード**　`torch` と `scratch` はそれぞれ単独で動く実装にする．末尾の `# @id` が選択と連動し，表示とコピー時には取り除かれる．`# @id1 @id2` で複数項を対応付けられる．
+
+## スクラッチと実行例
+
+`example.scratch` はPython標準ライブラリだけで書く．テンソルは数値やリストで表し，`torch.clamp(x, low, high)` は `clamp(x, low, high)`，`x.mean()` は `mean(x)` のように関数名をそろえる．
+
+- 共有関数を呼ぶと，必要な定義だけが再帰的に取り込まれる．[PPO](rl/ppo.yaml) の `clamp` は [scratch.py](scratch.py)，`mean` は [標本平均](statistics/sample-mean.yaml) の定義を使う．
+- 他の教材からも使う関数は，教材の `example` に `shared: true` を付け，`scratch` にトップレベルの関数を1つ定義する．専用の教材がない基本演算は [scratch.py](scratch.py) に書き，必要なモジュールは関数内で読み込む．
+- `example.sample` にはPyTorchの入力と `print` を書く．単純な `torch.tensor(...)` は中の値に，`torch.zeros(...)` などは同名の共有関数に置き換わる．テンソルのメソッドを使う場合や呼び出し方が異なる場合は，`example.scratchSample` にPython用の実行例を書く．
 
 ## 参照とリンク
 
@@ -57,5 +65,5 @@ page:
 - `inline: false` で他の式への代入を止める．[共分散行列](distribution/multivariate-normal.yaml)の対称性のように，式が記号の性質を表す場合に使う．
 - `inline: true` で，右辺に参照がない定義なども代入の対象にする．例は[MSE](loss/mse.yaml)の `pred` である．
 
-追加後はリポジトリ直下で `npm run check` を実行する．PyTorchが使える環境では `python scripts/check_examples.py` で両実装の出力を比較できる．`npm run dev` ではYAMLの変更も再読み込みされる．
+追加後はリポジトリ直下で `npm run check` と `python3 -I -S scripts/check_examples.py --scratch` を実行する．PyTorchが使える環境では `python3 scripts/check_examples.py` で両実装の出力を比較できる．`npm run dev` ではYAMLと共有関数の変更も再読み込みされる．
 

@@ -41,21 +41,25 @@ example:
     def flash_step(q, k, v):  # @query @key @attnValue
         return F.scaled_dot_product_attention(q, k, v)  # @flashAttention @priorOutput @tileWeights @onlineSum @rescaleOld @runningMax @scores
   scratch: |
-    import torch
+    from math import exp, inf, sqrt
 
     def flash_step(q, k, v, size=2):  # @query @key @attnValue
-        m = q.new_full((len(q), 1), -torch.inf)
-        total = torch.zeros_like(m)
-        out = q.new_zeros(len(q), v.size(-1))
-        for kb, vb in zip(k.split(size), v.split(size)):
-            s = q @ kb.T / k.size(-1)**0.5  # @scores
-            new_m = torch.maximum(m, s.amax(-1, keepdim=True))  # @runningMax
-            r = (m - new_m).exp()  # @rescaleOld
-            old = r * total * out  # @priorOutput
-            p = (s - new_m).exp()  # @tileWeights
-            total = r * total + p.sum(-1, keepdim=True)  # @onlineSum
-            out = (old + p @ vb) / total  # @flashAttention
-            m = new_m
+        out = []
+        scale = sqrt(len(k[0]))
+        for query in q:
+            m, total = -inf, 0.
+            value = zeros_like(v[0])
+            for i in range(0, len(k), size):
+                kb, vb = k[i:i + size], v[i:i + size]
+                s = div(mv(kb, query), scale)  # @scores
+                new_m = maximum(m, max(s))  # @runningMax
+                r = exp(m - new_m)  # @rescaleOld
+                old = mul(value, r * total)  # @priorOutput
+                p = [exp(x - new_m) for x in s]  # @tileWeights
+                total = r * total + sum(p)  # @onlineSum
+                value = div(add(old, mv(transpose(vb), p)), total)  # @flashAttention
+                m = new_m
+            out.append(value)
         return out
   sample: |
     q = torch.tensor([[1., 0.], [0., 1.]])

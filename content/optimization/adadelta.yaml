@@ -63,19 +63,22 @@ example:
             opt.step()  # @adadelta @deltaScale @deltaGrad @updateAvg @rmsAverage @unscaledDelta
         return p.detach()
   scratch: |
-    import torch
+    from math import sqrt
 
     def adadelta(w, grads, lr=1.):  # @learningRate @parameter
-        v, s = torch.zeros_like(w), torch.zeros_like(w)
-        rho = 0.9  # @squareDecay
+        v, s = zeros_like(w), zeros_like(w)
         for g in grads:  # @gradient
-            v = rho*v + (1-rho)*g.square()  # @rmsAverage
-            num = (s + 1e-6).sqrt()  # @deltaScale @deltaEps
-            den = (v + 1e-6).sqrt()  # @deltaGrad @deltaEps
-            d = num / den * g  # @unscaledDelta
-            s = rho*s + (1-rho)*d.square()  # @updateAvg
-            w = w - lr*d  # @adadelta
+            w, v, s = step(w, g, v, s, lr)
         return w
+
+    def step(w, g, v, s, lr):
+        rho = 0.9  # @squareDecay
+        v = lerp(v, mul(g, g), 1 - rho)  # @rmsAverage
+        num = [sqrt(x + 1e-6) for x in s]  # @deltaScale @deltaEps
+        den = [sqrt(x + 1e-6) for x in v]  # @deltaGrad @deltaEps
+        d = mul(div(num, den), g)  # @unscaledDelta
+        s = lerp(s, mul(d, d), 1 - rho)  # @updateAvg
+        return sub(w, mul(d, lr)), v, s  # @adadelta
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

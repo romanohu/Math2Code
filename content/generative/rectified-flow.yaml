@@ -40,10 +40,13 @@ example:
     def path(noise, data, t):  # @flowStart @flowEnd @flowTime
         return torch.lerp(noise, data, t)  # @flowPath
   scratch: |
-    import torch
-
     def path(noise, data, t):  # @flowStart @flowEnd @flowTime
-        return (1 - t)*noise + t*data  # @flowPath
+        return [lerp(noise, data, time) for time in t]  # @flowPath
+  scratchSample: |
+    noise = [-1., 1.]
+    data = [3., 0.]
+    t = [0., 0.5, 1.]
+    print(path(noise, data, t))
   sample: |
     noise = torch.tensor([-1., 1.])
     data = torch.tensor([3., 0.])

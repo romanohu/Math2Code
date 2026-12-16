@@ -31,12 +31,13 @@ example:
         h = F.relu(h)  # @hiddenLayer @relu
         return F.linear(h, w2, b2)  # @mlp @affine
   scratch: |
-    import torch
-
     def mlp(x, w1, b1, w2, b2):  # @layerInput
-        z = x @ w1.T + b1  # @affine
-        h = torch.where(z > 0, z, 0.)  # @hiddenLayer @relu
-        return h @ w2.T + b2  # @mlp @affine
+        out = []
+        for row in x:
+            z = linear(row, w1, b1)  # @affine
+            h = [relu(v) for v in z]  # @hiddenLayer @relu
+            out.append(linear(h, w2, b2))  # @mlp @affine
+        return out
   sample: |
     x = torch.tensor([[2., -1.]])
     w1 = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])

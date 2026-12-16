@@ -41,15 +41,17 @@ example:
         cuts = torch.cat([p.new_tensor([torch.inf]), values])  # @thresholdSet
         return cuts, F.pad(tp, (1, 0)), F.pad(fp, (1, 0))  # @thresholdCounts
   scratch: |
-    import torch
+    from math import inf
 
     def counts(y, p):  # @binaryLabel @binaryProb
-        levels = p.unique().sort(descending=True).values
-        cuts = torch.cat([p.new_tensor([torch.inf]), levels])  # @thresholdSet
-        selected = p[None, :] >= cuts[:, None]  # @binaryDecision
-        tp = (selected & (y == 1)).sum(1)  # @tp
-        fp = (selected & (y == 0)).sum(1)  # @fp
-        return cuts, tp, fp  # @thresholdCounts
+        scores, order = sort(p, descending=True)
+        labels = gather(y, order)
+        values, sizes = unique_consecutive(scores, return_counts=True)  # @thresholdSet
+        end = cumsum(sizes)  # @binaryDecision
+        tp = gather(cumsum(labels), sub(end, 1))  # @tp
+        fp = sub(end, tp)  # @fp
+        cuts = cat(([inf], values))  # @thresholdSet
+        return cuts, pad(tp, (1, 0)), pad(fp, (1, 0))  # @thresholdCounts
   sample: |
     y = torch.tensor([1, 0, 1, 0])
     p = torch.tensor([0.9, 0.7, 0.7, 0.1])

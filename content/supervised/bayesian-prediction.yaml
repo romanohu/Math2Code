@@ -45,15 +45,13 @@ example:
         latent = torch.einsum("bi,ij,bj->b", query, cov, query)  # @weightUncertainty
         return center, latent + var  # @bayesianPrediction
   scratch: |
-    import torch
-
     def predict_linear(query, mean, cov, var=1.):  # @queryPoint @bayesMean @bayesCov @observationVariance
-        centers, variances = [], []
+        centers = mv(query, mean)  # @predictiveMean
+        variances = []
         for row in query:
-            centers.append((row * mean).sum())  # @predictiveMean
-            latent = ((cov @ row) * row).sum()  # @weightUncertainty
+            latent = dot(row, mv(cov, row))  # @weightUncertainty
             variances.append(var + latent)  # @bayesianPrediction
-        return torch.stack(centers), torch.stack(variances)
+        return centers, variances
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
     mean, cov = bayes_linear(x, torch.tensor([1., 2., 3.]))

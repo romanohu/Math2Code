@@ -60,13 +60,11 @@ example:
         update = F.linear(down, b)  # @rankUp @lowRankUpdate
         return base + scale * update  # @lora
   scratch: |
-    import torch
-
     def lora(x, w, a, b, alpha=2.):  # @linearWeight
-        scale = alpha / a.size(0)  # @loraRank @loraScale
-        update = b @ a  # @lowRankUpdate @rankDown @rankUp
-        merged = w.detach() + scale * update  # @lora
-        return x @ merged.T
+        scale = alpha / len(a)  # @loraRank @loraScale
+        down = linear(x, a)  # @rankDown
+        up = linear(down, b)  # @rankUp @lowRankUpdate
+        return add(linear(x, w), mul(up, scale))  # @lora
   sample: |
     x = torch.tensor([[1., 2.]])
     a = torch.tensor([[1., -1.]])

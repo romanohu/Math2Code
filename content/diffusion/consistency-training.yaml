@@ -51,15 +51,16 @@ example:
             ref = (x + s * eps) / (1 + target * s)  # @consistentRef
         return F.mse_loss(pred, ref)  # @consistencyTrain @mse
   scratch: |
-    import torch
-
     def consistency(x, eps, t, s, w, target):  # @cleanSample @sameNoise
-        noisy = x + t * eps  # @consistentPred
-        less_noisy = x + s * eps  # @consistentRef
-        pred = noisy / (1 + w * t)  # @consistentPred
-        ref = (less_noisy / (1 + target * s)).detach()  # @consistentRef
-        error = (pred - ref) ** 2  # @mse
-        return error.sum() / error.numel()  # @consistencyTrain
+        noisy = add(x, mul(eps, t))  # @consistentPred
+        less_noisy = add(x, mul(eps, s))  # @consistentRef
+        pred = div(noisy, 1 + w * t)  # @consistentPred
+        ref = div(less_noisy, 1 + target * s)  # @consistentRef
+        return mse_loss(pred, ref)  # @mse @consistencyTrain
+  scratchSample: |
+    x, eps = [1., -1.], [0.5, 0.2]
+    w, target = 1., 0.9
+    print(consistency(x, eps, 0.6, 0.5, w, target))
   sample: |
     x, eps = torch.tensor([1., -1.]), torch.tensor([0.5, 0.2])
     w, target = torch.tensor(1., requires_grad=True), torch.tensor(0.9)

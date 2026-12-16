@@ -33,11 +33,16 @@ example:
     def scores(q, k):
         return torch.einsum("bik,bjk->bij", q, k)  # @einsum @contract @keepAxes
   scratch: |
-    import torch
-
-    def scores(q, k):
-        pairs = q[:, :, None, :] * k[:, None, :, :]  # @keepAxes
-        return pairs.sum(dim=-1)  # @einsum @contract
+    def einsum(q, k):
+        out = []
+        for queries, keys in zip(q, k):  # @keepAxes
+            block = [[dot(x, y) for y in keys] for x in queries]  # @contract
+            out.append(block)
+        return out  # @einsum
+  scratchSample: |
+    q = [[[1., 0.], [0., 1.]]]
+    k = [[[1., 2.], [3., 4.], [5., 6.]]]
+    print(einsum(q, k))
   sample: |
     q = torch.tensor([[[1., 0.], [0., 1.]]])
     k = torch.tensor([[[1., 2.], [3., 4.], [5., 6.]]])

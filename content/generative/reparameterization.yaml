@@ -40,7 +40,7 @@ formulas:
     name: 標準正規ノイズ
     symbol: '\epsilon'
     formula: '@self\sim\mathcal N(0,I)'
-    text: 潜在変数と同じ形の独立な標準正規乱数である．例では乱数シードをそろえている．
+    text: 潜在変数と同じ形の独立な標準正規乱数である．例では実装ごとにシードを固定する．PythonとPyTorchでは同じシードでも標本が異なる．
     keywords: noise randn
 
 example:
@@ -52,12 +52,18 @@ example:
         std = (0.5 * logvar).exp()  # @latentStd
         return Normal(mu, std).rsample()  # @reparam @latentNoise
   scratch: |
-    import torch
+    from math import exp
 
     def sample(mu, logvar):  # @latentMean @latentLogVar
-        std = (logvar / 2).exp()  # @latentStd
-        eps = torch.randn_like(mu)  # @latentNoise
-        return mu + std * eps  # @reparam
+        std = [exp(v / 2) for v in logvar]  # @latentStd
+        eps = randn_like(mu)  # @latentNoise
+        return add(mu, mul(std, eps))  # @reparam
+  scratchSample: |
+    from random import seed
+    seed(7)
+    mu = [0., 1.]
+    logvar = [0., -1.]
+    print(sample(mu, logvar))
   sample: |
     torch.manual_seed(7)
     mu = torch.tensor([0., 1.])

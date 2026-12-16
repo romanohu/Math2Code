@@ -26,11 +26,9 @@ example:
         predicted = matrix[:, 1].sum()  # @tp @fp
         return tp / predicted.clamp_min(1)  # @precision
   scratch: |
-    import torch
-
     def precision(y, pred):  # @binaryLabel @binaryDecision
         (_, fp), (_, tp) = confusion(y, pred)  # @tp @fp
-        return tp / (tp + fp).clamp_min(1)  # @precision
+        return tp / clamp_min(tp + fp, 1)  # @precision
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

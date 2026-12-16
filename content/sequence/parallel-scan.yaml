@@ -55,16 +55,14 @@ example:
             d *= 2
         return b  # @parallelScan
   scratch: |
-    import torch
-
     def scan(a, b):  # @scanMap
-        h = torch.zeros_like(b[0])  # @hiddenPrev
+        h = zeros_like(b[0])  # @hiddenPrev
         out = []
         for decay, write in zip(a, b):  # @scanPair
-            carry = decay * h  # @scanDecay
-            h = carry + write  # @scanAdd
+            carry = mul(decay, h)  # @scanDecay
+            h = add(carry, write)  # @scanAdd
             out.append(h)
-        return torch.stack(out)  # @parallelScan
+        return out  # @parallelScan
   sample: |
     a = torch.tensor([[0.5], [0.5], [0.], [1.], [0.5]])
     b = torch.tensor([[2.], [1.], [3.], [2.], [0.]])

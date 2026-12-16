@@ -46,17 +46,20 @@ example:
     def conv(x, w, b):  # @convWindow @kernel @channelBias
         y = F.conv2d(x[None, None], w[None, None], b[None])  # @conv
         return y[0, 0]
+  shared: true
   scratch: |
-    import torch
-
-    def conv(x, w, b):  # @kernel @channelBias
-        h, k = w.shape
-        out = x.new_empty(x.size(0)-h+1, x.size(1)-k+1)
-        for i in range(out.size(0)):
-            for j in range(out.size(1)):
-                patch = x[i:i+h, j:j+k]  # @convWindow
-                out[i, j] = (patch * w).sum() + b  # @conv
+    def conv2d(x, w, b=0.):  # @kernel @channelBias
+        h, k = len(w), len(w[0])
+        out = zeros(len(x) - h + 1, len(x[0]) - k + 1)
+        for i, row in enumerate(out):
+            for j in range(len(row)):
+                patch = [r[j:j + k] for r in x[i:i + h]]  # @convWindow
+                row[j] = dot(flatten(patch), flatten(w)) + b  # @conv
         return out
+  scratchSample: |
+    x = reshape(arange(9), 3, 3)
+    w = [[1., -1.], [1., -1.]]
+    print(conv2d(x, w, 0.))
   sample: |
     x = torch.arange(9.).reshape(3, 3)
     w = torch.tensor([[1., -1.], [1., -1.]])

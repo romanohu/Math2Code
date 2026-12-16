@@ -34,14 +34,10 @@ example:
         scores = z @ z.T  # @nodeSimilarity @dotProduct
         return torch.sigmoid(scores)  # @graphDecoder @sigmoid
   scratch: |
-    import torch
-
     def graph_decode(z):  # @nodeFeatures
-        rows = []
-        for zi in z:
-            scores = torch.stack([(zi * zj).sum() for zj in z])  # @nodeSimilarity @dotProduct
-            rows.append(1 / (1 + (-scores).exp()))  # @sigmoid
-        return torch.stack(rows)  # @graphDecoder
+        scores = matmul(z, transpose(z))  # @nodeSimilarity @dotProduct
+        rows = [[sigmoid(v) for v in row] for row in scores]  # @sigmoid
+        return rows  # @graphDecoder
   sample: |
     z = torch.tensor([[1., 0.], [0., 1.], [-1., 0.]])
     print(graph_decode(z))

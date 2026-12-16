@@ -45,15 +45,15 @@ example:
         biased = scores - slope * delta  # @distanceBias
         return biased.masked_fill(delta < 0, -torch.inf)  # @alibi @causalMask
   scratch: |
-    import torch
+    from math import inf
 
     def alibi(scores, slope=0.5):  # @scores @slope
-        out = torch.full_like(scores, -torch.inf)  # @causalMask
-        for i in range(len(scores)):
+        out = full_like(scores, -inf)  # @causalMask
+        for i, row in enumerate(scores):
             for j in range(i + 1):
                 distance = i - j  # @relativeDistance
                 penalty = slope * distance  # @distanceBias
-                out[i, j] = scores[i, j] - penalty  # @alibi
+                out[i][j] = row[j] - penalty  # @alibi
         return out
   sample: |
     print(alibi(torch.zeros(4, 4)))

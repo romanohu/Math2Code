@@ -26,14 +26,15 @@ example:
         u = F.linear(x, wu.T)  # @upProjection
         return F.linear(F.gelu(g) * u, wo.T)  # @geGlu @gelu @normalCdf @linearOut
   scratch: |
-    import torch
-
     def geglu(x, wg, wu, wo):  # @layerInput
-        gate = x @ wg  # @gateProjection
-        signal = x @ wu  # @upProjection
-        cdf = 0.5 * (1 + torch.erf(gate / 2**0.5))  # @normalCdf
-        hidden = gate * cdf * signal  # @gelu
-        return hidden @ wo  # @geGlu @linearOut
+        gate = linear(x, transpose(wg))  # @gateProjection
+        signal = linear(x, transpose(wu))  # @upProjection
+        hidden = mul([gelu(row) for row in gate], signal)  # @gelu @normalCdf
+        return linear(hidden, transpose(wo))  # @geGlu @linearOut
+  scratchSample: |
+    x = eye(2)
+    w = [[1., -1., 1.], [0., 2., 1.]]
+    print(geglu(x, w, neg(w), transpose(w)))
   sample: |
     x = torch.eye(2)
     w = torch.tensor([[1., -1., 1.], [0., 2., 1.]])

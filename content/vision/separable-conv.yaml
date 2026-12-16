@@ -24,11 +24,14 @@ example:
         spatial = depthwise(x, kernel)  # @depthwise
         return pointwise(spatial, w)  # @depthSeparable @pointwise
   scratch: |
-    import torch
-
     def separable(x, kernel, w):  # @mixKernel
         spatial = depthwise(x, kernel)  # @depthwise
         return pointwise(spatial, w)  # @depthSeparable @pointwise
+  scratchSample: |
+    x = reshape(arange(18), 2, 3, 3)
+    k = [[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]]
+    w = [[1., 1.], [1., -1.]]
+    print(separable(x, k, w))
   sample: |
     x = torch.arange(18.).reshape(2, 3, 3)
     k = torch.tensor([[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]])

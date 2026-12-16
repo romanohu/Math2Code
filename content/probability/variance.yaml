@@ -27,15 +27,10 @@ example:
         diff = x - mean  # @deviation
         return torch.dot(p, diff.square())  # @variance
   scratch: |
-    import torch
-
     def variance(x, p):  # @outcome @probability
-        mean = (p * x).sum()  # @expectation
-        total = 0.0
-        for i in range(len(x)):
-            diff = x[i] - mean  # @deviation
-            total += p[i] * diff * diff  # @variance
-        return total
+        center = expectation(x, p)  # @expectation
+        squared = square(sub(x, center))  # @deviation
+        return dot(p, squared)  # @variance
   sample: |
     x = torch.tensor([1., 2., 3.])
     p = torch.tensor([0.2, 0.3, 0.5])

@@ -39,11 +39,9 @@ example:
         rate = torch.neg(divergence(x))  # @flowDensityRate @divergence
         return torch.add(logp, rate, alpha=h)  # @continuousFlow
   scratch: |
-    import torch
-
     def cnf_step(x, logp, h):  # @odeState @flowDensity @odeStep
-        rate = -divergence(x)  # @flowDensityRate @divergence
-        return logp + h * rate  # @continuousFlow
+        rate = neg(divergence(x))  # @flowDensityRate @divergence
+        return add(logp, h * rate)  # @continuousFlow
   sample: |
     x = torch.tensor([2., 3.])
     print(cnf_step(x, torch.tensor(-2.), 0.01))

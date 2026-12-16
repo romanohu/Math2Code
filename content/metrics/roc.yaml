@@ -34,15 +34,16 @@ example:
         tpr = tp / tp[-1]  # @recall
         return torch.stack([fpr, tpr], dim=1)  # @roc
   scratch: |
-    import torch
-
     def roc(y, p):  # @binaryLabel @binaryProb
         _, tp, fp = counts(y, p)  # @thresholdSet @tp @fp
-        tn = (y == 0).sum() - fp  # @tn
-        fn = (y == 1).sum() - tp
-        fpr = fp / (fp + tn)  # @falseRate
-        tpr = tp / (tp + fn)  # @recall
-        return torch.stack([fpr, tpr], dim=1)  # @roc
+        points = []
+        positives = sum(y)
+        for a, b in zip(tp, fp):
+            tn = len(y) - positives - b  # @tn
+            fpr = b / (b + tn)  # @falseRate
+            tpr = a / positives  # @recall
+            points.append([fpr, tpr])  # @roc
+        return points
   sample: |
     y = torch.tensor([1, 0, 1, 0])
     p = torch.tensor([0.9, 0.7, 0.7, 0.1])

@@ -39,13 +39,9 @@ example:
         xy = roc(y, p)  # @recall @falseRate
         return torch.trapezoid(xy[:, 1], xy[:, 0])  # @rocAuc @trapezoid @rocStep @rocHeight
   scratch: |
-    import torch
-
     def auc(y, p):  # @binaryLabel @binaryProb
-        xy = roc(y, p)  # @recall @falseRate
-        width = xy[1:, 0] - xy[:-1, 0]  # @rocStep
-        height = (xy[1:, 1] + xy[:-1, 1]) / 2  # @rocHeight
-        return (width * height).sum()  # @rocAuc @trapezoid
+        x, y_axis = transpose(roc(y, p))  # @recall @falseRate
+        return trapezoid(y_axis, x)  # @rocAuc @trapezoid @rocStep @rocHeight
   sample: |
     y = torch.tensor([1, 0, 1, 0])
     p = torch.tensor([0.9, 0.7, 0.7, 0.1])

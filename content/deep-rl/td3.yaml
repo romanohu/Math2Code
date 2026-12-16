@@ -43,12 +43,10 @@ example:
         v = torch.minimum(q1, q2)  # @twinMin
         return r + gamma * v.masked_fill(done, 0.)  # @td3 @notTerminal
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def target(r, q1, q2, done, gamma=0.99):  # @reward @firstCritic @secondCritic @gamma
-        v = torch.where(q1 < q2, q1, q2)  # @twinMin
-        return r + gamma * torch.where(done, 0., v)  # @td3 @notTerminal
+        v = [minimum(a, b) for a, b in zip(q1, q2)]  # @twinMin
+        future = masked_fill(v, done, 0.)  # @notTerminal
+        return add(r, mul(future, gamma))  # @td3
   sample: |
     r = torch.tensor([1., 0., 2.])
     q1 = torch.tensor([2., 4., 9.])

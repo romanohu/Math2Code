@@ -53,20 +53,16 @@ example:
         scale = torch.sqrt(2 * limit / curve)  # @trustScale
         return scale * d  # @trpoStep
   scratch: |
-    import torch
+    from math import sqrt
 
     def step(f, g, limit=0.01):  # @fisher @objectiveGrad @klLimit
-        a, b = f[0]
-        c, d = f[1]
-        u, v = g
-        z = torch.stack([d*u - b*v, a*v - c*u])
-        direction = z / (a*d - b*c)  # @naturalGrad
-        fd = (f * direction).sum(1)  # @fisherProduct
-        curve = (direction * fd).sum()  # @trustCurve
+        direction = solve(f, g)  # @naturalGrad
+        fd = mv(f, direction)  # @fisherProduct
+        curve = dot(direction, fd)  # @trustCurve
         if curve <= 0:
-            return torch.zeros_like(g)
-        scale = (2 * limit / curve)**0.5  # @trustScale
-        return scale * direction  # @trpoStep
+            return zeros_like(g)
+        scale = sqrt(2 * limit / curve)  # @trustScale
+        return mul(direction, scale)  # @trpoStep
   sample: |
     f = torch.diag(torch.tensor([0.25, 0.16]))
     g = torch.tensor([0.125, -0.08])

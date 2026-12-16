@@ -28,14 +28,17 @@ example:
 
     def log_density(x, mean, std):  # @normValue @normalMean @normalStd
         return Normal(mean, std).log_prob(x)  # @normalLog @logScale @normalZ
+  shared: true
   scratch: |
-    import torch
-    import math
+    from math import log, pi
 
-    def log_density(x, mean, std):  # @normValue @normalMean @normalStd
+    def normal_log_prob(x, mean, std):  # @normValue @normalMean @normalStd
         z = (x - mean) / std  # @normalZ
-        log_c = -0.5 * math.log(2*math.pi) - std.log()  # @logScale
-        return log_c - 0.5 * z.square()  # @normalLog
+        log_c = -0.5 * log(2 * pi) - log(std)  # @logScale
+        return log_c - 0.5 * z**2  # @normalLog
+  scratchSample: |
+    x = [0., 1., 20.]
+    print([normal_log_prob(v, 0., 1.) for v in x])
   sample: |
     x = torch.tensor([0., 1., 20.])
     print(log_density(x, 0., torch.tensor(1.)))

@@ -78,17 +78,24 @@ example:
 
     def attention(q, k, v):  # @query @key @attnValue
         return F.scaled_dot_product_attention(q, k, v)  # @attention @dot @scores @weights @scale @dimension
+  shared: true
   scratch: |
-    import torch
+    from math import inf, sqrt
 
-    def attention(q, k, v):  # @query @key @attnValue
-        scale = k.size(-1) ** 0.5  # @dimension @scale
-        dot = q @ k.transpose(-2, -1)  # @dot
-        scores = dot / scale  # @scores
-        scores = scores - scores.amax(-1, keepdim=True)  # @weights
-        w = scores.exp()  # @weights
-        w = w / w.sum(-1, keepdim=True)  # @weights
-        return w @ v  # @attention @attnValue
+    def scaled_dot_product_attention(q, k, v, attn_mask=None):  # @query @key @attnValue
+        scale = sqrt(len(k[0]))  # @dimension @scale
+        dots = matmul(q, transpose(k))  # @dot
+        scores = div(dots, scale)  # @scores
+        if attn_mask is not None:
+            for i, row in enumerate(scores):
+                scores[i] = [s if ok else -inf for s, ok in zip(row, attn_mask[i])]
+        weights = [softmax(row) for row in scores]  # @weights
+        return matmul(weights, v)  # @attention @attnValue
+  scratchSample: |
+    q = [[1., 0.], [0., 1.]]
+    k = [[1., 1.], [1., 0.]]
+    v = [[2., 0.], [0., 3.]]
+    print([scaled_dot_product_attention(q, k, v)])
   sample: |
     q = torch.tensor([[[1., 0.], [0., 1.]]])
     k = torch.tensor([[[1., 1.], [1., 0.]]])

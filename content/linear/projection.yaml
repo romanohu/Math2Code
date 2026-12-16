@@ -37,13 +37,11 @@ example:
         coef = num / size.square()  # @projScale
         return coef * u  # @projection
   scratch: |
-    import torch
-
     def project(x, u):  # @directionVec
-        numerator = (u * x).sum()  # @dotProduct
-        denominator = u.square().sum()  # @lTwo
+        numerator = dot(u, x)  # @dotProduct
+        denominator = square(vector_norm(u))  # @lTwo
         scale = numerator / denominator  # @projScale
-        return scale * u  # @projection
+        return mul(u, scale)  # @projection
   sample: |
     x = torch.tensor([3., 1.])
     u = torch.tensor([1., 1.])

@@ -50,15 +50,24 @@ example:
             cell.weight_hh.copy_(wh)
         return cell(x, h)  # @gru @resetGate @updateGate @gruCandidate
   scratch: |
-    import torch
+    from math import tanh
 
     def step(x, h, wx, wh):  # @seqInput @hiddenPrev
-        xr, xz, xn = (x @ wx.T).chunk(3, -1)
-        hr, hz, hn = (h @ wh.T).chunk(3, -1)
-        r = (xr + hr).sigmoid()  # @resetGate
-        z = (xz + hz).sigmoid()  # @updateGate
-        n = (xn + r * hn).tanh()  # @gruCandidate
-        return (1 - z) * n + z * h  # @gru
+        out = []
+        for row, prev in zip(x, h):
+            xr, xz, xn = chunk(linear(row, wx), 3)
+            hr, hz, hn = chunk(linear(prev, wh), 3)
+            r = [sigmoid(v) for v in add(xr, hr)]  # @resetGate
+            z = [sigmoid(v) for v in add(xz, hz)]  # @updateGate
+            n = [tanh(v) for v in add(xn, mul(r, hn))]  # @gruCandidate
+            out.append(lerp(n, prev, z))  # @gru
+        return out
+  scratchSample: |
+    x = [[1., -1.]]
+    h = [[0.5, 0.2]]
+    wx = div(reshape(arange(12), 6, 2), 10)
+    wh = wx[::-1]
+    print(step(x, h, wx, wh))
   sample: |
     x = torch.tensor([[1., -1.]])
     h = torch.tensor([[0.5, 0.2]])

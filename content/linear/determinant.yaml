@@ -37,14 +37,16 @@ example:
 
     def det2(a):  # @twoMatrix
         return torch.linalg.det(a)  # @determinant @diagonalPair @offPair
+  shared: true
   scratch: |
-    import torch
-
-    def det2(matrix):
+    def det(matrix):
         (a, b), (c, d) = matrix  # @twoMatrix
         main = a * d  # @diagonalPair
         other = b * c  # @offPair
         return main - other  # @determinant
+  scratchSample: |
+    a = [[3., 1.], [1., 2.]]
+    print(det(a))
   sample: |
     a = torch.tensor([[3., 1.], [1., 2.]])
     print(det2(a))

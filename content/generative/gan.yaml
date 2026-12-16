@@ -54,12 +54,10 @@ example:
             fake, torch.zeros_like(fake))  # @fakeTerm @fakeScore
         return pos + neg  # @gan
   scratch: |
-    import torch
-
     def discriminator(real, fake):
-        pos = torch.logaddexp(-real, torch.zeros_like(real))  # @realTerm @realScore
-        neg = torch.logaddexp(fake, torch.zeros_like(fake))  # @fakeTerm @fakeScore
-        return pos.mean() + neg.mean()  # @gan
+        pos = binary_cross_entropy_with_logits(real, ones_like(real))  # @realTerm @realScore
+        neg = binary_cross_entropy_with_logits(fake, zeros_like(fake))  # @fakeTerm @fakeScore
+        return mean(pos) + mean(neg)  # @gan
   sample: |
     real = torch.tensor([2., 1.])
     fake = torch.tensor([-2., -1.])

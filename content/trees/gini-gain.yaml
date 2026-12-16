@@ -40,14 +40,13 @@ example:
             return fraction * gini(y[ids], classes)  # @childCost
         return parent - cost(left) - cost(right)  # @giniDrop
   scratch: |
-    import torch
-
     def gini_gain(x, y, t, classes):  # @target @splitCut @count
         left, right = split(x, t)  # @leftChild @rightChild
         gain = gini(y, classes)  # @gini
         for ids in (left, right):
             weight = len(ids) / len(y)  # @childFraction
-            gain = gain - weight * gini(y[ids], classes)  # @childCost
+            if ids:
+                gain -= weight * gini(gather(y, ids), classes)  # @childCost
         return gain  # @giniDrop
   sample: |
     x = torch.tensor([1., 2., 4., 5.])

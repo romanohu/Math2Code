@@ -26,14 +26,14 @@ example:
         matrix = torch.corrcoef(torch.stack([x, y]))  # @cov @stdDev
         return matrix[0, 1]  # @pearson
   scratch: |
-    import torch
-
-    def correlation(x, y):
-        dx, dy = x - x.mean(), y - y.mean()
-        cov = (dx * dy).sum() / (len(x) - 1)  # @cov
-        sx = (dx.square().sum() / (len(x) - 1)).sqrt()  # @stdDev
-        sy = (dy.square().sum() / (len(y) - 1)).sqrt()  # @stdDev
+    def corrcoef(x, y):
+        cov = covariance(x, y)  # @cov
+        sx, sy = std(x, 1), std(y, 1)  # @stdDev
         return cov / (sx * sy)  # @pearson
+  scratchSample: |
+    x = [1., 2., 3.]
+    y = [6., 4., 2.]
+    print(corrcoef(x, y))
   sample: |
     x = torch.tensor([1., 2., 3.])
     y = torch.tensor([6., 4., 2.])

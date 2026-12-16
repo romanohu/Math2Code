@@ -33,12 +33,16 @@ example:
         branch = F.relu(F.linear(x, w, b))  # @residualBranch @affine @relu
         return torch.add(x, branch)  # @residual
   scratch: |
-    import torch
-
     def residual(x, w, b):  # @layerInput
-        z = x @ w.T + b  # @affine
-        branch = torch.where(z > 0, z, 0.)  # @residualBranch @relu
-        return x + branch  # @residual
+        out = []
+        for row in x:
+            z = linear(row, w, b)  # @affine
+            branch = [relu(v) for v in z]  # @residualBranch @relu
+            out.append(add(row, branch))  # @residual
+        return out
+  scratchSample: |
+    x = [[2., -1.]]
+    print(residual(x, mul(eye(2), -1), zeros(2)))
   sample: |
     x = torch.tensor([[2., -1.]])
     print(residual(x, -torch.eye(2), torch.zeros(2)))

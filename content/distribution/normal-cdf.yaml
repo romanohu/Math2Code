@@ -35,11 +35,14 @@ example:
 
     def cdf(x):  # @cdfPoint
         return torch.special.ndtr(x)  # @normalCdf @erf @sqrt
+  shared: true
   scratch: |
-    import torch
+    from math import erf, sqrt
 
-    def cdf(x):  # @cdfPoint
-        area = torch.erf(x / 2**0.5)  # @erf @sqrt
-        return (1 + area) / 2  # @normalCdf
+    def ndtr(x):  # @cdfPoint
+        area = [erf(v / sqrt(2)) for v in x]  # @erf @sqrt
+        return [(1 + a) / 2 for a in area]  # @normalCdf
+  scratchSample: |
+    print(ndtr([-1., 0., 1.]))
   sample: |
     print(cdf(torch.tensor([-1., 0., 1.])))

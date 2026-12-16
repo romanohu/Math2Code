@@ -46,16 +46,19 @@ example:
         score = torch.tanh(h) @ u  # @tanh @additiveScore
         return score.softmax(-1) @ v  # @additiveAttn @softmax
   scratch: |
-    import torch
+    from math import tanh
 
     def additive(q, k, v, wq, wk, u):  # @query @key @attnValue @additiveVector
         out = []
-        for qi in q:
-            h = [(wq @ qi + wk @ kj).tanh() for kj in k]  # @additiveHidden @tanh
-            score = torch.stack([u @ a for a in h])  # @additiveScore
-            w = (score - score.max()).exp()  # @softmax
-            out.append((w[:, None] * v).sum(0) / w.sum())  # @additiveAttn
-        return torch.stack(out)
+        keys = linear(k, wk)
+        for query in linear(q, wq):
+            hidden = []
+            for key in keys:
+                hidden.append([tanh(x) for x in add(query, key)])  # @additiveHidden @tanh
+            scores = mv(hidden, u)  # @additiveScore
+            weights = softmax(scores)  # @softmax
+            out.append(mv(transpose(v), weights))  # @additiveAttn
+        return out
   sample: |
     q = torch.eye(2)
     k = torch.eye(3)

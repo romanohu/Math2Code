@@ -53,16 +53,14 @@ example:
         weights = (q @ k.T) * mask.tril()  # @prevMemory @kvWrite
         return weights @ v  # @fastRead @retention
   scratch: |
-    import torch
-
     def retention(q, k, v, gamma):  # @query @key @attnValue
-        s = q.new_zeros(k.size(1), v.size(1))  # @prevMemory
+        s = zeros(len(k[0]), len(v[0]))  # @prevMemory
         out = []
         for qt, kt, vt in zip(q, k, v):
-            write = kt[:, None] * vt  # @kvWrite
-            s = gamma * s + write  # @retention @retentionDecay
-            out.append(qt @ s)  # @fastRead
-        return torch.stack(out)
+            write = outer(kt, vt)  # @kvWrite
+            s = add(mul(s, gamma), write)  # @retention @retentionDecay
+            out.append(mv(transpose(s), qt))  # @fastRead
+        return out
   sample: |
     q = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
     k = torch.tensor([[1., 0.], [0., 1.], [1., 0.]])

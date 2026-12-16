@@ -42,13 +42,12 @@ example:
 
     def dot(x, y):  # @leftVector @rightVector
         return torch.dot(x, y)  # @dotProduct @pair @length
+  shared: true
   scratch: |
-    import torch
-
     def dot(x, y):  # @leftVector @rightVector
-        total = x.new_zeros(())
+        total = 0.0
         for i in range(len(x)):  # @length
-            total = total + x[i] * y[i]  # @pair
+            total += x[i] * y[i]  # @pair
         return total  # @dotProduct
   sample: |
     x = torch.tensor([1., 2., 3.])

@@ -50,13 +50,19 @@ example:
         gate = F.linear(h, up).sigmoid()  # @channelGate @seExpand @sigmoid
         return x * gate[:, :, None, None]  # @seBlock
   scratch: |
-    import torch
-
     def se_block(x, down, up):  # @pixel @seReduce @seExpand
-        z = gap(x)  # @globalPool
-        h = (z @ down.T).clamp_min(0)  # @relu @seReduce
-        gate = 1 / (1 + (-(h @ up.T)).exp())  # @channelGate @seExpand @sigmoid
-        return torch.einsum("nchw,nc->nchw", x, gate)  # @seBlock
+        z = adaptive_avg_pool2d(x)  # @globalPool
+        out = []
+        for image, features in zip(x, z):
+            h = [relu(v) for v in linear(features, down)]  # @relu @seReduce
+            gate = [sigmoid(v) for v in linear(h, up)]  # @channelGate @seExpand @sigmoid
+            out.append([mul(plane, g) for plane, g in zip(image, gate)])  # @seBlock
+        return out
+  scratchSample: |
+    x = reshape(arange(8), 1, 2, 2, 2)
+    down = [[-1., 1.]]
+    up = [[0.5], [-0.5]]
+    print(se_block(x, down, up))
   sample: |
     x = torch.arange(8.).reshape(1, 2, 2, 2)
     down = torch.tensor([[-1., 1.]])

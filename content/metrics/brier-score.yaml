@@ -25,11 +25,8 @@ example:
     def brier(p, y):  # @binaryProb @binaryLabel
         return F.mse_loss(p, y.to(p.dtype))  # @brier @average
   scratch: |
-    import torch
-
     def brier(p, y):  # @binaryProb @binaryLabel
-        err = p - y.to(p.dtype)
-        return (err * err).sum() / len(y)  # @brier @average
+        return mse_loss(p, y)  # @brier @average
   sample: |
     y = torch.tensor([1, 0])
     print(brier(torch.tensor([0.9, 0.1]), y))

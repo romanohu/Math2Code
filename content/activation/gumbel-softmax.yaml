@@ -34,13 +34,12 @@ example:
         g = Gumbel(0., 1.).icdf(u)  # @gumbelNoise
         return torch.softmax((z + g) / tau, dim=-1)  # @gumbel @softmax
   scratch: |
-    import torch
+    from math import log
 
     def relax(z, u, tau=0.5):  # @logit @temperature
-        g = -(-u.log()).log()  # @gumbelNoise
-        scores = (z + g) / tau
-        ex = (scores - scores.max()).exp()
-        return ex / ex.sum()  # @gumbel @softmax
+        g = [-log(-log(v)) for v in u]  # @gumbelNoise
+        scores = [(x + noise) / tau for x, noise in zip(z, g)]
+        return softmax(scores)  # @gumbel @softmax
   sample: |
     z = torch.tensor([1., 0., 0.5])
     u = torch.tensor([0.2, 0.8, 0.6])

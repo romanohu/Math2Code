@@ -50,19 +50,25 @@ example:
             rnn.weight_hh_l0_reverse.copy_(ub)
         return rnn(x)[0]  # @biRnn @biConcat @tanh
   scratch: |
-    import torch
+    from math import tanh
 
     def bidirectional(x, wf, uf, wb, ub):  # @seqInput
         def run(seq, w, u):
-            h = x.new_zeros(len(u))
+            h = zeros(len(u))
             out = []
             for v in seq:
-                h = (w @ v + u @ h).tanh()  # @tanh
+                h = [tanh(z) for z in add(mv(w, v), mv(u, h))]  # @tanh
                 out.append(h)
-            return torch.stack(out)
+            return out
+
         left = run(x, wf, uf)  # @biForward
-        right = run(x.flip(0), wb, ub).flip(0)  # @biReverse
-        return torch.cat([left, right], -1)  # @biRnn @biConcat
+        right = run(x[::-1], wb, ub)[::-1]  # @biReverse
+        return [a + b for a, b in zip(left, right)]  # @biRnn @biConcat
+  scratchSample: |
+    x = [[1.], [0.], [-1.]]
+    w = [[1.], [-0.5]]
+    u = mul(eye(2), 0.5)
+    print(bidirectional(x, w, u, neg(w), u))
   sample: |
     x = torch.tensor([[1.], [0.], [-1.]])
     w = torch.tensor([[1.], [-0.5]])

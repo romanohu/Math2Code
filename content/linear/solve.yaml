@@ -35,14 +35,17 @@ example:
     def solve2(a, rhs):  # @coeffMatrix @rhs
         return torch.linalg.solve(a, rhs)  # @solve @determinant
   scratch: |
-    import torch
-
-    def solve2(matrix, rhs):
+    def solve(matrix, rhs):
         (a, b), (c, d) = matrix  # @coeffMatrix
         u, v = rhs  # @rhs
-        det = a * d - b * c  # @determinant
-        numer = torch.stack([u*d - b*v, a*v - u*c])
-        return numer / det  # @solve
+        denom = det(matrix)  # @determinant
+        x = det([[u, b], [v, d]]) / denom  # @solve
+        y = det([[a, u], [c, v]]) / denom  # @solve
+        return [x, y]
+  scratchSample: |
+    a = [[3., 1.], [1., 2.]]
+    b = [5., 5.]
+    print(solve(a, b))
   sample: |
     a = torch.tensor([[3., 1.], [1., 2.]])
     b = torch.tensor([5., 5.])

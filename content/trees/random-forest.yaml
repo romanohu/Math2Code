@@ -38,13 +38,12 @@ example:
         votes = F.one_hot(predictions, classes).sum(dim=0)  # @treeVote
         return votes.argmax(-1)  # @randomForest
   scratch: |
-    import torch
-
     def forest(predictions, classes):  # @treeClass @bagCount
-        counts = []
-        for c in range(classes):
-            counts.append((predictions == c).sum(0))  # @treeVote
-        return torch.stack(counts).argmax(0)  # @randomForest
+        out = []
+        for votes in transpose(predictions):
+            counts = bincount(votes, minlength=classes)  # @treeVote
+            out.append(argmax(counts))  # @randomForest
+        return out
   sample: |
     trees = torch.tensor([[0, 2], [1, 2], [0, 0]])
     print(forest(trees, 3))

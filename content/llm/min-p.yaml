@@ -45,15 +45,10 @@ example:
         weights = p.masked_fill(p < cutoff, 0.)  # @minSet
         return weights / weights.sum()  # @minP @truncated
   scratch: |
-    import torch
-
     def min_p(p, ratio):  # @probability @minRatio
         cutoff = ratio * max(p)  # @peakProb
-        weights = torch.zeros_like(p)
-        for i, value in enumerate(p):
-            if value >= cutoff:  # @minSet
-                weights[i] = value
-        return weights / sum(weights)  # @minP @truncated
+        weights = [v if v >= cutoff else 0. for v in p]  # @minSet
+        return div(weights, sum(weights))  # @minP @truncated
   sample: |
     p = torch.tensor([0.1, 0.25, 0.5, 0.15])
     print(min_p(p, 0.4))

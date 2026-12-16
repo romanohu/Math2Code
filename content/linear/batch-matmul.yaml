@@ -27,11 +27,15 @@ example:
     def batch_mm(a, b):  # @batchSlice
         return torch.bmm(a, b)  # @batchedProduct @matrixProduct @innerSize
   scratch: |
-    import torch
-
-    def batch_mm(a, b):
-        terms = a[:, :, :, None] * b[:, None, :, :]  # @batchSlice @matrixProduct
-        return terms.sum(dim=2)  # @batchedProduct @innerSize
+    def bmm(a, b):
+        out = []
+        for left, right in zip(a, b):  # @batchSlice
+            out.append(matmul(left, right))  # @matrixProduct @innerSize
+        return out  # @batchedProduct
+  scratchSample: |
+    a = reshape(arange(8.), 2, 2, 2)
+    b = [[[1.], [0.]], [[0.], [1.]]]
+    print(bmm(a, b))
   sample: |
     a = torch.arange(8.).reshape(2, 2, 2)
     b = torch.tensor([[[1.], [0.]], [[0.], [1.]]])

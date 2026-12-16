@@ -60,17 +60,13 @@ example:
         mean = p.mean(0)  # @routerMean
         return alpha * n * torch.dot(f, mean)  # @moeBalance
   scratch: |
-    import torch
-
     def balance(logits, alpha=0.01):  # @balanceWeight
-        t, n = logits.shape  # @expertCount
-        weights = (logits - logits.amax(1, keepdim=True)).exp()  # @softmax
-        p = weights / weights.sum(1, keepdim=True)  # @routerProb
-        count = logits.new_zeros(n)
-        for row in p:
-            count[row.argmax()] += 1  # @dispatchRate
-        mean = p.sum(0) / t  # @routerMean
-        return alpha * n * sum((count / t) * mean)  # @moeBalance
+        t, n = len(logits), len(logits[0])  # @expertCount
+        p = [softmax(row) for row in logits]  # @softmax @routerProb
+        hits = [one_hot(argmax(row), n) for row in p]
+        rates = [mean(col) for col in transpose(hits)]  # @dispatchRate
+        avg = [mean(col) for col in transpose(p)]  # @routerMean
+        return alpha * n * dot(rates, avg)  # @moeBalance
   sample: |
     logits = torch.tensor([[2., 0.], [1., 0.], [0., 1.]])
     print(balance(logits))

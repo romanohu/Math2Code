@@ -52,19 +52,14 @@ example:
         cov = torch.cholesky_inverse(lower)  # @bayesCov
         return mean, cov  # @linearPosterior
   scratch: |
-    import torch
-
     def bayes_linear(x, y, tau0=1., var=1.):  # @layerInput @responseVector @priorPrecision @observationVariance
-        eye = torch.eye(x.size(1), dtype=x.dtype, device=x.device)
-        precision = tau0 * eye
-        rhs = x.new_zeros(x.size(1))
-        for row, target in zip(x, y):
-            precision += row[:, None] * row[None, :] / var  # @weightPrecision @gramMatrix
-            rhs += row * target / var  # @featureResponse
-        lower = torch.linalg.cholesky(precision)  # @cholesky
-        inv_l = torch.linalg.solve_triangular(lower, eye, upper=False)
-        cov = inv_l.T @ inv_l  # @bayesCov
-        mean = cov @ rhs  # @bayesMean
+        prior = mul(eye(len(x[0])), tau0)
+        gram = matmul(transpose(x), x)  # @gramMatrix
+        precision = add(prior, div(gram, var))  # @weightPrecision
+        rhs = div(mv(transpose(x), y), var)  # @featureResponse
+        lower = cholesky(precision)  # @cholesky
+        mean = cholesky_solve(rhs, lower)  # @bayesMean
+        cov = cholesky_inverse(lower)  # @bayesCov
         return mean, cov  # @linearPosterior
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])

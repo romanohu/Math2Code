@@ -56,13 +56,11 @@ example:
         ul = lose - ref_lose.detach()  # @implicitLose @responseLog @refLog
         return -F.logsigmoid(beta * (uw - ul))  # @dpo @sigmoid
   scratch: |
-    import torch
-
     def dpo(win, lose, ref_win, ref_lose, beta=0.1):  # @dpoBeta
-        uw = win - ref_win.detach()  # @implicitWin @responseLog @refLog
-        ul = lose - ref_lose.detach()  # @implicitLose @responseLog @refLog
+        uw = win - ref_win  # @implicitWin @responseLog @refLog
+        ul = lose - ref_lose  # @implicitLose @responseLog @refLog
         z = beta * (uw - ul)
-        return (-z).clamp_min(0) + (-z.abs()).exp().log1p()  # @dpo @sigmoid
+        return -logsigmoid(z)  # @dpo @sigmoid
   sample: |
     win, lose = torch.tensor([-2., -4.])
     ref_win, ref_lose = torch.tensor([-3., -3.])

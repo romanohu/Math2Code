@@ -44,13 +44,14 @@ example:
         mixture = MixtureSameFamily(Categorical(weights), components)
         return mixture.log_prob(x).exp()  # @gmm
   scratch: |
-    import torch
-    import math
+    from math import exp
 
     def density(x, weights, means, stds):  # @mixtureWeight @normalMean @normalStd
-        z = (x[:, None] - means) / stds
-        pdf = (-0.5 * z.square()).exp() / (math.sqrt(2*math.pi) * stds)  # @componentDensity @normalPdf
-        return (weights * pdf).sum(-1)  # @gmm
+        out = []
+        for v in x:
+            pdf = [exp(normal_log_prob(v, m, s)) for m, s in zip(means, stds)]  # @componentDensity @normalPdf
+            out.append(dot(weights, pdf))  # @gmm
+        return out
   sample: |
     x = torch.tensor([-2., 0., 2.])
     weights = torch.tensor([0.25, 0.75])

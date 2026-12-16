@@ -32,14 +32,12 @@ example:
         loss = F.cross_entropy(logits, actions, reduction="none")  # @chosenLogProb
         return (weight * loss).mean()  # @iqlPolicy @average
   scratch: |
-    import torch
+    from math import exp
 
     def iql_policy(logits, actions, q, v, beta):  # @iqlQ @value
-        with torch.no_grad():
-            w = torch.exp(beta * (q - v))  # @iqlDiff @iqlWeight
-        chosen = logits.gather(1, actions[:, None]).squeeze(1)
-        logp = chosen - torch.logsumexp(logits, dim=-1)  # @chosenLogProb
-        return -(w * logp).sum() / len(actions)  # @iqlPolicy @average
+        weights = [exp(beta * d) for d in sub(q, v)]  # @iqlDiff @iqlWeight
+        loss = cross_entropy(logits, actions, reduction="none")  # @chosenLogProb
+        return mean(mul(weights, loss))  # @iqlPolicy @average
   sample: |
     logits = torch.tensor([[2., 0.], [0., 1.]])
     actions = torch.tensor([0, 1])

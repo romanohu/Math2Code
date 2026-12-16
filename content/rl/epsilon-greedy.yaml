@@ -43,17 +43,10 @@ example:
         best = F.one_hot(q.argmax(), k).to(q.dtype)  # @greedyChoice
         return (1 - eps)*best + eps/k  # @epsilonGreedy
   scratch: |
-    import torch
-
     def policy(q, eps=0.3):  # @exploreRate @current
         k = len(q)  # @actionsCount
-        best = 0
-        for i in range(1, k):
-            if q[i] > q[best]:
-                best = i  # @greedyChoice
-        p = q.new_full((k,), eps/k)
-        p[best] += 1 - eps  # @epsilonGreedy
-        return p
+        best = one_hot(argmax(q), k)  # @greedyChoice
+        return [eps / k + (1 - eps) * hit for hit in best]  # @epsilonGreedy
   sample: |
     q = torch.tensor([0.3, 0.8, 0.4])
     print(policy(q))

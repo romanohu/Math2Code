@@ -49,17 +49,14 @@ example:
         votes = F.one_hot(labels[ids], classes).sum(1)  # @neighborVote
         return votes.argmax(-1)  # @knn
   scratch: |
-    import torch
-
     def knn(x, train, labels, k, classes):  # @featureVector @referencePoint @target @knnK
+        distances = cdist(x, train)  # @pairDistance
         out = []
-        for row in distances(x, train):  # @pairDistance
-            ids = row.argsort(stable=True)[:k]  # @nearestIds
-            counts = labels.new_zeros(classes)
-            for j in ids:
-                counts[labels[j]] += 1  # @neighborVote
-            out.append(counts.argmax())  # @knn
-        return torch.stack(out)
+        for row in distances:
+            ids = argsort(row)[:k]  # @nearestIds
+            votes = bincount(gather(labels, ids), minlength=classes)  # @neighborVote
+            out.append(argmax(votes))  # @knn
+        return out
   sample: |
     train = torch.tensor([[0.], [1.], [3.], [4.]])
     labels = torch.tensor([0, 0, 1, 1])

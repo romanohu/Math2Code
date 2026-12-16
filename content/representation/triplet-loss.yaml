@@ -50,12 +50,19 @@ example:
             a, p, n, distance_function=squared,
             margin=margin, reduction="none")  # @triplet @posDistance @negDistance @positivePart
   scratch: |
-    import torch
-
     def triplet(a, p, n, margin):  # @tripletMargin
-        pos = ((a - p)**2).sum(-1)  # @posDistance @euclidean
-        neg = ((a - n)**2).sum(-1)  # @negDistance @euclidean
-        return (pos - neg + margin).clamp_min(0)  # @triplet @positivePart
+        return triplet_margin_with_distance_loss(a, p, n, squared, margin)  # @triplet
+
+    def squared(x, y):
+        return square(vector_norm(sub(x, y)))  # @euclidean
+
+    def triplet_margin_with_distance_loss(a, p, n, distance_function, margin):
+        losses = []
+        for anchor, near, far in zip(a, p, n):
+            pos = distance_function(anchor, near)  # @posDistance
+            neg = distance_function(anchor, far)  # @negDistance
+            losses.append(clamp_min(pos - neg + margin, 0.))  # @positivePart
+        return losses
   sample: |
     a = torch.tensor([[1., 0.], [1., 0.]])
     p = torch.tensor([[0.8, 0.6], [0., 1.]])

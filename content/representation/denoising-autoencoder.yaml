@@ -44,13 +44,11 @@ example:
         out = encode_decode(noisy, we, be, wd, bd)  # @cleanDecode @aeCode @aeDecode
         return F.mse_loss(out, x)  # @denoiseAE @mse
   scratch: |
-    import torch
-
     def denoise(x, mask, we, wd):
-        noisy = x * mask  # @corruptInput
-        be, bd = x.new_zeros(we.size(0)), x.new_zeros(wd.size(0))
+        noisy = [mul(row, mask) for row in x]  # @corruptInput
+        be, bd = zeros(len(we)), zeros(len(wd))
         out = encode_decode(noisy, we, be, wd, bd)  # @cleanDecode @aeCode @aeDecode
-        return (out - x).square().mean()  # @denoiseAE @mse
+        return mse_loss(flatten(out), flatten(x))  # @denoiseAE @mse
   sample: |
     x = torch.tensor([[1., 2., 3.], [1., 1., 4.]])
     mask = torch.tensor([True, True, False])

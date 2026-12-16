@@ -29,10 +29,11 @@ example:
         s = torch.sigmoid(x)  # @sigmoid
         return torch.autograd.grad(s.sum(), x)[0]  # @sigmoidGrad @sigmoidComplement
   scratch: |
-    import torch
-
     def slopes(x):  # @actX
-        s = 1 / (1 + (-x).exp())  # @sigmoid
-        return s * (1 - s)  # @sigmoidGrad @sigmoidComplement
+        p = [sigmoid(v) for v in x]  # @sigmoid
+        return grad(p)  # @sigmoidGrad
+
+    def grad(p):
+        return [s * (1 - s) for s in p]  # @sigmoidGrad @sigmoidComplement
   sample: |
     print(slopes(torch.tensor([-4., 0., 4.])))

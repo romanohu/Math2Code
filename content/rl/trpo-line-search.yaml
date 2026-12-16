@@ -60,26 +60,38 @@ example:
                 return z
         return old
   scratch: |
-    import torch
+    from math import exp, sqrt
 
     def search(old, act, adv, limit=0.01):  # @oldTheta @action @adv @klLimit
-        p = old.sigmoid()  # @old
+        p = sigmoid(old)  # @old
+        log_p = log_probs([1 - p, p])
         f = p * (1 - p)  # @fisher
-        g = ((act - p) * adv).mean()  # @objectiveGrad
+        g = grad(p, act, adv)  # @objectiveGrad
         if g == 0 or f == 0:
             return old
         d = g / f  # @naturalGrad
-        step = d * (2 * limit / (d*f*d))**0.5  # @trpoStep @trustScale @trustCurve
+        step = d * sqrt(2 * limit / (d * f * d))  # @trpoStep @trustScale @trustCurve
         for j in range(10):
-            z = old + step  # @trpoSearch
-            q = z.sigmoid()  # @policy
-            ratio = torch.where(act > 0, q/p, (1-q)/(1-p))  # @ratio
-            gain = (ratio * adv).mean()  # @surrogate
-            kl = p*(p/q).log() + (1-p)*((1-p)/(1-q)).log()  # @policyKl
-            if kl <= limit and gain > adv.mean():  # @klAccept @gainAccept
+            z = old + 0.5**j * step  # @trpoSearch @shrink
+            q = sigmoid(z)  # @policy
+            log_q = log_probs([1 - q, q])
+            kl = kl_divergence(log_p, log_q)  # @policyKl
+            if kl > limit:  # @klAccept
+                continue
+            diff = [log_prob(log_q, a) - log_prob(log_p, a) for a in act]
+            ratio = [exp(v) for v in diff]  # @ratio
+            gain = mean(mul(ratio, adv))  # @surrogate
+            if gain > mean(adv):  # @gainAccept
                 return z
-            step *= 0.5  # @shrink
         return old
+
+    def grad(p, act, adv):
+        return mean([(a - p) * v for a, v in zip(act, adv)])  # @objectiveGrad
+  scratchSample: |
+    old = logit(0.25)
+    act = [0., 0., 0., 1.]
+    adv = [-1., -1., -1., 3.]
+    print(sigmoid(search(old, act, adv)))
   sample: |
     old = torch.logit(torch.tensor(0.25))
     act = torch.tensor([0., 0., 0., 1.])

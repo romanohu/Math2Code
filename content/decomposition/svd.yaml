@@ -45,14 +45,10 @@ example:
         u, s, vh = torch.linalg.svd(a, full_matrices=False)  # @leftBasis @singularValues @rightBasis @sqrt
         return s, (u * s) @ vh  # @svd
   scratch: |
-    import torch
-
     def decompose(a):  # @svd
-        eig, vectors = torch.linalg.eigh(a.T @ a)
-        v = vectors.flip(1)  # @rightBasis
-        s = eig.flip(0).sqrt()  # @singularValues @sqrt
-        u = (a @ v) / s  # @leftBasis
-        return s, u @ torch.diag(s) @ v.T  # @svd
+        u, s, vh = svd(a)  # @leftBasis @singularValues @rightBasis @sqrt
+        scaled = matmul(u, diag(s))  # @leftBasis @singularValues
+        return s, matmul(scaled, vh)  # @rightBasis @svd
   sample: |
     a = torch.tensor([[3., 1.], [1., 3.], [0., 0.]])
     print(decompose(a))

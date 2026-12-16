@@ -46,12 +46,11 @@ example:
         u = target - pred  # @signedError
         return torch.maximum(tau * u, (tau - 1) * u)  # @pinball @asymWeight
   scratch: |
-    import torch
-
     def pinball(pred, target, tau):  # @truth @pred @asymLevel
-        u = target - pred  # @signedError
-        weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
-        return weight * u.abs()  # @pinball
+        u = sub(target, pred)  # @signedError
+        positive = mul(u, tau)  # @asymWeight
+        negative = mul(u, tau - 1)  # @asymWeight
+        return [maximum(a, b) for a, b in zip(positive, negative)]  # @pinball
   sample: |
     pred = torch.tensor([0., 1., 2.])
     target = torch.ones(3)

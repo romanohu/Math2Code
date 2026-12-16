@@ -54,16 +54,20 @@ example:
         e = torch.add(hit, e, alpha=gamma*lam)  # @eligibility @traceCarry
         return torch.addcmul(q, e, td, value=lr), e  # @sarsaLambda
   scratch: |
-    import torch
-
     def update(q, e, s, a, r, ns, na, done,  # @current @reward @sarsaAction
                lr=0.1, gamma=0.99, lam=0.8):  # @rate @gamma @lambda
-        value = 0. if done else q[ns, na]  # @nextChosen
+        value = 0. if done else q[ns][na]  # @nextChosen
         target = r + gamma * value  # @sarsaTarget
-        td = target - q[s, a]  # @sarsaTd
-        e = gamma * lam * e  # @traceCarry
-        e[s, a] += 1  # @visitIndicator @eligibility
-        return q + lr * td * e, e  # @sarsaLambda
+        td = target - q[s][a]  # @sarsaTd
+        e = mul(e, gamma * lam)  # @traceCarry
+        e[s][a] += 1  # @visitIndicator @eligibility
+        return addcmul(q, e, td, value=lr), e  # @sarsaLambda
+  scratchSample: |
+    q = [[0.5, 0.1, 0.2], [0.3, 0.8, 0.4]]
+    e = zeros_like(q)
+    e[1][1] = 1.
+    print(update(q, e, 0, 0, 1., 1, 2, False))
+    print(update(q, e, 0, 0, 1., 1, 2, False, lam=0.))
   sample: |
     q = torch.tensor([[0.5, 0.1, 0.2], [0.3, 0.8, 0.4]])
     e = torch.zeros_like(q)

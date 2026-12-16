@@ -52,13 +52,17 @@ example:
         estimate = F.linear(noisy, pred)  # @latentDenoise
         return noise_loss(estimate, eps)  # @ldm @mse
   scratch: |
-    import torch
-
     def latent_loss(x, encoder, pred, abar, eps):  # @cleanSample @diffusionNoise @diffusionTime
-        z = (x @ encoder.T).detach()  # @latentCode
+        z = linear(x, encoder)  # @latentCode
         noisy = diffuse(z, abar, eps)  # @noisyLatent @signalCoeff @noiseCoeff
-        estimate = noisy @ pred.T  # @latentDenoise
+        estimate = linear(noisy, pred)  # @latentDenoise
         return noise_loss(estimate, eps)  # @ldm @mse
+  scratchSample: |
+    x = [[1., 1., 0., 2.]]
+    encoder = [[0.5, 0.5, 0., 0.], [0., 0., 0.5, 0.5]]
+    pred = eye(2)
+    eps = [[1., -1.]]
+    print(latent_loss(x, encoder, pred, 0.64, eps))
   sample: |
     x = torch.tensor([[1., 1., 0., 2.]])
     encoder = torch.tensor([[0.5, 0.5, 0., 0.], [0., 0., 0.5, 0.5]])

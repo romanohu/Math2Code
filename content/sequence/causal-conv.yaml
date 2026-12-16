@@ -46,18 +46,16 @@ example:
         w = k.flip(0)[None, None, :]  # @timeKernel
         return F.conv1d(seq[None, None], w, dilation=d)[0, 0]  # @causalConv
   scratch: |
-    import torch
-
     def causal_conv(x, k, d=1):  # @dilation
         out = []
         for t in range(len(x)):
-            y = x.new_zeros(())
+            y = 0.
             for lag, weight in enumerate(k):  # @timeKernel @kernelWidth
                 s = t - d * lag  # @causalSample
                 if s >= 0:  # @leftPad
-                    y = y + weight * x[s]
+                    y += weight * x[s]
             out.append(y)
-        return torch.stack(out)  # @causalConv
+        return out  # @causalConv
   sample: |
     x = torch.tensor([1., 2., 3., 4., 5.])
     print(causal_conv(x, torch.tensor([1., -0.5]), d=2))

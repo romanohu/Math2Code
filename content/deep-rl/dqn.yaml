@@ -59,16 +59,13 @@ example:
             y = rewards + gamma * future  # @dqnTarget @reward
         return F.mse_loss(pred, y)  # @dqn @mse
   scratch: |
-    import torch
-
     def dqn_loss(q, actions, next_target, rewards,
                  terminal, gamma=0.99):  # @gamma
-        idx = torch.arange(len(q), device=q.device)
-        pred = q[idx, actions]  # @chosenQ @action @state
-        best = next_target.detach().max(1).values  # @targetMax
-        future = torch.where(terminal, 0., best)  # @notTerminal
-        y = rewards.detach() + gamma * future  # @dqnTarget @reward
-        return (pred - y).square().mean()  # @dqn @mse
+        pred = [row[a] for row, a in zip(q, actions)]  # @chosenQ @action @state
+        best = [max(row) for row in next_target]  # @targetMax
+        future = masked_fill(best, terminal, 0.)  # @notTerminal
+        y = add(rewards, mul(future, gamma))  # @dqnTarget @reward
+        return mse_loss(pred, y)  # @dqn @mse
   sample: |
     q = torch.tensor([[2., 1.], [0., 3.]])
     a = torch.tensor([0, 1])

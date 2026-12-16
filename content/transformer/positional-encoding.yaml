@@ -50,16 +50,16 @@ example:
         pair = torch.stack((angle.sin(), angle.cos()), -1)  # @positional
         return pair.flatten(1)
   scratch: |
-    import torch
+    from math import cos, sin
 
     def positions(length, d):  # @modelWidth
-        out = torch.empty(length, d)
+        out = zeros(length, d)
         for i in range(d // 2):
-            freq = 10000. ** (-2 * i / d)  # @angularFreq
-            p = torch.arange(length)  # @position
-            angle = p * freq  # @phase
-            out[:, 2*i] = angle.sin()  # @positional
-            out[:, 2*i+1] = angle.cos()  # @positional
+            freq = 10000.**(-2 * i / d)  # @angularFreq
+            for p in range(length):  # @position
+                angle = p * freq  # @phase
+                out[p][2 * i] = sin(angle)  # @positional
+                out[p][2 * i + 1] = cos(angle)  # @positional
         return out
   sample: |
     print(positions(3, 4))

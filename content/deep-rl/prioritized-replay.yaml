@@ -50,13 +50,11 @@ example:
         priority = td.abs() + eps  # @priority
         return torch.softmax(alpha * priority.log(), 0)  # @per
   scratch: |
-    import torch
+    from math import log
 
-    @torch.no_grad()
     def replay_probs(td, alpha=0.6, eps=1e-6):  # @replayError @replayAlpha @replayEps
-        priority = td.abs() + eps  # @priority
-        weights = priority ** alpha
-        return weights / weights.sum()  # @per
+        priority = [abs(v) + eps for v in td]  # @priority
+        return softmax([alpha * log(x) for x in priority])  # @per
   sample: |
     td = torch.tensor([-1., 0., 4.])
     print(replay_probs(td))

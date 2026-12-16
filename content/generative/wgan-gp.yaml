@@ -50,13 +50,17 @@ example:
         norm = torch.linalg.vector_norm(g, dim=1)  # @lTwo
         return weight * (norm - 1).square().mean()  # @wganGp
   scratch: |
-    import torch
-
     def penalty(x, fake, u, weight=10.):  # @gradPenalty
-        mid = u*x + (1 - u)*fake.detach()  # @interpolated
-        g = mid  # @criticGrad
-        norm = g.square().sum(1).sqrt()  # @lTwo
-        return weight * ((norm - 1)**2).sum() / len(g)  # @wganGp
+        norms = []
+        for real, generated, weight_u in zip(x, fake, u):
+            mid = lerp(generated, real, weight_u[0])  # @interpolated
+            g = grad(mid)  # @criticGrad
+            norms.append(vector_norm(g))  # @lTwo
+        return weight * mean([square(v - 1) for v in norms])  # @wganGp
+
+    def grad(x):
+        # d (x² / 2) / dx = x
+        return x  # @criticGrad
   sample: |
     x = torch.tensor([[2., 0.], [0., 2.]])
     fake = torch.zeros_like(x)

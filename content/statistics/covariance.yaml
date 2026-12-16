@@ -27,13 +27,13 @@ example:
     def covariance(x, y):
         pairs = torch.stack([x, y])  # @residualObs @secondDeviation
         return torch.cov(pairs, correction=1)[0, 1]  # @cov @numSamples
+  shared: true
   scratch: |
-    import torch
-
     def covariance(x, y):
-        dx = x - x.mean()  # @residualObs
-        dy = y - y.mean()  # @secondDeviation
-        return (dx * dy).sum() / (len(x) - 1)  # @cov @numSamples
+        mx, my = mean(x), mean(y)
+        dx = [v - mx for v in x]  # @residualObs
+        dy = [v - my for v in y]  # @secondDeviation
+        return dot(dx, dy) / (len(x) - 1)  # @cov @numSamples
   sample: |
     x = torch.tensor([1., 2., 3.])
     y = torch.tensor([6., 4., 2.])

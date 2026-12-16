@@ -37,15 +37,13 @@ example:
         kl = kl_divergence(q, p).sum(-1)  # @gaussianKl
         return (rec + kl).mean()  # @vae
   scratch: |
-    import torch
-
     def vae(logits, x, mu, logvar):
-        zeros = torch.zeros_like(logits)
-        nll = torch.logaddexp(zeros, logits) - x * logits  # @decoder @bce
-        rec = nll.sum(-1)  # @reconstruction
-        terms = mu.square() + logvar.exp() - 1 - logvar
-        kl = 0.5 * terms.sum(-1)  # @gaussianKl
-        return (rec + kl).sum() / len(x)  # @vae
+        rec = []
+        for row, target in zip(logits, x):
+            nll = binary_cross_entropy_with_logits(row, target)  # @decoder @bce
+            rec.append(sum(nll))  # @reconstruction
+        kl = kl_normal(mu, logvar)  # @gaussianKl
+        return mean(add(rec, kl))  # @vae
   sample: |
     logits = torch.tensor([[2., -1.], [0., 1.]])
     x = torch.tensor([[1., 0.], [0., 1.]])

@@ -48,13 +48,9 @@ example:
         g = torch.sigmoid(s)  # @inputGateSSM @sigmoid @selectDelta
         return torch.lerp(h, x, g)  # @ssmRetention @ssmGate
   scratch: |
-    import torch
-
     def gated(h, x, s):  # @hiddenPrev @seqInput @stepLogit
-        dt = s.clamp_min(0) + (-s.abs()).exp().log1p()  # @selectDelta
-        keep = (-dt).exp()  # @ssmRetention
-        g = -(-dt).expm1()  # @inputGateSSM @sigmoid
-        return keep * h + g * x  # @ssmGate
+        g = [sigmoid(v) for v in s]  # @inputGateSSM @sigmoid @selectDelta
+        return lerp(h, x, g)  # @ssmRetention @ssmGate
   sample: |
     h = torch.tensor([2., 2., 2.])
     x = torch.tensor([8., 8., 8.])

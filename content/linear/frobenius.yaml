@@ -31,11 +31,14 @@ example:
     def frobenius(a):  # @entry
         return torch.linalg.matrix_norm(a, ord="fro")  # @frobenius @rowCount @colCount @sqrt
   scratch: |
-    import torch
+    from math import sqrt
 
-    def frobenius(a):  # @entry
-        row_sums = a.square().sum(1)  # @colCount
-        return row_sums.sum().sqrt()  # @frobenius @rowCount @sqrt
+    def matrix_norm(a):  # @entry
+        row_sums = [dot(row, row) for row in a]  # @colCount
+        return sqrt(sum(row_sums))  # @frobenius @rowCount @sqrt
+  scratchSample: |
+    a = [[1., -2.], [2., 0.]]
+    print(matrix_norm(a))
   sample: |
     a = torch.tensor([[1., -2.], [2., 0.]])
     print(frobenius(a))

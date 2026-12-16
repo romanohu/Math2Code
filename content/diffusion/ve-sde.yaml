@@ -50,15 +50,22 @@ example:
         dw = dt.sqrt() * eps  # @brownianStep
         return torch.addcmul(x, g, dw)  # @veSde
   scratch: |
-    import torch
-    import math
+    from math import exp, log, sqrt
 
     def ve_step(x, t, dt, eps, low=0.1, high=10.):  # @odeState @flowTime @odeStep @diffusionNoise @sigmaMin @sigmaMax
-        slope = math.log(high) - math.log(low)
-        sigma = low * (t * slope).exp()  # @veSigma
-        g = sigma * (2 * slope)**0.5  # @veAmplitude @sqrt
-        dw = dt**0.5 * eps  # @brownianStep
-        return x + g * dw  # @veSde
+        slope = log(high) - log(low)
+        dw = mul(eps, sqrt(dt))  # @brownianStep
+        out = []
+        for time in t:
+            sigma = low * exp(time * slope)  # @veSigma
+            g = sigma * sqrt(2 * slope)  # @veAmplitude @sqrt
+            out.append(addcmul(x, dw, g))  # @veSde
+        return out
+  scratchSample: |
+    x = [1., -1.]
+    t = [0., 0.5]
+    eps = [0.5, 0.2]
+    print(ve_step(x, t, 0.01, eps))
   sample: |
     x = torch.tensor([1., -1.])
     t = torch.tensor([[0.], [0.5]])

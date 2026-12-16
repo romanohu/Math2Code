@@ -40,11 +40,9 @@ example:
     def predict(mu, a):  # @markovDist @markovTrans
         return torch.matmul(mu, a)  # @markovStep
   scratch: |
-    import torch
-
     def predict(mu, a):
-        mass = mu[:, None] * a  # @markovDist @markovTrans
-        return mass.sum(0)  # @markovStep
+        columns = transpose(a)  # @markovTrans
+        return mv(columns, mu)  # @markovStep @markovDist
   sample: |
     mu = torch.tensor([0.6, 0.4])
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])

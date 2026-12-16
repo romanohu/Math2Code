@@ -42,20 +42,24 @@ example:
             rows.append(obs + torch.logsumexp(via, 0))  # @logSumExp @hmmForward
         return torch.stack(rows)
   scratch: |
-    import torch
-
     def forward_scores(init, trans, emit):  # @hmmPrior @markovTrans @hmmEmit
-        rows = [init + emit[0]]  # @hmmFirst
+        rows = [add(init, emit[0])]  # @hmmFirst
+        columns = transpose(trans)
         for obs in emit[1:]:
             row = []
-            for j in range(len(init)):
-                via = rows[-1] + trans[:, j]  # @hmmIncoming
-                s = via[0]
-                for v in via[1:]:
-                    s = torch.logaddexp(s, v)  # @logSumExp
-                row.append(obs[j] + s)  # @hmmForward
-            rows.append(torch.stack(row))
-        return torch.stack(rows)
+            for j, column in enumerate(columns):
+                via = add(rows[-1], column)  # @hmmIncoming
+                total = logsumexp(via)  # @logSumExp
+                row.append(obs[j] + total)  # @hmmForward
+            rows.append(row)
+        return rows
+  scratchSample: |
+    start = [0.6, 0.4]
+    a = [[0.7, 0.3], [0.2, 0.8]]
+    b = [[0.9, 0.1], [0.3, 0.7]]
+    x = [0, 1, 1]
+    emit = log_probs(gather(transpose(b), x))
+    print(forward_scores(log_probs(start), log_probs(a), emit))
   sample: |
     start = torch.tensor([0.6, 0.4])
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])

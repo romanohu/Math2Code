@@ -41,15 +41,17 @@ example:
         q = torch.minimum(q1, q2)  # @discreteMinQ @sacQ
         return (p * (q - alpha * logp)).sum(-1)  # @discreteSoft
   scratch: |
-    import torch
+    from math import exp
 
     def soft_value(logits, q1, q2, alpha):  # @sacAlpha
-        z = logits - logits.amax(-1, keepdim=True)
-        logp = z - z.exp().sum(-1, keepdim=True).log()  # @logSoftmax
-        p = logp.exp()  # @actionProb
-        q = torch.where(q1 < q2, q1, q2)  # @discreteMinQ @sacQ
-        entropy = -(p * logp).sum(-1)  # @actionSurprise
-        return (p*q).sum(-1) + alpha*entropy  # @discreteSoft
+        out = []
+        for row, first, second in zip(logits, q1, q2):
+            logp = log_softmax(row)  # @logSoftmax
+            p = [exp(v) for v in logp]  # @actionProb
+            q = [minimum(a, b) for a, b in zip(first, second)]  # @discreteMinQ @sacQ
+            h = -dot(p, logp)  # @actionSurprise
+            out.append(dot(p, q) + alpha * h)  # @discreteSoft
+        return out
   sample: |
     logits = torch.tensor([[0., 0.], [1., -1.]])
     q1 = torch.tensor([[2., 4.], [3., 1.]])

@@ -27,10 +27,8 @@ example:
     def decide(p, t):  # @binaryProb @decisionCut
         return torch.ge(p, t).long()  # @binaryDecision
   scratch: |
-    import torch
-
     def decide(p, t):  # @binaryProb @decisionCut
-        return torch.where(p < t, 0, 1)  # @binaryDecision
+        return [int(v >= t) for v in p]  # @binaryDecision
   sample: |
     p = torch.tensor([0.2, 0.5, 0.7, 0.9])
     print(decide(p, 0.5))

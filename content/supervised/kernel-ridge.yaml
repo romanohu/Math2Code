@@ -37,15 +37,10 @@ example:
         a = torch.linalg.solve(gram + lam * eye, y)  # @kernelCoeffs
         return rbf(x, train, gamma) @ a  # @kernelRidge @rbfKernel
   scratch: |
-    import torch
-
     def kernel_ridge(train, y, x, gamma, lam):  # @responseVector @rbfGamma @penaltyStrength
         gram = rbf(train, train, gamma)  # @rbfKernel
-        gram = gram + torch.diag(gram.new_full((len(train),), lam))
-        lower = torch.linalg.cholesky(gram)
-        a = torch.cholesky_solve(y[:, None], lower)[:, 0]  # @kernelCoeffs
-        sim = rbf(x, train, gamma)  # @rbfKernel
-        return (sim * a).sum(-1)  # @kernelRidge
+        coeffs = solve(add(gram, mul(eye(len(train)), lam)), y)  # @kernelCoeffs
+        return mv(rbf(x, train, gamma), coeffs)  # @kernelRidge
   sample: |
     train = torch.tensor([[-1.], [0.], [1.]])
     y = torch.tensor([0., 1., 0.])

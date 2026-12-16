@@ -36,16 +36,19 @@ example:
     def patches(x, k):
         image = x[None, None]
         return F.unfold(image, kernel_size=k)[0]  # @unfold @patchVector @patchIndex
+  shared: true
   scratch: |
-    import torch
-
-    def patches(x, k):
+    def unfold(x, k, stride=1):
+        h, w = (k, k) if isinstance(k, int) else k
         columns = []
-        for i in range(x.size(0) - k + 1):
-            for j in range(x.size(1) - k + 1):  # @patchIndex
-                patch = x[i:i+k, j:j+k]  # @patchVector
-                columns.append(patch.flatten())
-        return torch.stack(columns, dim=1)  # @unfold
+        for i in range(0, len(x) - h + 1, stride):
+            for j in range(0, len(x[0]) - w + 1, stride):  # @patchIndex
+                patch = [row[j:j + w] for row in x[i:i + h]]  # @patchVector
+                columns.append(flatten(patch))
+        return transpose(columns)  # @unfold
+  scratchSample: |
+    x = reshape(arange(0., 9.), 3, 3)
+    print(unfold(x, 2))
   sample: |
     x = torch.arange(9.).reshape(3, 3)
     print(patches(x, 2))

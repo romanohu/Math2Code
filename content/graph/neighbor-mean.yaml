@@ -39,13 +39,12 @@ example:
         total = torch.zeros_like(h).index_add(0, dst, h[src])  # @neighborSum
         d = a.sum(1, keepdim=True)  # @nodeDegree
         return total / d.clamp_min(1)  # @neighborMean
+  shared: true
   scratch: |
-    import torch
-
     def aggregate(a, h):  # @adjacency @nodeFeatures
-        total = a @ h  # @neighborSum @neighbors
-        d = a.sum(1, keepdim=True)  # @nodeDegree
-        return total / torch.where(d > 0, d, 1.)  # @neighborMean
+        total = matmul(a, h)  # @neighborSum @neighbors
+        d = [clamp_min(sum(row), 1) for row in a]  # @nodeDegree
+        return [div(row, n) for row, n in zip(total, d)]  # @neighborMean
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

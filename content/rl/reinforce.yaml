@@ -35,14 +35,11 @@ example:
         logp = dist.log_prob(actions)  # @chosenLogProb @action
         return -(returns.detach() * logp).mean()  # @reinforce @discounted @horizon
   scratch: |
-    import torch
-
     def reinforce(logits, actions, returns):
-        z = logits - logits.amax(-1, keepdim=True)  # @policy
-        log_z = z.exp().sum(-1).log()
-        t = torch.arange(len(z), device=z.device)  # @horizon
-        logp = z[t, actions] - log_z  # @chosenLogProb @action
-        return -(returns.detach() * logp).sum() / len(t)  # @reinforce @discounted
+        logp = []
+        for row, a in zip(logits, actions):  # @policy @horizon @action
+            logp.append(log_prob(log_softmax(row), a))  # @chosenLogProb
+        return -mean(mul(returns, logp))  # @reinforce @discounted
   sample: |
     z = torch.tensor([[0., 2.], [1., 0.]])
     a = torch.tensor([1, 0])

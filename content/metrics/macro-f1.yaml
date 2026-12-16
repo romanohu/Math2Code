@@ -36,16 +36,13 @@ example:
         scores = 2 * tp / totals.clamp_min(1)  # @classF @fOne
         return scores.mean()  # @macroF
   scratch: |
-    import torch
-
     def macro_f1(y, pred, classes):  # @count
         scores = []
         for c in range(classes):
-            actual = y == c  # @fn
-            chosen = pred == c  # @fp
-            score = f1(actual, chosen)  # @classF @fOne @tp
-            scores.append(score)
-        return torch.stack(scores).sum() / classes  # @macroF
+            actual = [v == c for v in y]  # @fn
+            chosen = [v == c for v in pred]  # @fp
+            scores.append(f1(actual, chosen))  # @classF @fOne @tp
+        return mean(scores)  # @macroF
   sample: |
     y = torch.tensor([0, 0, 0, 1, 2])
     pred = torch.tensor([0, 0, 0, 0, 2])

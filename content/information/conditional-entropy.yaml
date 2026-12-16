@@ -28,12 +28,9 @@ example:
         h = torch.special.entr(given).sum(-1)  # @rowEntropy @entropy
         return torch.dot(px, h)  # @conditionalEntropy
   scratch: |
-    import torch
-
     def conditional_entropy(px, given):  # @marginal @conditional
-        logp = torch.where(given > 0, given, 1.).log()
-        h = -(given * logp).sum(-1)  # @rowEntropy @entropy
-        return (px * h).sum()  # @conditionalEntropy
+        h = entropy(given)  # @rowEntropy @entropy
+        return dot(px, h)  # @conditionalEntropy
   sample: |
     px = torch.tensor([0.5, 0.5])
     given = torch.tensor([[1., 0.], [0.5, 0.5]])

@@ -34,11 +34,13 @@ example:
         gradient = vjp(x, probe)  # @vjp @probeVjp @jacobian
         return -torch.dot(gradient, probe)  # @ffjord @flowDensityRate
   scratch: |
-    import torch
-
     def ffjord_rate(x, probe):  # @signProbe
         gradient = vjp(x, probe)  # @vjp @probeVjp @jacobian
-        return -(gradient * probe).sum()  # @ffjord @flowDensityRate
+        return -dot(gradient, probe)  # @ffjord @flowDensityRate
+  scratchSample: |
+    x = [2., 3.]
+    probes = [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]]
+    print([ffjord_rate(x, e) for e in probes])
   sample: |
     x = torch.tensor([2., 3.])
     probes = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])

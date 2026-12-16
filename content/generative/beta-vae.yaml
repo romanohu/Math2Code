@@ -31,10 +31,12 @@ example:
     def loss(rec, kl, beta):  # @reconstruction @gaussianKl @vaeBeta
         return torch.add(rec, kl, alpha=beta).mean()  # @betaVae
   scratch: |
-    import torch
-
     def loss(rec, kl, beta):  # @reconstruction @gaussianKl @vaeBeta
-        return (rec + beta*kl).sum() / rec.numel()  # @betaVae
+        return mean(add(rec, mul(kl, beta)))  # @betaVae
+  scratchSample: |
+    rec = [2., 4.]
+    kl = [0.5, 1.5]
+    print([loss(rec, kl, b) for b in (1., 4.)])
   sample: |
     rec = torch.tensor([2., 4.])
     kl = torch.tensor([0.5, 1.5])

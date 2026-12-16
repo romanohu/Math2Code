@@ -50,11 +50,12 @@ example:
     def guide(uncond, cond, scale):  # @uncond @conditionalPred @guideScale
         return torch.lerp(uncond, cond, scale)  # @cfg @guideDelta
   scratch: |
-    import torch
-
     def guide(uncond, cond, scale):  # @uncond @conditionalPred @guideScale
-        delta = cond - uncond  # @guideDelta
-        return uncond + scale * delta  # @cfg
+        return lerp(uncond, cond, scale)  # @guideDelta @cfg
+  scratchSample: |
+    u = [0.2, -0.1]
+    c = [0.4, 0.1]
+    print([guide(u, c, w) for w in (0., 1., 2.)])
   sample: |
     u = torch.tensor([0.2, -0.1])
     c = torch.tensor([0.4, 0.1])

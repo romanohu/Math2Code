@@ -53,17 +53,13 @@ example:
         log_z = torch.logsumexp(f[-1], 0)  # @crfPartition @logSumExp
         return log_z - score  # @crf
   scratch: |
-    import torch
-
     def crf_loss(e, m, y):
-        score = e[0, y[0]]  # @crfNode
+        score = e[0][y[0]]  # @crfNode
         for t in range(1, len(e)):
-            score = score + e[t, y[t]]  # @crfNode
-            score = score + m[y[t-1], y[t]]  # @crfEdge @crfPath
-        f = forward_scores(torch.zeros_like(e[0]), m, e)
-        log_z = f[-1, 0]
-        for v in f[-1, 1:]:
-            log_z = torch.logaddexp(log_z, v)  # @crfPartition @logSumExp
+            score += e[t][y[t]]  # @crfNode
+            score += m[y[t - 1]][y[t]]  # @crfEdge @crfPath
+        f = forward_scores(zeros_like(e[0]), m, e)
+        log_z = logsumexp(f[-1])  # @crfPartition @logSumExp
         return log_z - score  # @crf
   sample: |
     e = torch.tensor([[2., 0.], [0.2, 0.5], [0., 1.]])

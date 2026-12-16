@@ -59,14 +59,14 @@ example:
         clipped = (limited - target).square()  # @clippedValueError
         return torch.maximum(raw, clipped).mean()  # @ppoValueClip @mean
   scratch: |
-    import torch
-
     def value_loss(v, old, target, width):  # @value @valueWidth
-        old, target = old.detach(), target.detach()  # @oldEstimate @returnTarget
-        limited = torch.minimum(torch.maximum(v, old-width), old+width)  # @boundedValue
-        raw = (v - target)**2  # @rawValueError
-        clipped = (limited - target)**2  # @clippedValueError
-        return torch.where(raw > clipped, raw, clipped).sum() / len(v)  # @ppoValueClip @mean
+        losses = []
+        for x, prev, y in zip(v, old, target):  # @oldEstimate @returnTarget
+            limited = prev + clamp(x - prev, -width, width)  # @boundedValue
+            raw = square(x - y)  # @rawValueError
+            clipped = square(limited - y)  # @clippedValueError
+            losses.append(maximum(raw, clipped))
+        return mean(losses)  # @ppoValueClip @mean
   sample: |
     v = torch.tensor([0.8, -0.5])
     old = torch.zeros(2)

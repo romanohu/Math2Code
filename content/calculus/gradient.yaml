@@ -45,12 +45,12 @@ example:
         f = x**2 + x*y + y**2  # @scalarField
         return torch.autograd.grad(f, v)[0]  # @gradVector @partialX @partialY
   scratch: |
-    import torch
-
-    def gradient(v):
+    def grad(v):
         x, y = v  # @scalarField
-        dx = 2*x + y  # @partialX
-        dy = x + 2*y  # @partialY
-        return torch.stack([dx, dy])  # @gradVector
+        dx = 2 * x + y  # @partialX
+        dy = x + 2 * y  # @partialY
+        return [dx, dy]  # @gradVector
+  scratchSample: |
+    print(grad([2., 3.]))
   sample: |
     print(gradient(torch.tensor([2., 3.])))

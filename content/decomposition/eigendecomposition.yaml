@@ -36,19 +36,13 @@ example:
         proj = torch.einsum("ik,jk->kij", q, q)  # @dyad
         return values[:, None, None] * proj  # @spectral
   scratch: |
-    import torch
-
     def components(matrix):
-        (a, b), (_, d) = matrix  # @symMatrix
-        angle = torch.atan2(2*b, a - d) / 2
-        c, s = angle.cos(), angle.sin()
-        vectors = torch.stack([-s, c, c, s]).view(2, 2)  # @basisVector
+        values, vectors = eigh(matrix)  # @symMatrix @eigen @basisVector
         terms = []
-        for v in vectors:
-            value = v @ matrix @ v  # @eigen
-            proj = v[:, None] * v[None, :]  # @dyad
-            terms.append(value * proj)  # @spectral
-        return torch.stack(terms)
+        for value, v in zip(values, transpose(vectors)):
+            proj = outer(v, v)  # @dyad
+            terms.append(mul(proj, value))  # @spectral
+        return terms
   sample: |
     a = torch.tensor([[2., 1.], [1., 2.]])
     print(components(a))

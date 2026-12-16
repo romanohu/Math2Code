@@ -34,14 +34,12 @@ example:
         _, pullback = torch.func.vjp(f, x)  # @jacobian
         return pullback(u)[0]  # @vjp
   scratch: |
-    import torch
-
     def vjp(x, u):  # @cotangent
         a, b = x  # @vectorField
         s, t = u
-        dx1 = b*s + t  # @jacobian
-        dx2 = a*s + 2*b*t  # @jacobian
-        return torch.stack([dx1, dx2])  # @vjp
+        dx1 = b * s + t  # @jacobian
+        dx2 = a * s + 2 * b * t  # @jacobian
+        return [dx1, dx2]  # @vjp
   sample: |
     x = torch.tensor([2., 3.])
     print(vjp(x, torch.tensor([1., -1.])))

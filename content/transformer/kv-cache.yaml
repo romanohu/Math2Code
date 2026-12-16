@@ -41,13 +41,10 @@ example:
         out = F.scaled_dot_product_attention(q, keys, values)  # @kvCache @attention
         return out, keys, values
   scratch: |
-    import torch
-
     def decode(q, k, v, past_k, past_v):  # @query @key @attnValue
-        keys = torch.cat((past_k, k), dim=0)  # @cachedKeys
-        values = torch.cat((past_v, v), dim=0)  # @cachedValues
-        scores = (q @ keys.T) / k.size(-1)**0.5  # @attention
-        out = scores.softmax(-1) @ values  # @kvCache
+        keys = cat([past_k, k])  # @cachedKeys
+        values = cat([past_v, v])  # @cachedValues
+        out = scaled_dot_product_attention(q, keys, values)  # @attention @kvCache
         return out, keys, values
   sample: |
     prev = torch.eye(2)

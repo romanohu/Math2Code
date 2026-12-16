@@ -39,16 +39,24 @@ example:
 
     def factor(a):  # @symMatrix
         return torch.linalg.cholesky(a)  # @cholesky @lowerTri @cholDiag @cholOff @sqrt
+  shared: true
   scratch: |
-    import torch
+    from math import sqrt
 
-    def factor(matrix):
-        (a, b), (_, d) = matrix  # @symMatrix
-        l11 = a.sqrt()  # @cholDiag @sqrt
-        l21 = b / l11  # @cholOff
-        l22 = (d - l21**2).sqrt()  # @cholDiag @sqrt
-        zero = a.new_zeros(())
-        return torch.stack([l11, zero, l21, l22]).view(2, 2)  # @cholesky @lowerTri
+    def cholesky(matrix):  # @symMatrix
+        n = len(matrix)
+        lower = zeros(n, n)  # @lowerTri
+        for i in range(n):
+            for j in range(i + 1):
+                rest = matrix[i][j] - dot(lower[i][:j], lower[j][:j])
+                if i == j:
+                    lower[i][j] = sqrt(rest)  # @cholDiag @sqrt
+                else:
+                    lower[i][j] = rest / lower[j][j]  # @cholOff
+        return lower  # @cholesky
+  scratchSample: |
+    a = [[4., 2.], [2., 5.]]
+    print(cholesky(a))
   sample: |
     a = torch.tensor([[4., 2.], [2., 5.]])
     print(factor(a))

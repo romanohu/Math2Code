@@ -26,12 +26,12 @@ example:
     def mish(x):  # @actX
         return F.mish(x)  # @mish @tanh @softplus
   scratch: |
-    import torch
+    from math import tanh
 
     def mish(x):  # @actX
-        s = torch.logaddexp(x, torch.zeros_like(x))  # @softplus
-        gate = s.tanh()  # @tanh
-        return x * gate  # @mish
+        s = [logaddexp(0, v) for v in x]  # @softplus
+        gate = [tanh(v) for v in s]  # @tanh
+        return mul(x, gate)  # @mish
   sample: |
     x = torch.tensor([-5., -1., 0., 1., 5.])
     print(mish(x))

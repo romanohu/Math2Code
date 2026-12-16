@@ -30,8 +30,6 @@ example:
         gain, kl, _ = evaluate(old, new, actions, adv)  # @surrogate @policyKl
         return torch.sub(beta * kl, gain)  # @ppoPenalty
   scratch: |
-    import torch
-
     def penalty_loss(old, new, actions, adv, beta):  # @penaltyBeta
         gain, kl, _ = evaluate(old, new, actions, adv)  # @surrogate @policyKl
         return -(gain - beta * kl)  # @ppoPenalty

@@ -32,13 +32,18 @@ example:
     def area(x):
         y = x**2
         return torch.trapezoid(y, x)  # @trapezoid @interval @meanHeight
+  shared: true
   scratch: |
-    import torch
-
-    def area(x):
-        y = x**2
-        width = x[1:] - x[:-1]  # @interval
-        height = (y[1:] + y[:-1]) / 2  # @meanHeight
-        return (width * height).sum()  # @trapezoid
+    def trapezoid(y, x):
+        total = 0.
+        for i in range(1, len(x)):
+            width = x[i] - x[i - 1]  # @interval
+            height = (y[i] + y[i - 1]) / 2  # @meanHeight
+            total += width * height  # @trapezoid
+        return total
+  scratchSample: |
+    x = linspace(0., 1., 5)
+    y = [v**2 for v in x]
+    print(trapezoid(y, x))
   sample: |
     print(area(torch.linspace(0., 1., 5)))

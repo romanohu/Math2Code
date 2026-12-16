@@ -33,12 +33,12 @@ example:
     def depthwise(x, kernel):  # @convWindow @depthKernel
         return F.conv2d(x, kernel[:, None], groups=x.size(0))  # @depthwise
   scratch: |
-    import torch
-
     def depthwise(x, kernel):  # @convWindow @depthKernel
-        h, w = kernel.shape[-2:]
-        patches = x.unfold(1, h, 1).unfold(2, w, 1)  # @convWindow
-        return (patches * kernel[:, None, None]).sum((-1, -2))  # @depthwise
+        return [conv2d(plane, w) for plane, w in zip(x, kernel)]  # @depthwise
+  scratchSample: |
+    x = reshape(arange(18), 2, 3, 3)
+    k = [[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]]
+    print(depthwise(x, k))
   sample: |
     x = torch.arange(18.).reshape(2, 3, 3)
     k = torch.tensor([[[-1., 1.], [-1., 1.]], [[-1., -1.], [1., 1.]]])

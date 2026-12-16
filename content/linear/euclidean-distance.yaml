@@ -27,11 +27,15 @@ example:
     def distance(x, y):  # @leftVector @rightVector
         return torch.dist(x, y, p=2)  # @euclidean @lTwo @diffVector @sqrt
   scratch: |
-    import torch
+    from math import sqrt
 
-    def distance(x, y):  # @leftVector @rightVector
-        diff = x - y  # @diffVector
-        return diff.square().sum().sqrt()  # @euclidean @lTwo @sqrt
+    def dist(x, y):  # @leftVector @rightVector
+        diff = sub(x, y)  # @diffVector
+        return sqrt(sum(v**2 for v in diff))  # @euclidean @lTwo @sqrt
+  scratchSample: |
+    x = [1., 1.]
+    y = [4., 5.]
+    print(dist(x, y))
   sample: |
     x = torch.tensor([1., 1.])
     y = torch.tensor([4., 5.])

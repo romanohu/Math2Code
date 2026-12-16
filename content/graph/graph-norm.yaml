@@ -56,14 +56,16 @@ example:
         inv = torch.rsqrt(energy + eps)  # @graphDenom
         return gain * (u * inv) + bias  # @graphNorm
   scratch: |
-    import torch
-
     def graph_norm(h, batch, alpha, gain, bias, eps=1e-5):  # @nodeFeatures @meanShare @gain @bias @epsilon
         means = pool(h, batch)  # @graphPool
-        u = torch.stack([x - alpha * means[b] for x, b in zip(h, batch)])  # @graphCenter
-        energy = pool(u * u, batch)  # @graphEnergy
-        scale = (energy + eps).sqrt()  # @graphDenom
-        return torch.stack([gain * x / scale[b] + bias for x, b in zip(u, batch)])  # @graphNorm
+        u = [sub(x, mul(alpha, means[b])) for x, b in zip(h, batch)]  # @graphCenter
+        energy = pool(square(u), batch)  # @graphEnergy
+        scale = [[rsqrt(v + eps) for v in row] for row in energy]  # @graphDenom
+        out = []
+        for row, b in zip(u, batch):
+            z = mul(row, scale[b])
+            out.append(add(mul(gain, z), bias))  # @graphNorm
+        return out
   sample: |
     h = torch.tensor([[1., 2.], [3., 4.], [5., 6.]])
     batch = torch.tensor([0, 0, 1])

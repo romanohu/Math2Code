@@ -60,21 +60,21 @@ example:
             log_p_old = old.log_prob(action)  # @old @action
         return log_p, log_p_old
   scratch: |
-    import torch
-
     def log_probs(state, action, weight, old_weight):
-        logits = state @ weight  # @state @theta
-        old_logits = (state @ old_weight).detach()  # @old @oldTheta
-
-        def select(x):
-            x = x - x.amax(-1, keepdim=True)
-            log_z = x.exp().sum(-1, keepdim=True).log()
-            idx = action.unsqueeze(-1)  # @action
-            return (x - log_z).gather(-1, idx).squeeze(-1)
+        logits = matmul(state, weight)  # @state @theta
+        old_logits = matmul(state, old_weight)  # @old @oldTheta
+        def select(rows):
+            return [log_prob(log_softmax(row), a) for row, a in zip(rows, action)]  # @action
 
         log_p = select(logits)  # @policy
         log_p_old = select(old_logits)  # @old
         return log_p, log_p_old
+  scratchSample: |
+    state = [[1., 0.5], [0., 1.]]
+    action = [0, 1]
+    weight = [[1., 0.], [0., 1.]]
+    old_weight = mul(weight, 0.8)
+    print(log_probs(state, action, weight, old_weight))
   sample: |
     state = torch.tensor([[1., 0.5], [0., 1.]])
     action = torch.tensor([0, 1])

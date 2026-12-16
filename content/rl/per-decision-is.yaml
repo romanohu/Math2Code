@@ -33,15 +33,13 @@ example:
         terms = (gamma ** t) * rho * r  # @prefixContribution
         return terms.sum(1).mean()  # @perDecision
   scratch: |
-    import torch
-
     def pdis(r, pi, mu, gamma):  # @reward @policy @behaviorProb @gamma
         rho = prefix_ratio(pi, mu)  # @trajectoryRatio
-        total = r.new_zeros(())
-        for i in range(len(r)):
-            for t in range(r.size(1)):
-                total += gamma**t * rho[i, t] * r[i, t]  # @prefixContribution
-        return total / len(r)  # @perDecision
+        totals = []
+        for w, row in zip(rho, r):
+            terms = [gamma**t * w[t] * v for t, v in enumerate(row)]  # @prefixContribution
+            totals.append(sum(terms))
+        return mean(totals)  # @perDecision
   sample: |
     pi = torch.tensor([[0.8, 0.25], [0.2, 0.75]])
     mu = torch.full_like(pi, 0.5)

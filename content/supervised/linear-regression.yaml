@@ -52,11 +52,9 @@ example:
         score = torch.mv(x, w)  # @linearScore
         return score + b  # @linearRegression
   scratch: |
-    import torch
-
     def predict(x, w, b):  # @layerInput @featureVector @regressionWeight @intercept
-        score = (x * w).sum(-1)  # @linearScore
-        return score + b  # @linearRegression
+        scores = mv(x, w)  # @linearScore
+        return add(scores, b)  # @linearRegression
   sample: |
     x = torch.tensor([[1., 3.], [2., 3.], [2., 1.]])
     w = torch.tensor([2., -0.5])

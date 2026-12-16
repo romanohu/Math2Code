@@ -36,11 +36,13 @@ example:
 
     def relu(x):  # @actX
         return F.relu(x)  # @relu @positivePart
+  shared: true
   scratch: |
-    import torch
-
     def relu(x):  # @actX
-        return torch.where(x > 0, x, 0.)  # @relu @positivePart
+        return max(0.0, x)  # @relu @positivePart
+  scratchSample: |
+    x = [-2., 0., 1.5]
+    print([relu(v) for v in x])
   sample: |
     x = torch.tensor([-2., 0., 1.5])
     print(relu(x))

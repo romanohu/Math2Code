@@ -48,14 +48,13 @@ example:
             r, dim=-1, correction=0, keepdim=True)  # @groupMean @groupStd @sqrt
         return (r - mean) / std.masked_fill(std == 0, 1)  # @grpo
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def group_advantage(r):  # @groupReward
-        mean = r.sum(-1, keepdim=True) / r.size(-1)  # @groupMean
-        diff = r - mean
-        std = diff.square().mean(-1, keepdim=True).sqrt()  # @groupStd @sqrt
-        return diff / torch.where(std > 0, std, 1.)  # @grpo
+        out = []
+        for group in r:
+            scale, avg = std_mean(group, correction=0)  # @groupMean @groupStd @sqrt
+            diff = [v - avg for v in group]
+            out.append(div(diff, scale if scale > 0 else 1.))  # @grpo
+        return out
   sample: |
     r = torch.tensor([[0., 1., 2.], [3., 3., 3.]])
     print(group_advantage(r))

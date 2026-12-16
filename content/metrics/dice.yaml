@@ -33,13 +33,12 @@ example:
         size = pred.sum() + target.sum()  # @foregroundSize
         return torch.where(size > 0, 2 * common / size.clamp_min(1), 1.)  # @dice @iou
   scratch: |
-    import torch
-
     def dice(pred, target):
-        common = (pred & target).sum()  # @intersection
-        union = (pred | target).sum()  # @foregroundSize
+        a, b = flatten(pred), flatten(target)
+        common = sum(x and y for x, y in zip(a, b))  # @intersection
+        union = sum(x or y for x, y in zip(a, b))  # @foregroundSize
         if union == 0:
-            return union.float() + 1
+            return 1.
         overlap = common / union  # @iou
         return 2 * overlap / (1 + overlap)  # @dice
   sample: |

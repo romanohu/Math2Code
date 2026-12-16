@@ -43,24 +43,22 @@ example:
             hi = torch.where(fits, hi, q)
         return lo, lo.argmax()  # @klUcb
   scratch: |
-    import torch
-    import math
+    from math import log
 
     def kl_ucb(mean, count):  # @armMean @armVisits
-        t = 1 + int(count.sum())
+        t = sum(count) + 1
         bounds = []
         for p, n in zip(mean, count):
-            budget = math.log(t) / int(n)  # @klBudget
-            lo, hi = p, p.new_ones(())  # @klUpper
+            budget = log(t) / n  # @klBudget
+            lo, hi = p, 1.  # @klUpper
             for _ in range(48):
-                q = (lo + hi) / 2  # @refSuccess
-                if bernoulli_kl(p, q) <= budget:  # @bernoulliKl
+                q = lerp(lo, hi, 0.5)  # @refSuccess
+                if bernoulli_kl([p], [q])[0] <= budget:  # @bernoulliKl
                     lo = q  # @klUpper
                 else:
                     hi = q
             bounds.append(lo)
-        upper = torch.stack(bounds)
-        return upper, upper.argmax()  # @klUcb
+        return bounds, argmax(bounds)  # @klUcb
   sample: |
     mean = torch.tensor([0.8, 0.6], dtype=torch.float64)
     print(kl_ucb(mean, torch.tensor([40, 5])))

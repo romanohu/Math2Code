@@ -34,11 +34,9 @@ example:
         flat = F.normalize(counts.flatten(), p=1, dim=0)  # @populationSize
         return flat.reshape_as(counts)  # @joint
   scratch: |
-    import torch
-
     def joint(counts):  # @eventCount
-        n = counts.sum()  # @populationSize
-        return counts / n  # @joint
+        n = sum(flatten(counts))  # @populationSize
+        return div(counts, n)  # @joint
   sample: |
     counts = torch.tensor([[1., 2.], [3., 4.]])
     print(joint(counts))

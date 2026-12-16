@@ -33,10 +33,10 @@ example:
     def density(rate, t):  # @arrivalRate @waitTime
         return Exponential(rate).log_prob(t).exp()  # @exponential
   scratch: |
-    import torch
+    from math import exp
 
     def density(rate, t):  # @arrivalRate @waitTime
-        return rate * (-rate * t).exp()  # @exponential
+        return [rate * exp(-rate * v) for v in t]  # @exponential
   sample: |
     t = torch.tensor([0., 0.5, 1.])
     print(density(torch.tensor(2.), t))

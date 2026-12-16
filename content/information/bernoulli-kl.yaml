@@ -42,17 +42,13 @@ example:
         no = torch.xlogy(1-p, 1-p) - torch.xlogy(1-p, 1-q)  # @failureKl
         return yes + no  # @bernoulliKl
   scratch: |
-    import torch
-
     def bernoulli_kl(p, q):  # @success @refSuccess
-        def term(x, y):
-            a = torch.where(x == 0, 1., x)
-            b = torch.where(x == 0, 1., y)
-            return x * (a.log() - b.log())
-
-        yes = term(p, q)  # @successKl
-        no = term(1-p, 1-q)  # @failureKl
-        return yes + no  # @bernoulliKl
+        losses = []
+        for a, b in zip(p, q):
+            yes = xlogy(a, a) - xlogy(a, b)  # @successKl
+            no = xlogy(1 - a, 1 - a) - xlogy(1 - a, 1 - b)  # @failureKl
+            losses.append(yes + no)  # @bernoulliKl
+        return losses
   sample: |
     p = torch.tensor([0., 0.6, 1.])
     print(bernoulli_kl(p, torch.tensor([0.5, 0.6, 0.5])))

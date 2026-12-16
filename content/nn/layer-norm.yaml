@@ -79,17 +79,21 @@ example:
     def layer_norm(x, weight, bias, eps=1e-5):  # @input @gain @bias @epsilon
         shape = (x.size(-1),)  # @features
         return F.layer_norm(x, shape, weight, bias, eps)  # @layerNorm @standard @layerMean @layerVariance @layerScale
+  shared: true
   scratch: |
-    import torch
+    from math import sqrt
 
     def layer_norm(x, weight, bias, eps=1e-5):  # @input @gain @bias @epsilon
-        d = x.size(-1)  # @features
-        mean = x.sum(-1, keepdim=True) / d  # @layerMean
-        centered = x - mean
-        var = centered.square().sum(-1, keepdim=True) / d  # @layerVariance
-        denom = (var + eps).sqrt()  # @layerScale @epsilon
-        norm = centered / denom  # @standard
-        return weight * norm + bias  # @layerNorm @gain @bias
+        out = []
+        for row in x:
+            d = len(row)  # @features
+            avg = mean(row)  # @layerMean
+            centered = [v - avg for v in row]
+            var = dot(centered, centered) / d  # @layerVariance
+            denom = sqrt(var + eps)  # @layerScale @epsilon
+            norm = [v / denom for v in centered]  # @standard
+            out.append(add(mul(weight, norm), bias))  # @layerNorm @gain @bias
+        return out
   sample: |
     x = torch.tensor([[0., 2., 4.], [1., 1., 1.]])
     weight = torch.ones(3)

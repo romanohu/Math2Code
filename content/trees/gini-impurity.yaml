@@ -34,14 +34,10 @@ example:
         p = freq.float() / y.numel()  # @nodeRate
         return 1 - torch.dot(p, p)  # @gini
   scratch: |
-    import torch
-
     def gini(y, classes):  # @target @count
-        total = 0.
-        for c in range(classes):
-            p = (y == c).sum() / y.numel()  # @nodeRate
-            total = total + p * (1 - p)
-        return total  # @gini
+        counts = bincount(y, minlength=classes)
+        p = div(counts, len(y))  # @nodeRate
+        return 1 - dot(p, p)  # @gini
   sample: |
     print(gini(torch.tensor([0, 0, 0, 0]), 2))
     print(gini(torch.tensor([0, 0, 1, 1]), 2))

@@ -42,14 +42,15 @@ example:
             opt.step()  # @momentum @momentumBuffer
         return p.detach()
   scratch: |
-    import torch
-
     def momentum(w, grads, lr=0.1):  # @parameter @learningRate
-        v = torch.zeros_like(w)
+        v = zeros_like(w)
         for g in grads:  # @gradient
-            v = 0.9 * v + g  # @momentumBuffer @momentumRate
-            w = w - lr * v  # @momentum
+            w, v = step(w, g, v, lr)
         return w
+
+    def step(w, g, v, lr):
+        v = add(mul(v, 0.9), g)  # @momentumBuffer @momentumRate
+        return sub(w, mul(v, lr)), v  # @momentum
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

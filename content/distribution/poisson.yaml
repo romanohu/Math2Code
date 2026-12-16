@@ -41,10 +41,13 @@ example:
     def mass(rate, k):  # @poissonRate @eventNumber
         return Poisson(rate).log_prob(k).exp()  # @poisson @factorial
   scratch: |
-    import torch
+    from math import exp, lgamma
 
     def mass(rate, k):  # @poissonRate @eventNumber
-        log_fact = torch.lgamma(k + 1)  # @factorial
-        return (k * rate.log() - rate - log_fact).exp()  # @poisson
+        out = []
+        for n in k:
+            log_fact = lgamma(n + 1)  # @factorial
+            out.append(exp(xlogy(n, rate) - rate - log_fact))  # @poisson
+        return out
   sample: |
     print(mass(torch.tensor(2.), torch.arange(5.)))

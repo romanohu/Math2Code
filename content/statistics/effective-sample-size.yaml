@@ -29,11 +29,9 @@ example:
         norm = w / w.sum()  # @weightTotal @normIS
         return torch.dot(norm, norm).reciprocal()  # @ess @weightSquares
   scratch: |
-    import torch
-
     def ess(w):  # @isRatio
         total = sum(w)  # @weightTotal
-        squares = sum(wi * wi for wi in w)  # @weightSquares
+        squares = dot(w, w)  # @weightSquares
         return total**2 / squares  # @normIS @ess
   sample: |
     print(ess(torch.ones(3)))

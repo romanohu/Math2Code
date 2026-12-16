@@ -22,13 +22,14 @@ example:
 
     def log_softmax(z):  # @logit
         return F.log_softmax(z, dim=-1)  # @logSoftmax @logSumExp @softmax
+  shared: true
   scratch: |
-    import torch
-
     def log_softmax(z):  # @logit
-        u = z - z.amax(-1, keepdim=True)
-        log_z = u.exp().sum(-1, keepdim=True).log()  # @logSumExp
-        return u - log_z  # @logSoftmax @softmax
+        normalizer = logsumexp(z)  # @logSumExp
+        return [v - normalizer for v in z]  # @logSoftmax @softmax
+  scratchSample: |
+    z = [[1., -1500., 2.]]
+    print([log_softmax(row) for row in z])
   sample: |
     z = torch.tensor([[1., -1500., 2.]])
     print(log_softmax(z))

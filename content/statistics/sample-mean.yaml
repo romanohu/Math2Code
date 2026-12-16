@@ -33,11 +33,12 @@ example:
 
     def sample_mean(x):  # @observation
         return torch.mean(x)  # @sampleMean @numSamples
+  shared: true
   scratch: |
-    import torch
-
-    def sample_mean(x):  # @observation
-        n = x.numel()  # @numSamples
-        return x.sum() / n  # @sampleMean
+    def mean(x):  # @observation
+        n = len(x)  # @numSamples
+        return sum(x) / n  # @sampleMean
+  scratchSample: |
+    print(mean([1., 2., 2., 7.]))
   sample: |
     print(sample_mean(torch.tensor([1., 2., 2., 7.])))

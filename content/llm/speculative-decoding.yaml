@@ -63,19 +63,13 @@ example:
         b = diff / r if r > 0 else torch.zeros_like(p)  # @correctionProb
         return a, b, q * a + r * b  # @speculative
   scratch: |
-    import torch
-
     def speculative(p, q):  # @desiredProb @draftProb
-        a = torch.ones_like(p)
-        diff = torch.zeros_like(p)
-        for i in range(len(p)):
-            if q[i] > p[i]:
-                a[i] = p[i] / q[i]  # @acceptRate
-            else:
-                diff[i] = p[i] - q[i]  # @positivePart
+        a = [clamp_max(x / y, 1.) if y else 1. for x, y in zip(p, q)]  # @acceptRate
+        diff = [relu(v) for v in sub(p, q)]  # @positivePart
         r = sum(diff)  # @rejectMass
-        b = diff / r if r > 0 else diff  # @correctionProb
-        return a, b, torch.minimum(p, q) + r * b  # @speculative
+        b = div(diff, r) if r > 0 else zeros_like(p)  # @correctionProb
+        kept = [minimum(x, y) for x, y in zip(p, q)]
+        return a, b, add(kept, mul(b, r))  # @speculative
   sample: |
     p = torch.tensor([0.2, 0.5, 0.3])
     q = torch.tensor([0.5, 0.3, 0.2])

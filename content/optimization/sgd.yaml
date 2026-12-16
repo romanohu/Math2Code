@@ -55,12 +55,16 @@ example:
         opt.step()  # @sgd @step
         return param.detach()
   scratch: |
-    import torch
+    def step(w, grad, lr=0.1):  # @parameter @gradient @learningRate
+        update = mul(grad, lr)  # @step
+        return sub(w, update)  # @sgd
 
-    @torch.no_grad()
-    def sgd(w, grad, lr=0.1):  # @parameter @gradient @learningRate
-        step = lr * grad  # @step
-        return w - step  # @sgd
+    def backward(w, target):
+        return [2 * (x - target) / len(w) for x in w]  # @gradient
+  scratchSample: |
+    w = [1., 2.]
+    grad = backward(w, 3.)
+    print(step(w, grad))
   sample: |
     w = torch.tensor([1., 2.], requires_grad=True)
     loss = ((w - 3) ** 2).mean()

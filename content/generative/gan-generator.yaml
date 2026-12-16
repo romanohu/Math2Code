@@ -33,12 +33,15 @@ example:
         grad = torch.autograd.grad(loss.sum(), fake)[0]  # @genSlope
         return loss.mean(), grad
   scratch: |
-    import torch
-
     def generator(fake):  # @fakeScore
-        loss = torch.logaddexp(-fake, torch.zeros_like(fake))  # @ganGenerator
-        grad = fake.sigmoid() - 1  # @genSlope
-        return loss.mean(), grad
+        loss = binary_cross_entropy_with_logits(fake, ones_like(fake))  # @ganGenerator
+        return mean(loss), grad(fake)  # @genSlope
+
+    def grad(fake):
+        return [sigmoid(v) - 1 for v in fake]  # @genSlope
+  scratchSample: |
+    fake = [-6., 0., 6.]
+    print(generator(fake))
   sample: |
     fake = torch.tensor([-6., 0., 6.], requires_grad=True)
     print(generator(fake))

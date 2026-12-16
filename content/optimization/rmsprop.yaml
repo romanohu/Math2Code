@@ -49,15 +49,19 @@ example:
             opt.step()  # @rmsprop @rmsAverage @rmsGrad
         return p.detach()
   scratch: |
-    import torch
+    from math import sqrt
 
     def rmsprop(w, grads, lr=0.01):  # @parameter @learningRate
-        v = torch.zeros_like(w)
+        v = zeros_like(w)
         for g in grads:  # @gradient
-            v = 0.9 * v + 0.1 * g.square()  # @rmsAverage @squareDecay
-            scale = v.sqrt()  # @rmsGrad
-            w = w - lr * g / (scale + 1e-8)  # @rmsprop @adamEps
+            w, v = step(w, g, v, lr)
         return w
+
+    def step(w, g, v, lr):
+        v = lerp(v, mul(g, g), 0.1)  # @rmsAverage @squareDecay
+        scale = [sqrt(a) for a in v]  # @rmsGrad
+        update = div(mul(g, lr), add(scale, 1e-8))  # @adamEps
+        return sub(w, update), v  # @rmsprop
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

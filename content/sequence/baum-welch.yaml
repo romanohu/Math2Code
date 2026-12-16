@@ -45,18 +45,26 @@ example:
         counts = xi.sum(0)  # @expectedJumps
         return counts / counts.sum(1, keepdim=True)  # @baumWelch @jumpTotal
   scratch: |
-    import torch
-
     def reestimate(f, g, trans, emit):  # @hmmForward @hmmBackward @markovTrans @hmmEmit
-        counts = torch.zeros_like(trans)
-        for t in range(len(f)-1):
-            future = emit[t+1] + g[t+1]  # @hmmFuture
-            scores = f[t, :, None] + trans + future
-            mass = (scores - scores.max()).exp()
-            xi = mass / mass.sum()  # @pairPosterior
-            counts += xi  # @expectedJumps
-        rows = [row / row.sum() for row in counts]  # @jumpTotal
-        return torch.stack(rows)  # @baumWelch
+        counts = zeros_like(trans)
+        n = len(trans)
+        for t in range(len(f) - 1):
+            future = add(emit[t + 1], g[t + 1])  # @hmmFuture
+            scores = [add(add(row, v), future) for row, v in zip(trans, f[t])]
+            xi = reshape(softmax(flatten(scores)), n, n)  # @pairPosterior
+            counts = add(counts, xi)  # @expectedJumps
+        totals = [sum(row) for row in counts]  # @jumpTotal
+        return [div(row, total) for row, total in zip(counts, totals)]  # @baumWelch
+  scratchSample: |
+    start = [0.6, 0.4]
+    a = [[0.7, 0.3], [0.2, 0.8]]
+    b = [[0.9, 0.1], [0.3, 0.7]]
+    x = [0, 1, 1]
+    emit = log_probs(gather(transpose(b), x))
+    trans = log_probs(a)
+    f = forward_scores(log_probs(start), trans, emit)
+    g = backward_scores(trans, emit)
+    print(reestimate(f, g, trans, emit))
   sample: |
     start = torch.tensor([0.6, 0.4])
     a = torch.tensor([[0.7, 0.3], [0.2, 0.8]])

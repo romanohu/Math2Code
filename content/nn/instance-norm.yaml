@@ -53,13 +53,24 @@ example:
     def normalize(x, eps=1e-5):  # @pixel @epsilon
         return F.instance_norm(x, eps=eps)  # @instanceNorm @instanceMean @instanceVar @instanceScale
   scratch: |
-    import torch
+    from math import sqrt
 
-    def normalize(x, eps=1e-5):  # @pixel @epsilon
-        avg = x.mean((2, 3), keepdim=True)  # @instanceMean
-        var = (x - avg).square().mean((2, 3), keepdim=True)  # @instanceVar
-        denom = (var + eps).sqrt()  # @instanceScale @epsilon
-        return (x - avg) / denom  # @instanceNorm
+    def instance_norm(x, eps=1e-5):  # @pixel @epsilon
+        out = []
+        for image in x:
+            channels = []
+            for channel in image:
+                values = flatten(channel)
+                avg = mean(values)  # @instanceMean
+                var = mean([(v - avg)**2 for v in values])  # @instanceVar
+                denom = sqrt(var + eps)  # @instanceScale @epsilon
+                z = [(v - avg) / denom for v in values]  # @instanceNorm
+                channels.append(reshape(z, len(channel), len(channel[0])))
+            out.append(channels)
+        return out
+  scratchSample: |
+    x = reshape(arange(8.), 1, 2, 2, 2)
+    print(instance_norm(x))
   sample: |
     x = torch.arange(8.).reshape(1, 2, 2, 2)
     print(normalize(x))

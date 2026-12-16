@@ -50,16 +50,15 @@ example:
         x = torch.stack(mapped, dim=1) + time[:, None, :]  # @dtToken
         return x.flatten(0, 1)  # @decisionTokens
   scratch: |
-    import torch
-
     def tokens(rewards, states, actions, weights, time):  # @state @action @timeVector
-        rtg = returns(rewards, gamma=1.)[:, None]  # @returnToGo
+        rtg = returns(rewards, gamma=1.)  # @returnToGo
         rows = []
         for t in range(len(states)):
-            for x, w in zip([rtg, states, actions], weights):
-                projected = w @ x[t]  # @linearMap
-                rows.append(projected + time[t])  # @dtToken
-        return torch.stack(rows)  # @decisionTokens
+            inputs = [[rtg[t]], states[t], actions[t]]
+            for x, w in zip(inputs, weights):
+                projected = linear(x, w)  # @linearMap
+                rows.append(add(projected, time[t]))  # @dtToken
+        return rows  # @decisionTokens
   sample: |
     rewards = torch.tensor([1., 2.])
     states = torch.tensor([[0., 4.], [5., 0.]])

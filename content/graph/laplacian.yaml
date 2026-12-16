@@ -22,12 +22,9 @@ example:
         d = torch.diag(a.sum(dim=1))  # @degreeMatrix
         return torch.sub(d, a)  # @laplacian
   scratch: |
-    import torch
-
     def laplacian(a):  # @adjacency
-        n = a.size(0)
-        degree = a @ a.new_ones(n)  # @degreeMatrix
-        return torch.eye(n, device=a.device) * degree - a  # @laplacian
+        d = degree(a)  # @degreeMatrix
+        return sub(d, a)  # @laplacian
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     print(laplacian(a))

@@ -38,12 +38,9 @@ example:
         target = (data - noise).detach()  # @targetVelocity
         return F.mse_loss(pred, target)  # @flowMatch @mse
   scratch: |
-    import torch
-
     def flow_loss(pred, noise, data):  # @flowPred @flowStart @flowEnd
-        target = data.detach() - noise.detach()  # @targetVelocity
-        error = pred - target
-        return error.square().sum() / error.numel()  # @flowMatch @mse
+        target = sub(data, noise)  # @targetVelocity
+        return mse_loss(pred, target)  # @flowMatch @mse
   sample: |
     noise = torch.tensor([-1., 1.])
     data = torch.tensor([3., 0.])

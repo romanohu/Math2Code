@@ -38,14 +38,18 @@ example:
         dw = dt.sqrt() * eps  # @brownianStep
         return torch.addcmul(x - rev * dt, beta.sqrt(), dw)  # @reverseSde @vpAmplitude
   scratch: |
-    import torch
+    from math import sqrt
 
     def reverse_sde(x, score, beta, dt, eps):  # @odeState @diffusionScore @vpRate @backwardWidth @diffusionNoise
-        drift = -beta * x / 2  # @vpDrift
-        rev = drift - beta * score  # @reverseDrift
-        dw = dt**0.5 * eps  # @brownianStep
-        noise = beta**0.5 * dw  # @vpAmplitude
-        return x - rev * dt + noise  # @reverseSde
+        drift = mul(x, -beta / 2)  # @vpDrift
+        rev = sub(drift, mul(score, beta))  # @reverseDrift
+        dw = mul(eps, sqrt(dt))  # @brownianStep
+        noise = mul(dw, sqrt(beta))  # @vpAmplitude
+        return add(addcmul(x, rev, -dt), noise)  # @reverseSde
+  scratchSample: |
+    x = [1., -1.]
+    eps = [0.5, 0.2]
+    print(reverse_sde(x, neg(x), 2., 0.01, eps))
   sample: |
     x = torch.tensor([1., -1.])
     eps = torch.tensor([0.5, 0.2])

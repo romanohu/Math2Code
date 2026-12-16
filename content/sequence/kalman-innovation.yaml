@@ -42,12 +42,10 @@ example:
         s = torch.addmm(r, h @ cov, h.T)  # @innovationCov
         return residual, s
   scratch: |
-    import torch
-
     def innovation(mean, cov, h, r, y):  # @predictedState @predictedCov @observationMatrix @measurementCov @measurement
-        forecast = (h * mean).sum(1)  # @measurementForecast
-        residual = y - forecast  # @kalmanInnovation
-        s = h @ cov @ h.T + r  # @innovationCov
+        forecast = mv(h, mean)  # @measurementForecast
+        residual = sub(y, forecast)  # @kalmanInnovation
+        s = addmm(r, matmul(h, cov), transpose(h))  # @innovationCov
         return residual, s
   sample: |
     mean = torch.tensor([1., 1.])

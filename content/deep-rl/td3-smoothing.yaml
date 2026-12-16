@@ -44,15 +44,9 @@ example:
         noise = (sigma * z).clamp(-c, c)  # @actionNoise
         return (a + noise).clamp(-1., 1.)  # @td3Action @limitAction
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def smooth(a, z, sigma=0.2, c=0.5):  # @nextAction
-        def clip(x, bound):
-            x = torch.where(x < -bound, -bound, x)
-            return torch.where(x > bound, bound, x)
-        noise = clip(sigma * z, c)  # @actionNoise
-        return clip(a + noise, 1.)  # @td3Action @limitAction
+        noise = [clamp(sigma * v, -c, c) for v in z]  # @actionNoise
+        return [clamp(x, -1., 1.) for x in add(a, noise)]  # @td3Action @limitAction
   sample: |
     a = torch.tensor([0.9, 0., -0.4])
     z = torch.tensor([1., -3., 0.5])

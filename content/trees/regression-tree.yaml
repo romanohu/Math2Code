@@ -33,13 +33,14 @@ example:
         means = torch.stack([y[left].mean(), y[right].mean()])  # @leafMean
         return means[(x > t).long()]  # @regTree
   scratch: |
-    import torch
-
     def stump(x, y, t):  # @truth @splitCut
         left, right = split(x, t)  # @leftChild @rightChild
-        out = torch.empty_like(y)
+        out = zeros_like(y)
         for ids in (left, right):
-            out[ids] = y[ids].sum() / len(ids)  # @leafMean
+            if ids:
+                avg = mean(gather(y, ids))  # @leafMean
+                for i in ids:
+                    out[i] = avg
         return out  # @regTree
   sample: |
     x = torch.tensor([1., 2., 4., 5.])

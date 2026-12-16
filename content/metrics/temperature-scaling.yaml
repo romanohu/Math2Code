@@ -30,16 +30,12 @@ example:
             scores.transpose(1, 2), labels, reduction="none")  # @crossEntropy
         return candidates[losses.mean(1).argmin()]  # @calibration
   scratch: |
-    import torch
-
     def calibrate(z, y, candidates):  # @temperature
         losses = []
         for t in candidates:
-            s = z / t  # @scaledLogits
-            correct = s.gather(1, y[:, None]).squeeze(1)
-            nll = torch.logsumexp(s, dim=1) - correct  # @crossEntropy
-            losses.append(nll.mean())
-        return candidates[torch.stack(losses).argmin()]  # @calibration
+            scaled = div(z, t)  # @scaledLogits
+            losses.append(cross_entropy(scaled, y))  # @crossEntropy
+        return candidates[argmin(losses)]  # @calibration
   sample: |
     z = torch.tensor([[4., 0.], [0., 4.], [4., 0.], [4., 0.]])
     y = torch.tensor([0, 1, 1, 0])

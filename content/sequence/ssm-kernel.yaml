@@ -33,15 +33,13 @@ example:
                               for n in range(size)])  # @ssmPower
         return torch.einsum("i,tij,j->t", c, powers, b)  # @ssmKernel
   scratch: |
-    import torch
-
     def kernel(a, b, c, size):  # @ssmA @ssmB @ssmC
         h = b
         taps = []
         for _ in range(size):
-            taps.append((c * h).sum())  # @ssmKernel
-            h = a @ h  # @ssmPower
-        return torch.stack(taps)
+            taps.append(dot(c, h))  # @ssmKernel
+            h = mv(a, h)  # @ssmPower
+        return taps
   sample: |
     x = torch.tensor([1., 2., 0., -1.])
     a = torch.diag(torch.tensor([0.5, 0.8]))

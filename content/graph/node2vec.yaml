@@ -52,17 +52,15 @@ example:
         prob = a[:, v] * weight  # @walkBias
         return prob / prob.sum()  # @nodeWalk
   scratch: |
-    import torch
-
     def walk(a, prev, v, p, q):  # @adjacency @previousNode @returnBias @outBias
-        w = a.new_zeros(len(a))
+        w = zeros(len(a))
         for j in range(len(a)):
-            if a[j, v] > 0:
+            if a[j][v] > 0:
                 if j == prev:
                     w[j] = 1 / p  # @returnBias @walkBias
                 else:
-                    w[j] = 1. if a[j, prev] else 1 / q  # @outBias @walkBias
-        return w / sum(w)  # @nodeWalk
+                    w[j] = 1. if a[j][prev] else 1 / q  # @outBias @walkBias
+        return div(w, sum(w))  # @nodeWalk
   sample: |
     a = torch.tensor([[0., 1., 1., 0.], [1., 0., 1., 1.],
                       [1., 1., 0., 0.], [0., 1., 0., 0.]])

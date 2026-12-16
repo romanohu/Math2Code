@@ -59,18 +59,19 @@ example:
         updated = torch.addmm(cov, gain, cross.T, alpha=-1)  # @conditionalGaussian @crossCov
         return center, updated
   scratch: |
-    import torch
-
     def conditioning_gain(cross, observed):  # @crossCov @observedCov
-        lower = torch.linalg.cholesky(observed)
-        tmp = torch.linalg.solve_triangular(lower, cross.T, upper=False)
-        return torch.linalg.solve_triangular(lower.T, tmp, upper=True).T  # @conditionGain
+        return [solve(observed, row) for row in cross]  # @conditionGain
 
     def condition(mean, cov, cross, observed, residual):  # @mvMean @priorCov @conditionResidual
         gain = conditioning_gain(cross, observed)  # @conditionGain
-        center = mean + gain @ residual  # @conditionalGaussian
-        updated = cov - gain @ cross.T  # @conditionalGaussian @crossCov
+        center = addmv(mean, gain, residual)  # @conditionalGaussian
+        updated = addmm(cov, gain, transpose(cross), alpha=-1.)  # @conditionalGaussian @crossCov
         return center, updated
+  scratchSample: |
+    mean, cov = [0.], [[2.]]
+    cross, observed = [[0.5]], [[1.]]
+    residual = sub([2.], [0.])
+    print(condition(mean, cov, cross, observed, residual))
   sample: |
     mean, cov = torch.tensor([0.]), torch.tensor([[2.]])
     cross, observed = torch.tensor([[0.5]]), torch.tensor([[1.]])

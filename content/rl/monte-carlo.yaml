@@ -35,15 +35,10 @@ example:
         mask = states == s  # @stateVisits
         return g[mask].mean()  # @mcValue
   scratch: |
-    import torch
-
     def mc(states, rewards, s, gamma):  # @state @reward @gamma
         g = returns(rewards, gamma)  # @discounted
-        selected = []
-        for t in range(len(states)):
-            if states[t] == s:  # @stateVisits
-                selected.append(g[t])
-        return sum(selected) / len(selected)  # @mcValue
+        visits = [v for v, state in zip(g, states) if state == s]  # @stateVisits
+        return mean(visits)  # @mcValue
   sample: |
     states = torch.tensor([0, 1, 0])
     rewards = torch.tensor([1., 2., 2.])

@@ -25,12 +25,11 @@ example:
 
     def gelu(x):  # @actX
         return F.gelu(x, approximate='none')  # @gelu @normalCdf
+  shared: true
   scratch: |
-    import torch
-
     def gelu(x):  # @actX
-        cdf = (1 + torch.erf(x / 2**0.5)) / 2  # @normalCdf
-        return x * cdf  # @gelu
+        cdf = ndtr(x)  # @normalCdf
+        return mul(x, cdf)  # @gelu
   sample: |
     x = torch.tensor([-2., -0.5, 0., 2.])
     print(gelu(x))

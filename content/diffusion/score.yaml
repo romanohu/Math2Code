@@ -34,11 +34,9 @@ example:
         inv_std = torch.rsqrt(1 - abar)  # @noiseCoeff
         return torch.neg(pred) * inv_std  # @diffusionScore @scoreGrad
   scratch: |
-    import torch
-
     def score(pred, abar):  # @noisePred @alphaBar
-        std = (1 - abar).sqrt()  # @noiseCoeff
-        return -pred / std  # @diffusionScore @scoreGrad
+        scale = rsqrt(1 - abar)  # @noiseCoeff
+        return mul(neg(pred), scale)  # @diffusionScore @scoreGrad
   sample: |
     pred = torch.tensor([0.5, 0.2])
     print(score(pred, torch.tensor(0.64)))

@@ -44,15 +44,17 @@ example:
         col = info_nce(scores.T, ids, temperature).mean()  # @textToImage @infoNce
         return (row + col) / 2  # @clipLoss
   scratch: |
-    import torch
-
     def clip_loss(images, texts, temperature):  # @temperature
         scores = similarities(images, texts)  # @simMatrix
-        n = len(images)
-        ids = torch.arange(n, device=images.device)
+        ids = arange(len(images))
         row = info_nce(scores, ids, temperature)  # @imageToText @infoNce
-        col = info_nce(scores.T, ids, temperature)  # @textToImage @infoNce
-        return (row + col).sum() / (2 * n)  # @clipLoss @average
+        col = info_nce(transpose(scores), ids, temperature)  # @textToImage @infoNce
+        return (mean(row) + mean(col)) / 2  # @clipLoss @average
+  scratchSample: |
+    images = [[1., 0.], [0., 1.]]
+    texts = [[1., 0.], [0.6, 0.8]]
+    print(clip_loss(images, texts, 0.2))
+    print(clip_loss(images, texts[::-1], 0.2))
   sample: |
     images = torch.tensor([[1., 0.], [0., 1.]])
     texts = torch.tensor([[1., 0.], [0.6, 0.8]])

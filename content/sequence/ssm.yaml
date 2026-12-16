@@ -67,16 +67,14 @@ example:
             out.append(torch.dot(c, h))  # @ssmRead
         return torch.stack(out)
   scratch: |
-    import torch
-
     def ssm(x, a, b, c):  # @ssmA @ssmB @ssmC
-        h = torch.zeros_like(b)  # @hiddenPrev
+        h = zeros_like(b)  # @hiddenPrev
         out = []
         for xt in x:  # @seqInput
-            carry = (a * h[None, :]).sum(-1)  # @ssmCarry
-            h = carry + b * xt  # @ssmWrite @ssm
-            out.append((c * h).sum())  # @ssmRead
-        return torch.stack(out)
+            carry = mv(a, h)  # @ssmCarry
+            h = addcmul(carry, b, xt)  # @ssmWrite @ssm
+            out.append(dot(c, h))  # @ssmRead
+        return out
   sample: |
     x = torch.tensor([1., 2., 0., -1.])
     a = torch.diag(torch.tensor([0.5, 0.8]))

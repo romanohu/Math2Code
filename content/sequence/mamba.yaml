@@ -65,14 +65,14 @@ example:
         h = scan(decay, write)  # @mamba
         return torch.einsum("tn,tn->t", c, h)  # @selectRead @selectC
   scratch: |
-    import torch
+    from math import exp
 
     def selective(x, s, a, b, c):  # @seqInput @stepLogit @ssmRates
-        dt = s.clamp_min(0) + (-s.abs()).exp().log1p()  # @selectDelta
-        decay = torch.stack([(d*a).exp() for d in dt])  # @selectCarry @zohRate
-        write = torch.stack([d*v*u for d, v, u in zip(dt, b, x)])  # @selectWrite @selectB
+        dt = softplus(s)  # @selectDelta
+        decay = [[exp(d * rate) for rate in a] for d in dt]  # @selectCarry @zohRate
+        write = [mul(v, d * u) for d, v, u in zip(dt, b, x)]  # @selectWrite @selectB
         h = scan(decay, write)  # @mamba
-        return torch.stack([v @ state for v, state in zip(c, h)])  # @selectRead @selectC
+        return [dot(v, state) for v, state in zip(c, h)]  # @selectRead @selectC
   sample: |
     x = torch.tensor([1., 2., -1.])
     s = torch.tensor([-2., 0., 1.])

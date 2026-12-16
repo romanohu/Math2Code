@@ -61,21 +61,19 @@ example:
         tau = cuts.gather(-1, size - 1)  # @sparseCut
         return torch.relu(x - tau)  # @sparsemax @positivePart
   scratch: |
-    import torch
-
     def project_row(row):  # @logit
-        x = row - row.max()
-        total = 0.
-        for k, v in enumerate(x.sort(descending=True).values, 1):  # @orderedLogit @count
-            total = total + v  # @orderedTotal
-            candidate = (total - 1) / k  # @sparseCut
-            if v <= candidate:  # @supportSize
-                break
-            tau = candidate  # @sparseCut
-        return (x - tau).clamp_min(0)  # @sparsemax @positivePart
+        m = max(row)
+        x = [v - m for v in row]
+        values, _ = sort(x, descending=True)  # @orderedLogit
+        ranks = arange(1, len(x) + 1)  # @count
+        totals = cumsum(values)  # @orderedTotal
+        cuts = [(s - 1) / k for s, k in zip(totals, ranks)]  # @sparseCut
+        size = sum(v > t for v, t in zip(values, cuts))  # @supportSize
+        tau = gather(cuts, [size - 1])[0]  # @sparseCut
+        return [relu(v - tau) for v in x]  # @sparsemax @positivePart
 
     def sparsemax(z):
-        return torch.stack([project_row(row) for row in z])
+        return [project_row(row) for row in z]
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]])
     print(sparsemax(z))

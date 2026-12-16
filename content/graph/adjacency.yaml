@@ -41,12 +41,10 @@ example:
         a = torch.zeros(n, n, device=edges.device)
         return a.index_put((dst, src), torch.ones_like(src, dtype=a.dtype))  # @adjacency
   scratch: |
-    import torch
-
     def adjacency(edges, n):  # @edgeSet @graphNodes @numNodes
-        a = torch.zeros(n, n, device=edges.device)
-        for j, i in edges.T:
-            a[i, j] = 1  # @adjacency
+        a = zeros(n, n)
+        for j, i in transpose(edges):
+            a[i][j] = 1.  # @adjacency
         return a
   sample: |
     edges = torch.tensor([[0, 1, 1, 2], [1, 0, 2, 1]])

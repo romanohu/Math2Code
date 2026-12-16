@@ -30,13 +30,14 @@ example:
 
     def entropy(p):  # @probability
         return torch.special.entr(p).sum(-1)  # @entropy @surprise
+  shared: true
   scratch: |
-    import torch
-
     def entropy(p):  # @probability
-        safe = torch.where(p > 0, p, 1.)
-        info = -safe.log()  # @surprise
-        return (p * info).sum(-1)  # @entropy
+        out = []
+        for row in p:
+            terms = [entr(v) for v in row]  # @surprise
+            out.append(sum(terms))  # @entropy
+        return out
   sample: |
     p = torch.tensor([[1., 0.], [0.5, 0.5]])
     print(entropy(p))

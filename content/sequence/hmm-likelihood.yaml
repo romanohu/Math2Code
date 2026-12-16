@@ -31,14 +31,23 @@ example:
         f = forward_scores(start.log(), a.log(), b.T[x].log())  # @hmmForward
         return torch.logsumexp(f[-1], 0)  # @hmmAllPaths @hmmLikelihood @logSumExp
   scratch: |
-    import torch
-
     def log_likelihood(start, a, b, x):
-        f = forward_scores(start.log(), a.log(), b.T[x].log())  # @hmmForward
-        total = f[-1, 0]
-        for v in f[-1, 1:]:
-            total = torch.logaddexp(total, v)  # @hmmAllPaths @logSumExp
+        emit = log_probs(gather(transpose(b), x))
+        f = forward_scores(log_probs(start), log_probs(a), emit)  # @hmmForward
+        total = logsumexp(f[-1])  # @hmmAllPaths @logSumExp
         return total  # @hmmLikelihood
+  scratchSample: |
+    from itertools import product
+    from math import log
+
+    start = [0.6, 0.4]
+    a = [[0.7, 0.3], [0.2, 0.8]]
+    b = [[0.9, 0.1], [0.3, 0.7]]
+    x = [0, 1, 1]
+    print(log_likelihood(start, a, b, x))
+    paths = product(range(len(start)), repeat=len(x))
+    mass = [joint_path(start, a, b, x, z) for z in paths]
+    print(log(sum(mass)))
   sample: |
     from itertools import product
 

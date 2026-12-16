@@ -37,11 +37,9 @@ example:
         actual = torch.mean(real)  # @realCritic
         return generated - actual  # @wgan
   scratch: |
-    import torch
-
     def critic_loss(real, fake):
-        generated = fake.sum() / fake.numel()  # @fakeCritic
-        actual = real.sum() / real.numel()  # @realCritic
+        generated = mean(fake)  # @fakeCritic
+        actual = mean(real)  # @realCritic
         return generated - actual  # @wgan
   sample: |
     real = torch.tensor([3., 4.])

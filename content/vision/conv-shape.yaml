@@ -51,11 +51,9 @@ example:
                      dilation=d)  # @padding @stride @dilation
         return y.size(-1)  # @convSize
   scratch: |
-    import torch
-
     def width(w, k, p=1, s=2, d=1):
         effective = d * (k - 1) + 1  # @kernelWidth @dilation
-        span = w + 2*p - effective  # @padding
+        span = w + 2 * p - effective  # @padding
         return span // s + 1  # @convSize @stride
   sample: |
     print(width(8, 3))

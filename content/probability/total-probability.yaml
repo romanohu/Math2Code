@@ -21,11 +21,8 @@ example:
     def total(prior, likelihood):  # @marginal @conditional
         return torch.matmul(prior, likelihood)  # @totalProb
   scratch: |
-    import torch
-
     def total(prior, likelihood):  # @marginal @conditional
-        weighted = prior[:, None] * likelihood
-        return weighted.sum(0)  # @totalProb
+        return mv(transpose(likelihood), prior)  # @totalProb
   sample: |
     prior = torch.tensor([0.25, 0.75])
     like = torch.tensor([[0.8, 0.2], [0.4, 0.6]])

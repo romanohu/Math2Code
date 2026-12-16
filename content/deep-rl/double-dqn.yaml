@@ -41,14 +41,11 @@ example:
         v = target.gather(1, a).squeeze(1)  # @targetEval
         return r + gamma * v.masked_fill(done, 0.)  # @doubleDqn @reward @notTerminal
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def double_target(online, target, r, done, gamma=0.99):  # @gamma
-        a = online.max(dim=1).indices  # @greedyAction
-        i = torch.arange(len(r), device=r.device)
-        v = target[i, a]  # @targetEval
-        return r + gamma * torch.where(done, 0., v)  # @doubleDqn @reward @notTerminal
+        actions = [argmax(row) for row in online]  # @greedyAction
+        v = [row[a] for row, a in zip(target, actions)]  # @targetEval
+        future = masked_fill(v, done, 0.)  # @notTerminal
+        return add(r, mul(future, gamma))  # @doubleDqn @reward
   sample: |
     online = torch.tensor([[3., 1.], [1., 4.]])
     target = torch.tensor([[2., 7.], [5., 6.]])

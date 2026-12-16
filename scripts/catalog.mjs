@@ -124,6 +124,56 @@ function codeLines(text, file, parts) {
   })
 }
 
+function pythonSample(sample) {
+  if (typeof sample !== 'string') return sample
+  return sample
+    .replace(/\btorch\.tensor\(([^()=]+?)(?:,\s*dtype=[\w.]+)?\)/g, '$1')
+    .replace(/\btorch\.(zeros|zeros_like|ones|ones_like|eye|arange|diag|full|full_like|linspace)\(/g, '$1(')
+}
+
+// Shared lessons keep their imports local when embedded in another example.
+function scratchHelpers(dir, examples, parts) {
+  const helpers = new Map()
+  function register(lines, file) {
+    const definitions = lines.filter(line => line.code.startsWith('def '))
+    const name = definitions[0]?.code.match(/^def (\w+)\(/)?.[1]
+    check(name && definitions.length === 1 && !helpers.has(name), `${file} — 共有する関数の定義がないか重複`)
+    const start = lines.indexOf(definitions[0])
+    const imports = lines.slice(0, start).filter(line => line.code).map(line => '    ' + line.code)
+    const body = lines.slice(start).map(line => line.code)
+    body.splice(1, 0, ...imports)
+    helpers.set(name, body.map(code => ({ code, ids: [] })))
+  }
+  const file = join(dir, 'scratch.py')
+  for (const block of readFileSync(file, 'utf8').split(/\n(?=def )/)) register(codeLines(block, file, parts), file)
+  for (const [path, example] of Object.entries(examples)) {
+    if (example.shared) register(example.scratch, path)
+  }
+  return helpers
+}
+
+function includeHelpers(example, helpers, file) {
+  const defined = new Set(example.scratch.map(line => line.code.match(/^def (\w+)\(/)?.[1]))
+  function collect(lines, blocks = []) {
+    for (const { code } of lines) {
+      check(!/\b(torch|numpy|scipy)\b|\b(np|F)\./.test(code), `${file} — スクラッチの実装と実行例にはPython標準ライブラリだけを使用`)
+      for (const [, name] of code.matchAll(/(?<![\w.])([a-zA-Z_]\w*)\(/g)) {
+        if (defined.has(name) || !helpers.has(name)) continue
+        defined.add(name)
+        const body = helpers.get(name)
+        blocks.push(body)
+        collect(body, blocks)
+      }
+    }
+    return blocks
+  }
+  const blank = { code: '', ids: [] }
+  const functions = collect(example.scratch)
+  const inputs = collect(example.scratchSample)
+  example.scratch = [...example.scratch, ...functions.flatMap(body => [blank, ...body])]
+  example.scratchSample = [...inputs.flatMap(body => [...body, blank]), ...example.scratchSample]
+}
+
 function includeExamples(file, examples, parts) {
   const files = new Set()
   function visit(path, stack) {
@@ -139,7 +189,7 @@ function includeExamples(file, examples, parts) {
     }
   }
   visit(file, [])
-  const result = { sample: examples[file].sample }
+  const result = { sample: examples[file].sample, scratchSample: examples[file].scratchSample }
   for (const mode of ['torch', 'scratch']) {
     const imports = new Map(), body = []
     for (const path of files) {
@@ -149,7 +199,7 @@ function includeExamples(file, examples, parts) {
         else if (line.code || body.at(-1).code) body.push(line)
       }
     }
-    result[mode] = [...imports.values(), ...body]
+    result[mode] = imports.size ? [...imports.values(), ...body] : body.slice(1)
   }
   return result
 }
@@ -208,7 +258,8 @@ export function loadCatalog(dir = 'content') {
     }
   }
   for (const [file, example] of Object.entries(examples)) {
-    for (const key of ['torch', 'scratch', 'sample']) example[key] = codeLines(example[key], file, parts)
+    example.scratchSample ??= pythonSample(example.sample)
+    for (const key of ['torch', 'scratch', 'sample', 'scratchSample']) example[key] = codeLines(example[key], file, parts)
     const ids = mode => new Set(example[mode].flatMap(line => line.ids))
     const torch = ids('torch'), scratch = ids('scratch')
     for (const id of new Set([...torch, ...scratch])) {
@@ -252,8 +303,10 @@ export function loadCatalog(dir = 'content') {
     check(examples[part.example]?.torch.some(line => line.ids.includes(id)), `${where} — 実装例に # @${id} がない`)
   }
   const resolved = {}
-  for (const [file, example] of Object.entries(examples)) {
-    resolved[file] = example.uses === undefined ? example : includeExamples(file, examples, parts)
+  const helpers = scratchHelpers(dir, examples, parts)
+  for (const file of Object.keys(examples)) {
+    resolved[file] = includeExamples(file, examples, parts)
+    includeHelpers(resolved[file], helpers, file)
   }
   return { groups: groups.filter(group => group.lessons.length), parts, examples: resolved, expansions }
 }

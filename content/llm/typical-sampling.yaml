@@ -51,18 +51,16 @@ example:
         weights[ids[1:][remove]] = 0.  # @typicalSet
         return weights / weights.sum()  # @typical @truncated
   scratch: |
-    import torch
-
     def typical(p, mass):  # @probability @cutoff
-        info = -p.log()  # @surprise
-        h = sum(x * s for x, s in zip(p, info) if x > 0)  # @entropy
-        order = sorted(range(len(p)), key=lambda i: abs(info[i] - h))  # @typicalGap
-        weights = torch.zeros_like(p)
-        for i in order:
-            weights[i] = p[i]  # @typicalSet
-            if weights.sum() >= mass:  # @typicalCount
-                break
-        return weights / weights.sum()  # @typical @truncated
+        info = neg(log_probs(p))  # @surprise
+        h = sum(entr(v) for v in p)  # @entropy
+        order = argsort([abs(v - h) for v in info])  # @typicalGap
+        prefix = cumsum(gather(p, order))  # @typicalCount
+        weights = p.copy()
+        for i, before in zip(order[1:], prefix):
+            if before >= mass:
+                weights[i] = 0.  # @typicalSet
+        return div(weights, sum(weights))  # @typical @truncated
   sample: |
     p = torch.tensor([0.55, 0.25, 0.15, 0.05])
     print(typical(p, 0.2))

@@ -41,14 +41,10 @@ example:
         total = out.index_add(0, batch, h)
         return total / sizes[:, None]  # @graphPool
   scratch: |
-    import torch
-
     def pool(h, batch):  # @nodeFeatures
-        groups = []
-        for b in range(int(batch.max()) + 1):
-            rows = h[batch == b]  # @graphMembers
-            groups.append(rows.sum(0) / len(rows))  # @graphSize
-        return torch.stack(groups)  # @graphPool
+        sizes = bincount(batch)  # @graphMembers
+        totals = index_add(zeros(len(sizes), len(h[0])), batch, h)
+        return [div(row, n) for row, n in zip(totals, sizes)]  # @graphSize @graphPool
   sample: |
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])
     print(pool(h, torch.tensor([0, 0, 1])))

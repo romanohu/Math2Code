@@ -31,12 +31,10 @@ example:
         y = r + gamma * next_v.detach().masked_fill(done, 0.)  # @iqlTarget
         return F.mse_loss(q, y)  # @iqlQloss @mse
   scratch: |
-    import torch
-
     def iql_q(q, r, done, next_v, gamma):  # @chosenQ @reward @notTerminal @value @gamma
-        with torch.no_grad():
-            y = torch.where(done, r, r + gamma * next_v)  # @iqlTarget
-        return (q - y).square().mean()  # @iqlQloss @mse
+        future = masked_fill(next_v, done, 0.)
+        y = add(r, mul(future, gamma))  # @iqlTarget
+        return mse_loss(q, y)  # @iqlQloss @mse
   sample: |
     q = torch.tensor([2., 2.])
     r = torch.tensor([1., 1.])

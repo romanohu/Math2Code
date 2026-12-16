@@ -26,14 +26,18 @@ example:
         value = torch.einsum("sa,sa->s", policy, q)  # @bellman
         return q - value[:, None]  # @advantage
   scratch: |
-    import torch
-
     def advantage(q, policy):  # @actionValue @actionProb
-        out = torch.empty_like(q)
-        for s in range(len(q)):
-            mean = (policy[s] * q[s]).sum()  # @bellman
-            out[s] = q[s] - mean  # @advantage
+        out = []
+        for row, p in zip(q, policy):
+            value = dot(p, row)  # @bellman
+            out.append([v - value for v in row])  # @advantage
         return out
+  scratchSample: |
+    q = [[1., 3.]]
+    policy = [[0.25, 0.75]]
+    a = advantage(q, policy)
+    print(a)
+    print([dot(p, row) for p, row in zip(policy, a)])
   sample: |
     q = torch.tensor([[1., 3.]])
     policy = torch.tensor([[0.25, 0.75]])

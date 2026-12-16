@@ -44,13 +44,17 @@ example:
         matched = 0.2 * torch.sqrt(sizes.max())  # @matchRms @sqrt
         return lr * torch.stack([original, matched])  # @muonLr
   scratch: |
-    import torch
+    from math import sqrt
 
     def rates(w, lr=0.02):  # @learningRate
-        m, n = w.shape  # @rowCount @colCount
-        original = max(1, m / n)**0.5  # @shapeFactor
-        matched = 0.2 * max(m, n)**0.5  # @matchRms @sqrt
-        return w.new_tensor([lr*original, lr*matched])  # @muonLr
+        m, n = len(w), len(w[0])  # @rowCount @colCount
+        original = sqrt(clamp_min(m / n, 1.))  # @shapeFactor
+        matched = 0.2 * sqrt(max(m, n))  # @matchRms @sqrt
+        return [lr * original, lr * matched]  # @muonLr
+  scratchSample: |
+    w = zeros(8, 2)
+    print(rates(w))
+    print(rates(transpose(w)))
   sample: |
     w = torch.zeros(8, 2)
     print(rates(w))

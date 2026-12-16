@@ -33,15 +33,10 @@ example:
         safe = torch.where(ideal > 0, ideal, 1.)
         return actual / safe  # @ndcg
   scratch: |
-    import torch
-
     def ndcg(relevance, k):  # @relevance
         actual = dcg(relevance, k)  # @dcg
-        ideal = dcg(relevance.topk(k).values, k)  # @idealDcg
-        out = torch.zeros_like(actual)
-        ok = ideal > 0
-        out[ok] = actual[ok] / ideal[ok]  # @ndcg
-        return out
+        ideal = dcg([sorted(row, reverse=True) for row in relevance], k)  # @idealDcg
+        return [a / b if b > 0 else 0. for a, b in zip(actual, ideal)]  # @ndcg
   sample: |
     rel = torch.tensor([[1, 3, 0, 2], [3, 2, 1, 0], [0, 0, 0, 0]])
     print(ndcg(rel, 3))

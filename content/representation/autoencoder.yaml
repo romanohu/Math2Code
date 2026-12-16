@@ -54,16 +54,14 @@ example:
         out = encode_decode(x, we, be, wd, bd)
         return F.mse_loss(out, x)  # @autoencoder @aeError @mse
   scratch: |
-    import torch
-
     def encode_decode(x, we, be, wd, bd):
-        hidden = x @ we.T + be
-        z = hidden.clamp_min(0)  # @aeCode @relu
-        return z @ wd.T + bd  # @aeDecode
+        hidden = linear(x, we, be)
+        z = [[relu(v) for v in row] for row in hidden]  # @aeCode @relu
+        return linear(z, wd, bd)  # @aeDecode
 
     def autoencoder(x, we, be, wd, bd):
         out = encode_decode(x, we, be, wd, bd)
-        return ((out - x)**2).mean()  # @autoencoder @aeError @mse
+        return mse_loss(flatten(out), flatten(x))  # @autoencoder @aeError @mse
   sample: |
     x = torch.tensor([[1., 2., 3.], [1., 1., 0.]])
     we = torch.tensor([[1., 0., 0.], [0., 1., 0.]])

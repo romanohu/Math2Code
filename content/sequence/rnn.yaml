@@ -55,12 +55,16 @@ example:
             cell.weight_hh.copy_(wh)  # @rnnHidden
         return cell(x, h)  # @rnn @tanh
   scratch: |
-    import torch
+    from math import tanh
 
     def step(x, h, wx, wh):  # @seqInput @hiddenPrev
-        current = x @ wx.T  # @rnnInput
-        past = h @ wh.T  # @rnnHidden
-        return (current + past).tanh()  # @rnn @tanh
+        current = linear(x, wx)  # @rnnInput
+        past = linear(h, wh)  # @rnnHidden
+        return [[tanh(v) for v in row] for row in add(current, past)]  # @rnn @tanh
+  scratchSample: |
+    x = [[1., -1.]]
+    h = [[0.5, 0.2]]
+    print(step(x, h, eye(2), mul(eye(2), 0.5)))
   sample: |
     x = torch.tensor([[1., -1.]])
     h = torch.tensor([[0.5, 0.2]])

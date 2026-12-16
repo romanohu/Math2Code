@@ -37,12 +37,11 @@ example:
         k = log_w.size(-1)  # @latentSamples
         return torch.logsumexp(log_w, -1) - math.log(k)  # @iwae
   scratch: |
-    import torch
+    from math import log
 
     def bound(log_w):  # @importanceWeight
-        m = log_w.amax(-1, keepdim=True)
-        mean = (log_w - m).exp().mean(-1)  # @latentSamples
-        return m.squeeze(-1) + mean.log()  # @iwae
+        k = len(log_w[0])  # @latentSamples
+        return [logsumexp(row) - log(k) for row in log_w]  # @iwae
   sample: |
     log_w = torch.tensor([[-2., -4., -3.], [-900., -901., -902.]])
     print(bound(log_w))

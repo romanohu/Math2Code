@@ -66,17 +66,12 @@ example:
         delta = target - q  # @tdQ
         return torch.add(q, delta, alpha=lr)  # @qLearning
   scratch: |
-    import torch
-
     def update(q, next_q, reward, done,  # @current @values
                lr=0.1, gamma=0.99):  # @rate @gamma
-        best = 0.0 if done else next_q[0]  # @best
-        if not done:
-            for value in next_q[1:]:
-                best = value if value > best else best  # @best
+        best = 0. if done else max(next_q)  # @best
         target = reward + gamma * best  # @tdTarget @reward
         delta = target - q  # @tdQ
-        return q + lr * delta  # @qLearning
+        return add(q, lr * delta)  # @qLearning
   sample: |
     q = torch.tensor(0.5)
     next_q = torch.tensor([0.3, 0.8, 0.4])

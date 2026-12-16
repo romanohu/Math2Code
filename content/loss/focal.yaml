@@ -46,14 +46,13 @@ example:
         pt = (-ce).exp()  # @trueProb
         return (1 - pt)**gamma * ce  # @focal @focalFactor
   scratch: |
-    import torch
+    from math import exp
 
     def focal(z, y, gamma=2.):  # @focusPower
-        score = torch.where(y == 1, z, -z)
-        pt = score.sigmoid()  # @trueProb
-        ce = torch.logaddexp(-score, torch.zeros_like(z))
-        weight = (1 - pt)**gamma  # @focalFactor
-        return weight * ce  # @focal
+        ce = binary_cross_entropy_with_logits(z, y)
+        pt = [exp(-loss) for loss in ce]  # @trueProb
+        weights = [(1 - p)**gamma for p in pt]  # @focalFactor
+        return mul(weights, ce)  # @focal
   sample: |
     z = torch.tensor([3., 0., -3.])
     print(focal(z, torch.ones_like(z)))

@@ -53,11 +53,9 @@ example:
         reconstruction = torch.mean(logp, dim=-1)  # @expectedLogLike
         return reconstruction - kl  # @elbo
   scratch: |
-    import torch
-
     def elbo(logp, kl):  # @latentPosterior @decoder @posteriorKl
-        reconstruction = logp.sum(-1) / logp.size(-1)  # @expectedLogLike
-        return reconstruction - kl  # @elbo
+        reconstruction = [mean(row) for row in logp]  # @expectedLogLike
+        return sub(reconstruction, kl)  # @elbo
   sample: |
     logp = torch.tensor([[-2., -4.], [-1., -2.]])
     kl = torch.tensor([0.5, 0.2])

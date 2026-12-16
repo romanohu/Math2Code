@@ -42,12 +42,10 @@ example:
         right = torch.nonzero(x > t).flatten()  # @rightChild
         return left, right  # @treeSplit
   scratch: |
-    import torch
-
     def split(x, t):  # @splitCut
-        ids = torch.arange(len(x), device=x.device)
-        mask = x <= t  # @leftChild
-        return ids[mask], ids[~mask]  # @treeSplit @rightChild
+        left = [i for i, v in enumerate(x) if v <= t]  # @leftChild
+        right = [i for i, v in enumerate(x) if v > t]  # @rightChild
+        return left, right  # @treeSplit
   sample: |
     x = torch.tensor([1., 2., 4., 5.])
     print(split(x, 3.))

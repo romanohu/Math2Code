@@ -34,16 +34,13 @@ example:
             return torch.zeros_like(p)
         return (1 + beta**2) * p * r / denom  # @fBeta
   scratch: |
-    import torch
-
     def f_beta(y, pred, beta):  # @fBetaWeight
-        (_, fp), (fn, tp) = confusion(y, pred)
-        predicted = tp + fp  # @precision
-        actual = tp + fn  # @recall
-        denom = predicted + beta**2 * actual
+        p = precision(y, pred)  # @precision
+        r = recall(y, pred)  # @recall
+        denom = beta**2 * p + r
         if denom == 0:
-            return tp.float()
-        return (1 + beta**2) * tp / denom  # @fBeta
+            return 0.
+        return (1 + beta**2) * p * r / denom  # @fBeta
   sample: |
     y = torch.tensor([1, 1, 1, 0, 0, 0, 0, 0])
     pred = torch.tensor([1, 1, 0, 1, 1, 0, 0, 0])

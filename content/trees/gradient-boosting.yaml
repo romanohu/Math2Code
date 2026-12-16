@@ -44,12 +44,15 @@ example:
         tree = stump(x, residual, t)  # @weakTree @regTree
         return pred + lr * tree  # @gradientBoost
   scratch: |
-    import torch
-
     def boost(x, y, pred, t, lr):  # @truth @pred @splitCut @learningRate
-        residual = y - pred  # @pseudoResidual @square @error
+        residual = sub(y, pred)  # @pseudoResidual @square @error
         tree = stump(x, residual, t)  # @weakTree @regTree
-        return pred + lr * tree  # @gradientBoost
+        return add(pred, mul(tree, lr))  # @gradientBoost
+  scratchSample: |
+    x = [1., 2., 4., 5.]
+    y = [1., 3., 8., 10.]
+    pred = full_like(y, mean(y))
+    print(boost(x, y, pred, 3., 0.5))
   sample: |
     x = torch.tensor([1., 2., 4., 5.])
     y = torch.tensor([1., 3., 8., 10.])

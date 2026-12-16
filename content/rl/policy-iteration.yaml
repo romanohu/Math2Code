@@ -33,15 +33,13 @@ example:
         best = q.argmax(-1)  # @improvedAction
         return F.one_hot(best, q.size(1)).to(policy.dtype)  # @policyIteration
   scratch: |
-    import torch
-
     def improve(policy, prob, reward, gamma=0.9):  # @actionProb @transition @meanReward @gamma
         v = evaluate(policy, prob, reward, gamma)  # @policyEval
-        out = torch.zeros_like(policy)
+        out = []
         for s in range(len(v)):
-            q = reward[s] + gamma * (prob[s] * v).sum(-1)  # @actionValue
-            best = q.argmax()  # @improvedAction
-            out[s, best] = 1  # @policyIteration
+            q = add(reward[s], mul(mv(prob[s], v), gamma))  # @actionValue
+            best = argmax(q)  # @improvedAction
+            out.append([float(x) for x in one_hot(best, len(q))])  # @policyIteration
         return out
   sample: |
     policy = torch.tensor([[0.2, 0.8], [0.5, 0.5]])

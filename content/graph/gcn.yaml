@@ -44,16 +44,10 @@ example:
         z = F.linear(h, w.T)  # @nodeProjection
         return F.relu(torch.mm(s, z))  # @gcn @relu
   scratch: |
-    import torch
-
     def gcn(a, h, w):  # @nodeFeatures @graphWeight
-        loop = a.clone()
-        loop.diagonal().add_(1)  # @selfEdges
-        d = loop.sum(1)  # @augmentedDegree
-        scale = 1 / d.sqrt()  # @invDegree @sqrt
-        s = scale[:, None] * loop * scale[None, :]  # @normAdj
-        z = h @ w  # @nodeProjection
-        return (s @ z).clamp_min(0)  # @gcn @relu
+        s = normalized(a)  # @selfEdges @augmentedDegree @invDegree @sqrt @normAdj
+        z = linear(h, transpose(w))  # @nodeProjection
+        return [[relu(v) for v in row] for row in matmul(s, z)]  # @gcn @relu
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

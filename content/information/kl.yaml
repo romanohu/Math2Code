@@ -50,13 +50,12 @@ example:
         log_q = q.log()  # @q
         terms = F.kl_div(log_q, p, reduction='none')  # @logRatio
         return terms.sum()  # @kl @sum
+  shared: true
   scratch: |
-    import torch
-
     def kl(p, q):  # @p @q
-        mask = p > 0
-        log_ratio = p[mask].log() - q[mask].log()  # @logRatio
-        return (p[mask] * log_ratio).sum()  # @kl @sum
+        log_q = log_probs(q)
+        terms = kl_div(log_q, p)  # @logRatio
+        return sum(terms)  # @kl @sum
   sample: |
     p = torch.tensor([0.7, 0.3])
     q = torch.tensor([0.5, 0.5])

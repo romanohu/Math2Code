@@ -48,18 +48,22 @@ example:
             h = torch.tanh(xt + w @ h)  # @rnn @timeLocal @hiddenPrev
         return torch.autograd.grad(h.sum(), w)[0]  # @timeGrad @bptt
   scratch: |
-    import torch
+    from math import tanh
 
     def bptt(x, w):  # @recurrentWeight
-        states = [torch.zeros_like(x[0])]
+        states = [zeros_like(x[0])]
         for xt in x:
-            states.append((xt + w @ states[-1]).tanh())  # @rnn
-        g = torch.ones_like(states[-1])  # @timeGrad
-        dw = torch.zeros_like(w)
-        for t in range(len(x), 0, -1):
-            delta = g * (1 - states[t].square())  # @timeLocal
-            dw += delta[:, None] * states[t-1]  # @hiddenPrev @bptt
-            g = w.T @ delta  # @timeGrad
+            z = add(xt, mv(w, states[-1]))
+            states.append([tanh(v) for v in z])  # @rnn
+        return grad(states, w)  # @bptt
+
+    def grad(states, w):
+        g = ones_like(states[-1])  # @timeGrad
+        dw = zeros_like(w)
+        for t in range(len(states) - 1, 0, -1):
+            delta = mul(g, [1 - v**2 for v in states[t]])  # @timeLocal
+            dw = add(dw, outer(delta, states[t - 1]))  # @hiddenPrev @bptt
+            g = mv(transpose(w), delta)  # @timeGrad
         return dw
   sample: |
     x = torch.tensor([[1., 0.], [0., -1.], [0.3, 0.2]])

@@ -33,12 +33,17 @@ example:
     def prelu(x, a):  # @actX @channelSlope
         return F.prelu(x, a)  # @prelu @positivePart @negativePart
   scratch: |
-    import torch
-
     def prelu(x, a):  # @actX @channelSlope
-        pos = torch.where(x > 0, x, 0.)  # @positivePart
-        neg = torch.where(x > 0, 0., x)  # @negativePart
-        return pos + a * neg  # @prelu
+        out = []
+        for row in x:
+            pos = [max(v, 0) for v in row]  # @positivePart
+            neg = [min(v, 0) for v in row]  # @negativePart
+            out.append(add(pos, mul(a, neg)))  # @prelu
+        return out
+  scratchSample: |
+    x = [[-2., -2.], [1., 1.]]
+    a = [0.1, 0.5]
+    print(prelu(x, a))
   sample: |
     x = torch.tensor([[-2., -2.], [1., 1.]])
     a = torch.tensor([0.1, 0.5], requires_grad=True)

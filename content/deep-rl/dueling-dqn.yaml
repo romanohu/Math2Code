@@ -41,11 +41,12 @@ example:
         center = a.mean(dim=-1, keepdim=True)  # @meanAction
         return v + (a - center)  # @dueling
   scratch: |
-    import torch
-
     def dueling(v, a):  # @valueStream @advantageStream
-        center = a.sum(-1) / a.size(-1)  # @meanAction
-        return v + a - center[:, None]  # @dueling
+        out = []
+        for value, row in zip(v, a):
+            center = mean(row)  # @meanAction
+            out.append([value[0] + x - center for x in row])  # @dueling
+        return out
   sample: |
     v = torch.tensor([[2.], [4.]])
     a = torch.tensor([[1., 3.], [2., 2.]])

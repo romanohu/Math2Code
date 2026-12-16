@@ -26,13 +26,9 @@ example:
         scores = log_joint(x, weights, means, stds)  # @jointLog
         return torch.softmax(scores, dim=-1)  # @responsibility @softmax @gmm
   scratch: |
-    import torch
-
     def e_step(x, weights, means, stds):  # @mixtureWeight @componentDensity
         scores = log_joint(x, weights, means, stds)  # @jointLog
-        weights = (scores - scores.amax(-1, keepdim=True)).exp()
-        total = weights.sum(-1, keepdim=True)  # @gmm
-        return weights / total  # @responsibility @softmax
+        return [softmax(row) for row in scores]  # @gmm @responsibility @softmax
   sample: |
     x = torch.tensor([-2., 0., 2.])
     weights = torch.tensor([0.25, 0.75])

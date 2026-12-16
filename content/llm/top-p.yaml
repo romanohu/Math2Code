@@ -47,17 +47,13 @@ example:
         out = torch.zeros_like(p).scatter(0, ids, weights * keep)  # @topSet @topP
         return out / out.sum()  # @truncated
   scratch: |
-    import torch
-
     def top_p(p, cutoff=0.8):  # @probability @cutoff
-        out = torch.zeros_like(p)
-        total = p.new_zeros(())
-        for i in p.argsort(descending=True):  # @topSet
-            out[i] = p[i]  # @topP
-            total = total + p[i]  # @prefixMass
-            if total >= cutoff:  # @nucleusSize
-                break
-        return out / total  # @truncated
+        weights, ids = sort(p, descending=True)
+        mass = cumsum(weights)  # @prefixMass
+        before = cat(([0.], mass[:-1]))
+        keep = [v < cutoff for v in before]  # @nucleusSize
+        out = scatter(zeros_like(p), ids, mul(weights, keep))  # @topSet @topP
+        return div(out, sum(out))  # @truncated
   sample: |
     p = torch.tensor([0.1, 0.25, 0.5, 0.15])
     print(top_p(p))

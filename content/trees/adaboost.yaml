@@ -46,13 +46,13 @@ example:
         log_weights = w.log() - vote * y * pred  # @boostMass
         return vote, torch.softmax(log_weights, dim=0)  # @adaBoost
   scratch: |
-    import torch
+    from math import log
 
     def adaboost(w, y, pred):  # @signedLabel
-        error = (w * (y != pred)).sum()  # @boostError
-        vote = 0.5 * ((1 - error) / error).log()  # @boostVote
-        u = w * (-vote * y * pred).exp()  # @boostMass
-        return vote, u / u.sum()  # @adaBoost
+        error = sum(wi for wi, a, b in zip(w, y, pred) if a != b)  # @boostError
+        vote = -0.5 * logit(error)  # @boostVote
+        scores = [log(wi) - vote * a * b for wi, a, b in zip(w, y, pred)]  # @boostMass
+        return vote, softmax(scores)  # @adaBoost
   sample: |
     w = torch.full((4,), 0.25)
     y = torch.tensor([1, 1, -1, -1])

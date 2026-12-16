@@ -34,12 +34,9 @@ example:
         scores = linear(x, w, b)  # @classScores @linearWeight @linearBias
         return torch.softmax(scores, dim=-1)  # @multinomialLogistic @softmax
   scratch: |
-    import torch
-
     def probabilities(x, w, b):  # @featureVector
         scores = linear(x, w, b)  # @classScores @linearWeight @linearBias
-        e = (scores - scores.amax(-1, keepdim=True)).exp()
-        return e / e.sum(-1, keepdim=True)  # @multinomialLogistic @softmax
+        return [softmax(row) for row in scores]  # @multinomialLogistic @softmax
   sample: |
     x = torch.tensor([[1., 0.], [0., 1.]])
     w = torch.tensor([[1., 0.], [0., 1.], [-1., -1.]])

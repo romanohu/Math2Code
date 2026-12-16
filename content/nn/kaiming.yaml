@@ -32,13 +32,16 @@ example:
             w, mode="fan_in", nonlinearity="relu"  # @fanIn
         )
   scratch: |
-    import torch
+    from math import sqrt
 
-    @torch.no_grad()
-    def he_init(w):  # @linearWeight
-        n_in = w.size(1)  # @fanIn
-        std = (2 / n_in) ** 0.5  # @heStd @sqrt
-        return w.normal_(0., std)  # @heInit
+    def kaiming_normal_(w):  # @linearWeight
+        n_in = len(w[0])  # @fanIn
+        std = sqrt(2 / n_in)  # @heStd @sqrt
+        return normal_(w, 0., std)  # @heInit
+  scratchSample: |
+    from random import seed
+    seed(7)
+    print(kaiming_normal_(zeros(2, 4)))
   sample: |
     torch.manual_seed(7)
     print(he_init(torch.empty(2, 4)))

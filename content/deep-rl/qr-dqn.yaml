@@ -46,14 +46,12 @@ example:
         losses = quantile_huber(u, tau[:, None])  # @quantileHuber
         return losses.mean(1).sum()  # @qrDqn
   scratch: |
-    import torch
-
     def qr_loss(pred, target):
         total = 0.
         for i, value in enumerate(pred):
-            tau = pred.new_tensor((i + 0.5) / len(pred))  # @midQuantile
-            u = target.detach() - value  # @quantilePair @quantileTarget
-            total = total + quantile_huber(u, tau).mean()  # @quantileHuber
+            tau = (i + 0.5) / len(pred)  # @midQuantile
+            u = sub(target, value)  # @quantilePair @quantileTarget
+            total += mean(quantile_huber(u, tau))  # @quantileHuber
         return total  # @qrDqn
   sample: |
     pred = torch.tensor([1., 3.])

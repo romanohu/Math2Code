@@ -379,13 +379,21 @@ code { font: inherit; display: block; width: max-content; min-width: 100% }
   user-select: none;
   color: #798198;
 }
-.line[role] { cursor: pointer }
-.line[role]:hover, .line[role]:focus-visible { background: #ffffff0b; outline-offset: -2px }
+.line[title] { cursor: pointer }
+.line[title], .line:has(.line-back) { position: relative }
+.line-select, .line-back { position: absolute; inset: 0 auto 0 0; width: 38px; justify-content: center }
+.line-back { color: #87c7ff }
+.line-back:hover { color: white }
+.line:has(.line-back)::before { visibility: hidden }
+.line[title]:hover, .line:has(.line-select:focus-visible) { background: #ffffff0b }
+.line:has(.line-back) { outline: 1px solid #87c7ff; outline-offset: -1px; background: #87c7ff18 }
 .line[data-current] { box-shadow: inset 3px 0 var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent) }
 .line[data-current]::before { color: var(--tone) }
 .keyword { color: #c8a0ff }
 .number { color: #ffbc8b }
 .fn { color: #87c7ff }
+button.fn { text-decoration: underline dotted; text-underline-offset: 4px }
+button.fn:hover { color: white; text-decoration-style: solid }
 .module { color: #72ddce }
 .string { color: #b8da8d }
 .comment { color: #99a3ba }

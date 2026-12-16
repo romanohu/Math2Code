@@ -32,16 +32,15 @@ example:
         log_seq = probs.log().sum(-1)  # @docSequence
         return torch.logsumexp(log_q + log_seq, dim=0).exp()  # @ragSequence
   scratch: |
-    import torch
+    from math import exp
 
     def rag_sequence(scores, probs):  # @docToken
-        weights = (scores - scores.max()).exp()  # @softmax
-        q = weights / sum(weights)  # @docWeight
-        total = 0.
-        for j, row in enumerate(probs):
-            seq = row.prod()  # @docSequence
-            total = total + q[j] * seq  # @ragSequence
-        return total
+        log_q = log_softmax(scores)  # @softmax @docWeight
+        joint = []
+        for weight, row in zip(log_q, probs):
+            seq = sum(log_probs(row))  # @docSequence
+            joint.append(weight + seq)
+        return exp(logsumexp(joint))  # @ragSequence
   sample: |
     scores = torch.tensor([0., 0.])
     probs = torch.tensor([[0.9, 0.1], [0.1, 0.9]])

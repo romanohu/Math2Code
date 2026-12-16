@@ -35,13 +35,17 @@ example:
         q = Normal(mu, std)
         p = Normal(torch.zeros_like(mu), torch.ones_like(mu))
         return kl_divergence(q, p).sum(-1)  # @gaussianKl @kl
+  shared: true
   scratch: |
-    import torch
+    from math import exp
 
     def kl_normal(mu, logvar):  # @latentMean @latentLogVar
-        var = logvar.exp()  # @latentVariance @latentStd
-        terms = mu.square() + var - 1 - logvar  # @kl
-        return 0.5 * terms.sum(-1)  # @gaussianKl
+        out = []
+        for m, lv in zip(mu, logvar):
+            var = [exp(v) for v in lv]  # @latentVariance @latentStd
+            terms = sub(add(mul(m, m), var), add(lv, 1.))  # @kl
+            out.append(0.5 * sum(terms))  # @gaussianKl
+        return out
   sample: |
     mu = torch.tensor([[0., 0.], [1., 0.]])
     print(kl_normal(mu, torch.zeros_like(mu)))

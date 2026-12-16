@@ -40,16 +40,14 @@ example:
         baseline = (total - rewards) / (n - 1)  # @looMean
         return rewards - baseline  # @rloo
   scratch: |
-    import torch
-
     def rloo(rewards):  # @groupReward
-        n = rewards.size(-1)  # @groupSize
         out = []
-        for i in range(n):
-            others = torch.cat([rewards[:, :i], rewards[:, i+1:]], dim=1)
-            baseline = others.mean(-1)  # @looMean
-            out.append(rewards[:, i] - baseline)  # @rloo
-        return torch.stack(out, dim=1)
+        for group in rewards:
+            n = len(group)  # @groupSize
+            total = sum(group)
+            baseline = [(total - v) / (n - 1) for v in group]  # @looMean
+            out.append(sub(group, baseline))  # @rloo
+        return out
   sample: |
     rewards = torch.tensor([[1., 2., 3.], [2., 2., 2.]])
     print(rloo(rewards))

@@ -47,12 +47,9 @@ example:
         k = logp - ref_logp  # @sampledKl @responseLog @refLog
         return torch.sub(score, k, alpha=beta)  # @rlhfReward
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def reward(score, logp, ref_logp, beta=0.1):  # @responseScore @klPenalty
-        k = logp - ref_logp  # @sampledKl @responseLog @refLog
-        return score - beta * k  # @rlhfReward
+        k = sub(logp, ref_logp)  # @sampledKl @responseLog @refLog
+        return sub(score, mul(k, beta))  # @rlhfReward
   sample: |
     score = torch.tensor([2., 2.])
     logp = torch.tensor([-3., -5.])

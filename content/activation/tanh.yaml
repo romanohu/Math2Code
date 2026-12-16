@@ -33,13 +33,16 @@ example:
     def tanh(x):  # @actX
         return torch.tanh(x)  # @tanh @tanhNumerator @tanhDenominator
   scratch: |
-    import torch
+    from math import copysign, exp, expm1
 
     def tanh(x):  # @actX
-        u = torch.where(x >= 0, -2 * x, 2 * x)
-        diff = -torch.expm1(u)  # @tanhNumerator
-        total = 1 + u.exp()  # @tanhDenominator
-        return torch.where(x >= 0, diff, -diff) / total  # @tanh
+        out = []
+        for v in x:
+            u = -2 * abs(v)
+            diff = -expm1(u)  # @tanhNumerator
+            total = 1 + exp(u)  # @tanhDenominator
+            out.append(copysign(diff / total, v))  # @tanh
+        return out
   sample: |
     x = torch.tensor([-3., 0., 0.25, 3.])
     print(tanh(x))

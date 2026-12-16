@@ -31,14 +31,14 @@ example:
 
     def softplus(x):  # @actX
         return F.softplus(x)  # @softplus @positivePart @softplusTail
+  shared: true
   scratch: |
-    import torch
+    from math import exp, log1p
 
     def softplus(x):  # @actX
-        pos = torch.where(x >= 0, x, 0.)  # @positivePart
-        exponent = torch.where(x >= 0, -x, x)
-        tail = torch.log1p(exponent.exp())  # @softplusTail
-        return pos + tail  # @softplus
+        pos = [max(v, 0) for v in x]  # @positivePart
+        tail = [log1p(exp(-abs(v))) for v in x]  # @softplusTail
+        return add(pos, tail)  # @softplus
   sample: |
     x = torch.tensor([-5., 0., 3., 100.])
     print(softplus(x))

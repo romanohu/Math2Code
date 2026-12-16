@@ -67,16 +67,25 @@ example:
             cell.weight_hh.copy_(wh)
         return cell(x, (h, c))  # @lstm @cellState
   scratch: |
-    import torch
+    from math import tanh
 
     def step(x, h, c, wx, wh):  # @seqInput @hiddenPrev @oldCell
-        gates = x @ wx.T + h @ wh.T
-        i, f, g, o = gates.chunk(4, dim=-1)
-        keep = f.sigmoid() * c  # @forgetGate
-        write = i.sigmoid() * g.tanh()  # @inputGate @newCell
-        c = keep + write  # @cellState
-        h = o.sigmoid() * c.tanh()  # @lstm @outputGate
-        return h, c
+        hidden, cells = [], []
+        for row, prev, cell in zip(x, h, c):
+            gates = add(linear(row, wx), linear(prev, wh))
+            i, f, g, o = chunk(gates, 4)
+            keep = mul([sigmoid(v) for v in f], cell)  # @forgetGate
+            write = mul([sigmoid(v) for v in i], [tanh(v) for v in g])  # @inputGate @newCell
+            current = add(keep, write)  # @cellState
+            cells.append(current)
+            hidden.append(mul([sigmoid(v) for v in o], [tanh(v) for v in current]))  # @lstm @outputGate
+        return hidden, cells
+  scratchSample: |
+    x = [[1., -1.]]
+    h = [[0.5, 0.2]]
+    c = zeros_like(h)
+    wx = div(reshape(arange(16), 8, 2), 10)
+    print(step(x, h, c, wx, wx[::-1]))
   sample: |
     x = torch.tensor([[1., -1.]])
     h = torch.tensor([[0.5, 0.2]])

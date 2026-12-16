@@ -38,16 +38,12 @@ example:
         q = reward + gamma * future  # @iterationAction
         return q.amax(dim=1)  # @valueIteration
   scratch: |
-    import torch
-
     def update(prob, reward, value, gamma=0.9):  # @transition @meanReward @estimatedNext @gamma
-        out = torch.empty_like(value)
+        out = []
         for s in range(len(value)):
-            choices = []
-            for a in range(reward.size(1)):
-                future = (prob[s, a] * value).sum()
-                choices.append(reward[s, a] + gamma * future)  # @iterationAction
-            out[s] = max(choices)  # @valueIteration
+            future = mv(prob[s], value)
+            choices = add(reward[s], mul(future, gamma))  # @iterationAction
+            out.append(max(choices))  # @valueIteration
         return out
   sample: |
     prob = torch.tensor([[[1., 0.], [0., 1.]],

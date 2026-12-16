@@ -28,14 +28,10 @@ example:
         weight = (tau - (u < 0).to(u.dtype)).abs()  # @asymWeight
         return weight * loss  # @quantileHuber
   scratch: |
-    import torch
-
     def quantile_huber(u, tau, kappa=1.):  # @signedError @asymLevel @huberDelta
-        size = u.abs()
-        loss = torch.where(size <= kappa, 0.5 * size**2,
-                           kappa * (size - 0.5 * kappa))  # @huber
-        weight = torch.where(u >= 0, tau, 1 - tau)  # @asymWeight
-        return weight * loss  # @quantileHuber
+        losses = huber_loss(u, zeros_like(u), kappa)  # @huber
+        weights = [tau if v >= 0 else 1 - tau for v in u]  # @asymWeight
+        return mul(weights, losses)  # @quantileHuber
   sample: |
     u = torch.tensor([-2., -0.5, 0., 0.5, 2.])
     print(quantile_huber(u, 0.75))

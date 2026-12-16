@@ -53,12 +53,10 @@ example:
         correction = ips(residual, policy, actions, propensities)  # @ips @banditCorrection
         return direct + correction  # @banditDr
   scratch: |
-    import torch
-
     def bandit_dr(r, policy, actions, propensities, pred):  # @loggedReward @policy @behaviorProb @predictedReward
-        direct = sum(sum(p * y) for p, y in zip(policy, pred)) / len(r)  # @directEstimate
-        chosen = torch.stack([pred[i, a] for i, a in enumerate(actions)])
-        residual = r - chosen  # @rewardResidual
+        direct = mean([dot(p, y) for p, y in zip(policy, pred)])  # @directEstimate
+        chosen = [row[a] for row, a in zip(pred, actions)]
+        residual = sub(r, chosen)  # @rewardResidual
         correction = ips(residual, policy, actions, propensities)  # @ips @banditCorrection
         return direct + correction  # @banditDr
   sample: |

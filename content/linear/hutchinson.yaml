@@ -45,14 +45,12 @@ example:
         values = torch.einsum("ki,ij,kj->k", probes, a, probes)  # @probeForm
         return values.mean()  # @hutchinson @probeCount
   scratch: |
-    import torch
-
     def hutchinson(a, probes):
-        total = a.new_zeros(())
+        values = []
         for e in probes:  # @signProbe
-            product = (a * e).sum(1)
-            total = total + (e * product).sum()  # @probeForm
-        return total / len(probes)  # @hutchinson @probeCount
+            product = mv(a, e)
+            values.append(dot(e, product))  # @probeForm
+        return mean(values)  # @hutchinson @probeCount
   sample: |
     a = torch.tensor([[3., 2.], [1., 6.]])
     probes = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])

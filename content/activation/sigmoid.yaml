@@ -26,12 +26,16 @@ example:
 
     def sigmoid(x):  # @actX
         return torch.sigmoid(x)  # @sigmoid @oddsNeg
+  shared: true
   scratch: |
-    import torch
+    from math import exp
 
     def sigmoid(x):  # @actX
-        z = torch.exp(torch.where(x >= 0, -x, x))  # @oddsNeg
-        return torch.where(x >= 0, 1 / (1 + z), z / (1 + z))  # @sigmoid
+        e = exp(-abs(x))  # @oddsNeg
+        return 1 / (1 + e) if x >= 0 else e / (1 + e)  # @sigmoid
+  scratchSample: |
+    x = [-1000., -1., 0., 2., 1000.]
+    print([sigmoid(v) for v in x])
   sample: |
     x = torch.tensor([-1000., -1., 0., 2., 1000.])
     print(sigmoid(x))

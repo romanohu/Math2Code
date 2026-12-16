@@ -34,14 +34,15 @@ example:
         power = p.pow(alpha)  # @probPower
         return (1 - power.sum(-1)) / (alpha * (alpha - 1))  # @tsallis
   scratch: |
-    import torch
-
     def tsallis(p, alpha):  # @probability @entAlpha
-        if alpha == 1:
-            safe = torch.where(p > 0, p, 1.)
-            return -(p * safe.log()).sum(-1)  # @tsallis
-        terms = p - p ** alpha  # @probPower
-        return terms.sum(-1) / (alpha * (alpha - 1))  # @tsallis
+        out = []
+        for row in p:
+            if alpha == 1:
+                out.append(sum(entr(v) for v in row))  # @tsallis
+            else:
+                terms = [v - pow(v, alpha) for v in row]  # @probPower
+                out.append(sum(terms) / (alpha * (alpha - 1)))  # @tsallis
+        return out
   sample: |
     p = torch.tensor([[1., 0.], [0.5, 0.5]])
     for alpha in (1., 1.5, 2.):

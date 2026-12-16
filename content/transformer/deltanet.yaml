@@ -44,13 +44,11 @@ example:
         err = v - pred  # @memoryError
         return s + beta * torch.outer(k, err)  # @deltaMemory @writeRate
   scratch: |
-    import torch
-
     def delta_update(s, k, v, beta):  # @prevMemory @key @attnValue
-        pred = (k[:, None] * s).sum(0)  # @memoryPrediction
-        err = v - pred  # @memoryError
-        change = beta * k[:, None] * err[None, :]  # @writeRate
-        return s + change  # @deltaMemory
+        pred = mv(transpose(s), k)  # @memoryPrediction
+        err = sub(v, pred)  # @memoryError
+        change = mul(outer(k, err), beta)  # @writeRate
+        return add(s, change)  # @deltaMemory
   sample: |
     s = torch.tensor([[2., 0.], [0., 3.]])
     k = torch.tensor([1., 0.])

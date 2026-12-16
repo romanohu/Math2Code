@@ -52,14 +52,18 @@ example:
         b[arm] = torch.add(b[arm], u, alpha=reward)  # @rewardFeature
         return a, b  # @linUcbUpdate
   scratch: |
-    import torch
-
     def observe(a, b, x, arm, reward):  # @armDesign @armResponse @reward
-        a, b = a.clone(), b.clone()
+        a, b = a.copy(), b.copy()
         u = x[arm]  # @contextVec
-        a[arm] += u[:, None] * u[None, :]  # @contextOuter @outerProduct
-        b[arm] += reward * u  # @rewardFeature
+        a[arm] = addr(a[arm], u, u)  # @contextOuter @outerProduct
+        b[arm] = add(b[arm], mul(u, reward))  # @rewardFeature
         return a, b  # @linUcbUpdate
+  scratchSample: |
+    x = [[1., 0.], [1., 0.]]
+    a = [mul(eye(2), 4), eye(2)]
+    b = [[2., 0.], [0., 0.]]
+    arm = linucb(x, a, b, 1.5)
+    print(observe(a, b, x, arm, 1.))
   sample: |
     x = torch.tensor([[1., 0.], [1., 0.]])
     a = torch.stack([4 * torch.eye(2), torch.eye(2)])

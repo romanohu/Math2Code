@@ -43,16 +43,23 @@ example:
         log_det = transform.log_abs_det_jacobian(u, a)  # @tanhLogJac @softplus
         return a, (base - log_det).sum(-1)  # @squashedLog
   scratch: |
-    import torch
-    import math
+    from math import log, pi, tanh
 
     def policy_logp(mean, std, noise):
-        u = mean + std * noise  # @reparam
-        a = u.tanh()  # @boundedAction @tanh
-        base = -(noise**2 + math.log(2 * math.pi)) / 2 - std.log()  # @normalLog
-        softplus = torch.logaddexp(torch.zeros_like(u), -2 * u)  # @softplus
-        log_det = 2 * (math.log(2) - u - softplus)  # @tanhLogJac
-        return a, (base - log_det).sum(-1)  # @squashedLog
+        actions, logp = [], []
+        for mu, scale, eps in zip(mean, std, noise):
+            u = add(mu, mul(scale, eps))  # @reparam
+            actions.append([tanh(v) for v in u])  # @boundedAction @tanh
+            base = []
+            for e, s in zip(eps, scale):
+                base.append(-0.5 * (e**2 + log(2 * pi)) - log(s))  # @normalLog
+            log_det = log_abs_det_jacobian(u)  # @tanhLogJac
+            logp.append(sum(sub(base, log_det)))  # @squashedLog
+        return actions, logp
+
+    def log_abs_det_jacobian(u):
+        tail = softplus(mul(u, -2))  # @softplus
+        return [2 * (log(2) - v - t) for v, t in zip(u, tail)]  # @tanhLogJac
   sample: |
     mean = torch.tensor([[0., 0.], [12., -12.]])
     std = torch.ones_like(mean)

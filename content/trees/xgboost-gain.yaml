@@ -39,13 +39,14 @@ example:
         q = grad.square() / (hess + lam)  # @leafQuality
         return 0.5 * (q[0] + q[1] - q[2]) - gamma  # @xgbGain
   scratch: |
-    import torch
-
     def split_gain(g, h, left, lam, gamma):  # @leafGrad @leafHess @leftChild @leafL2 @splitPenalty
         def quality(grad, hess):
-            return grad.sum()**2 / (hess.sum() + lam)  # @leafQuality
-        ql = quality(g[left], h[left])
-        qr = quality(g[~left], h[~left])  # @rightChild
+            return square(sum(grad)) / (sum(hess) + lam)  # @leafQuality
+
+        a = [i for i, flag in enumerate(left) if flag]
+        b = [i for i, flag in enumerate(left) if not flag]  # @rightChild
+        ql = quality(gather(g, a), gather(h, a))
+        qr = quality(gather(g, b), gather(h, b))
         return (ql + qr - quality(g, h)) / 2 - gamma  # @xgbGain
   sample: |
     g = torch.tensor([2., 1., -1., -2.])

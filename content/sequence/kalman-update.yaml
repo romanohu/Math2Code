@@ -54,10 +54,8 @@ example:
         m, p = condition(mean, cov, cross, s, residual)  # @conditionalGaussian @kalmanGain
         return m, p  # @kalmanUpdate @filteredMean @filteredCov
   scratch: |
-    import torch
-
     def correct_state(mean, cov, h, residual, s):  # @predictedState @predictedCov @kalmanInnovation @innovationCov
-        cross = cov @ h.T  # @stateObsCov @observationMatrix
+        cross = matmul(cov, transpose(h))  # @stateObsCov @observationMatrix
         m, p = condition(mean, cov, cross, s, residual)  # @conditionalGaussian @kalmanGain
         return m, p  # @kalmanUpdate @filteredMean @filteredCov
   sample: |

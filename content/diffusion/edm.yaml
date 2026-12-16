@@ -89,20 +89,27 @@ example:
         pred = torch.tanh(scale * x + time)  # @edmNet
         return torch.addcmul(skip * x, out, pred)  # @edm
   scratch: |
-    import torch
+    from math import log, sqrt, tanh
 
     def edm(x0, eps, sigma, data=0.5):  # @cleanSample @diffusionNoise @edmSigma @dataSigma
-        x = x0 + sigma * eps  # @edmInput
-        return denoise(x, sigma, data)  # @edm
+        rows = []
+        for row, noise, s in zip(x0, eps, sigma):
+            x = addcmul(row, noise, s)  # @edmInput
+            rows.append(denoise(x, s, data))  # @edm
+        return rows
 
     def denoise(x, sigma, data=0.5):  # @edmInput @edmSigma @dataSigma
-        denom = (data**2 + sigma**2).sqrt()  # @sqrt
+        denom = sqrt(data**2 + square(sigma))  # @sqrt
         skip = (data / denom)**2  # @edmSkip
-        scaled = x / denom  # @edmIn
+        scaled = div(x, denom)  # @edmIn
         out = sigma * data / denom  # @edmOut
-        time = 0.25 * sigma.log()  # @edmTime
-        pred = (scaled + time).tanh()  # @edmNet
-        return skip * x + out * pred  # @edm
+        time = 0.25 * log(sigma)  # @edmTime
+        pred = [tanh(v + time) for v in scaled]  # @edmNet
+        return addcmul(mul(x, skip), pred, out)  # @edm
+  scratchSample: |
+    x0 = [[1., -1.], [1., -1.]]
+    eps = [[0., 1.], [0., 1.]]
+    print(edm(x0, eps, [0.5, 1.]))
   sample: |
     x0 = torch.tensor([[1., -1.], [1., -1.]])
     eps = torch.tensor([[0., 1.], [0., 1.]])

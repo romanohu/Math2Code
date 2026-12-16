@@ -46,18 +46,24 @@ example:
         rot = torch.polar(torch.ones_like(angle), angle)  # @rotation
         return torch.view_as_real(z * rot).flatten(1)  # @rope
   scratch: |
-    import torch
+    from math import cos, sin
 
     def rope(x):
-        n, d = x.shape  # @modelWidth
-        a, b = x[:, ::2], x[:, 1::2]  # @channelPair
-        i = torch.arange(d // 2, device=x.device)
-        freq = 10000. ** (-2 * i.to(x.dtype) / d)  # @angularFreq
-        p = torch.arange(n, device=x.device)  # @position
-        angle = p[:, None] * freq  # @phase
-        c, s = angle.cos(), angle.sin()  # @rotation
-        out = torch.stack((a*c - b*s, a*s + b*c), -1)  # @rope
-        return out.flatten(1)
+        d = len(x[0])  # @modelWidth
+        out = []
+        for p, row in enumerate(x):  # @position
+            rotated = []
+            for i in range(d // 2):
+                a, b = row[2 * i:2 * i + 2]  # @channelPair
+                freq = 10000.**(-2 * i / d)  # @angularFreq
+                angle = p * freq  # @phase
+                c, s = cos(angle), sin(angle)  # @rotation
+                rotated.extend([a * c - b * s, a * s + b * c])  # @rope
+            out.append(rotated)
+        return out
+  scratchSample: |
+    x = [[1., 0., 1., 0.] for _ in range(3)]
+    print(rope(x))
   sample: |
     x = torch.tensor([[1., 0., 1., 0.]]).repeat(3, 1)
     print(rope(x))

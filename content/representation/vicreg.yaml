@@ -63,21 +63,23 @@ example:
         spread = (va + vb) / 2  # @spreadLoss
         return 25 * match + 25 * spread + ca + cb  # @vicreg
   scratch: |
-    import torch
+    from math import sqrt
 
     def vicreg(a, b):
-        match = ((a - b)**2).mean()  # @viewMatch @mse
+        match = mse_loss(flatten(a), flatten(b))  # @viewMatch @mse
         spread, cost = 0., 0.
         for z in (a, b):
-            n, d = z.shape
-            centered = z - z.mean(0)
-            cov = centered.T @ centered / (n - 1)  # @covMatrix
-            std = (cov.diagonal() + 1e-4).sqrt()  # @sampleVar @sqrt
-            gap = (1 - std).clamp_min(0)  # @positivePart @spreadTerm
-            spread = spread + gap.mean() / 2  # @spreadLoss
-            off = cov - torch.diag(cov.diagonal())
-            cost = cost + off.square().sum() / d  # @covLoss
+            matrix = cov(z)  # @covMatrix
+            std = [sqrt(row[i] + 1e-4) for i, row in enumerate(matrix)]  # @sampleVar @sqrt
+            gap = [relu(1 - s) for s in std]  # @positivePart @spreadTerm
+            spread += mean(gap) / 2  # @spreadLoss
+            for i, row in enumerate(matrix):
+                cost += sum(square(v) for j, v in enumerate(row) if i != j) / len(row)  # @covLoss
         return 25 * match + 25 * spread + cost  # @vicreg
+  scratchSample: |
+    z = [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]]
+    print(vicreg(z, z))
+    print(vicreg(zeros_like(z), zeros_like(z)))
   sample: |
     z = torch.tensor([[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]])
     print(vicreg(z, z))

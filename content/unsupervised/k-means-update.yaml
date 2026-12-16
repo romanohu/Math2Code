@@ -44,16 +44,13 @@ example:
         means = (mask.T @ x) / counts.clamp_min(1)  # @centroidUpdate
         return torch.where(counts > 0, means, centers)
   scratch: |
-    import torch
-
     def update_centers(x, centers):  # @featureVector
         ids, _ = assign(x, centers)  # @clusterAssign
-        out = centers.clone()
+        out = centers.copy()
         for j in range(len(centers)):
-            points = x[ids == j]  # @clusterMembers
-            n = len(points)  # @clusterCount
-            if n:
-                out[j] = points.sum(0) / n  # @centroidUpdate
+            points = [row for row, label in zip(x, ids) if label == j]  # @clusterMembers
+            if len(points) > 0:  # @clusterCount
+                out[j] = [mean(col) for col in transpose(points)]  # @centroidUpdate
         return out
   sample: |
     x = torch.tensor([[0.], [1.], [5.], [6.]])

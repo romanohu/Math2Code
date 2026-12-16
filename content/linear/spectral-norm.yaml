@@ -34,13 +34,16 @@ example:
     def spectral_norm(w):
         return torch.linalg.matrix_norm(w, ord=2)  # @operatorNorm @stretchRatio @largestSingular
   scratch: |
-    import torch
+    from math import sqrt
 
-    def spectral_norm(w):
-        gram = w.T @ w
-        values = torch.linalg.eigvalsh(gram)
-        largest = values[-1].clamp_min(0).sqrt()  # @largestSingular @stretchRatio
+    def matrix_norm(w):
+        gram = matmul(transpose(w), w)
+        values = eigvalsh(gram)
+        largest = sqrt(clamp_min(values[-1], 0))  # @largestSingular @stretchRatio
         return largest  # @operatorNorm
+  scratchSample: |
+    w = [[3., 0.], [0., 4.]]
+    print(matrix_norm(w))
   sample: |
     w = torch.tensor([[3., 0.], [0., 4.]])
     print(spectral_norm(w))

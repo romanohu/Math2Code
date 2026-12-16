@@ -52,14 +52,9 @@ example:
         weight = torch.div(p, q)  # @isRatio
         return torch.dot(weight, values) / len(values)  # @importanceSampling
   scratch: |
-    import torch
-
     def importance(values, p, q):  # @isValue @impTarget @impProposal
-        total = values.new_zeros(())
-        for v, pi, qi in zip(values, p, q):
-            weight = pi / qi  # @isRatio
-            total = total + weight * v
-        return total / len(values)  # @importanceSampling
+        weights = div(p, q)  # @isRatio
+        return dot(weights, values) / len(values)  # @importanceSampling
   sample: |
     values = torch.tensor([2., 8., 8.])
     p = torch.tensor([0.75, 0.25, 0.25])

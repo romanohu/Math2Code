@@ -34,13 +34,10 @@ example:
         v = q - alpha * logp  # @softNext
         return r + gamma * v.masked_fill(done, 0.)  # @sacTarget
   scratch: |
-    import torch
-
-    @torch.no_grad()
     def sac_target(r, done, q1, q2, logp, alpha, gamma):  # @reward @notTerminal @firstCritic @secondCritic @sampledActionLog @sacAlpha @gamma
-        q = torch.where(q1 < q2, q1, q2)  # @twinMin
-        v = q - alpha * logp  # @softNext
-        return torch.where(done, r, r + gamma * v)  # @sacTarget
+        q = [minimum(a, b) for a, b in zip(q1, q2)]  # @twinMin
+        v = sub(q, mul(logp, alpha))  # @softNext
+        return add(r, mul(masked_fill(v, done, 0.), gamma))  # @sacTarget
   sample: |
     r = torch.tensor([1., 1.])
     done = torch.tensor([False, True])

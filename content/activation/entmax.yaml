@@ -60,26 +60,24 @@ example:
             hi = torch.where(large, hi, tau)
         return torch.relu(x - hi).pow(power)  # @entmax
   scratch: |
-    import torch
-
     def entmax_row(row, alpha):  # @logit @entAlpha
-        x = row - row.max()
         if alpha == 1:
-            return x.exp() / x.exp().sum()  # @entmax
-        x = x * (alpha - 1)
-        r = 1 / (alpha - 1)  # @entPower
+            return softmax(row)  # @entmax
+        m = max(row)
+        x = [(v - m) * (alpha - 1) for v in row]
+        power = 1 / (alpha - 1)  # @entPower
         lo, hi = -1., 0.
         for _ in range(60):
             tau = (lo + hi) / 2  # @entCut
-            mass = (x - tau).clamp_min(0).pow(r).sum()  # @positivePart
-            if mass > 1:  # @entCut
+            mass = sum(pow(relu(v - tau), power) for v in x)  # @positivePart
+            if mass > 1:
                 lo = tau
             else:
                 hi = tau
-        return (x - hi).clamp_min(0).pow(r)  # @entmax
+        return [pow(relu(v - hi), power) for v in x]  # @entmax
 
     def entmax(z, alpha):
-        return torch.stack([entmax_row(row, alpha) for row in z])
+        return [entmax_row(row, alpha) for row in z]
   sample: |
     z = torch.tensor([[1., 0., -1.], [1., 0.5, 0.]], dtype=torch.float64)
     for alpha in (1., 1.5, 2.):

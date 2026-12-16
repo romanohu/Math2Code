@@ -27,12 +27,16 @@ example:
 
     def norm2(x):  # @leftVector
         return torch.linalg.vector_norm(x)  # @lTwo @sumSquares @dotProduct @length @sqrt
+  shared: true
   scratch: |
-    import torch
+    from math import sqrt
 
-    def norm2(x):  # @leftVector
-        squared = (x * x).sum()  # @sumSquares @dotProduct @length
-        return squared.sqrt()  # @lTwo @sqrt
+    def vector_norm(x):  # @leftVector
+        squared = dot(x, x)  # @sumSquares @dotProduct @length
+        return sqrt(squared)  # @lTwo @sqrt
+  scratchSample: |
+    x = [-3., 4.]
+    print(vector_norm(x))
   sample: |
     x = torch.tensor([-3., 4.])
     print(norm2(x))

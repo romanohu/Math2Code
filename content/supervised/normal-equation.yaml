@@ -31,17 +31,10 @@ example:
         rhs = x.T @ y  # @featureResponse
         return torch.linalg.solve(gram, rhs)  # @normalEquation @leastSquares
   scratch: |
-    import torch
-
     def normal_equation(x, y):  # @layerInput @responseVector
-        gram = (x[:, :, None] * x[:, None, :]).sum(0)  # @gramMatrix
-        rhs = (x * y[:, None]).sum(0)  # @featureResponse
-        lower = torch.linalg.cholesky(gram)
-        z = torch.linalg.solve_triangular(
-            lower, rhs[:, None], upper=False)
-        w = torch.linalg.solve_triangular(
-            lower.T, z, upper=True)  # @normalEquation @leastSquares
-        return w.squeeze(-1)
+        gram = matmul(transpose(x), x)  # @gramMatrix
+        rhs = mv(transpose(x), y)  # @featureResponse
+        return solve(gram, rhs)  # @normalEquation @leastSquares
   sample: |
     x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]])
     y = torch.tensor([1., 2., 4.])

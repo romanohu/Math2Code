@@ -55,15 +55,13 @@ example:
         rest = factors.prod()  # @hmmPath
         return prior * obs[0] * rest  # @hmmJoint
   scratch: |
-    import torch
-
     def joint_path(start, a, b, x, z):
         p = start[z[0]]  # @hmmPrior
-        p = p * b[z[0], x[0]]  # @hmmEmit
+        p *= b[z[0]][x[0]]  # @hmmEmit
         for t in range(1, len(x)):
-            jump = a[z[t-1], z[t]]  # @markovTrans
-            factor = jump * b[z[t], x[t]]  # @hmmEmit @hmmFactor
-            p = p * factor  # @hmmPath
+            jump = a[z[t - 1]][z[t]]  # @markovTrans
+            factor = jump * b[z[t]][x[t]]  # @hmmEmit @hmmFactor
+            p *= factor  # @hmmPath
         return p  # @hmmJoint
   sample: |
     start = torch.tensor([0.6, 0.4])

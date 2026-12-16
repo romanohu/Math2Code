@@ -44,12 +44,15 @@ example:
         dist = torch.distributions.Dirichlet(alpha)  # @dirNorm @gammaFn
         return dist.log_prob(p).exp()  # @dirichlet
   scratch: |
-    import torch
+    from math import exp, lgamma
 
     def dirichlet_pdf(p, alpha):  # @dirPoint @dirAlpha
-        log_b = alpha.lgamma().sum(-1) - alpha.sum(-1).lgamma()  # @dirNorm @gammaFn
-        log_prod = ((alpha - 1) * p.log()).sum(-1)
-        return (log_prod - log_b).exp()  # @dirichlet
+        log_b = sum(lgamma(a) for a in alpha) - lgamma(sum(alpha))  # @dirNorm @gammaFn
+        out = []
+        for row in p:
+            log_prod = sum(xlogy(a - 1, v) for a, v in zip(alpha, row))
+            out.append(exp(log_prod - log_b))  # @dirichlet
+        return out
   sample: |
     p = torch.tensor([[0.2, 0.4, 0.4], [0.6, 0.2, 0.2]])
     print(dirichlet_pdf(p, torch.tensor([3., 1., 1.])))

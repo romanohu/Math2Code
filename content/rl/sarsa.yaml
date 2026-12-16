@@ -58,14 +58,12 @@ example:
         delta = target - q  # @sarsaTd
         return torch.add(q, delta, alpha=lr)  # @sarsa
   scratch: |
-    import torch
-
     def sarsa(q, next_q, a_next, reward, done,  # @current @values @sarsaAction @reward
               lr=0.1, gamma=0.99):  # @rate @gamma
         value = 0. if done else next_q[a_next]  # @nextChosen
         target = reward + gamma * value  # @sarsaTarget
         delta = target - q  # @sarsaTd
-        return q + lr * delta  # @sarsa
+        return add(q, lr * delta)  # @sarsa
   sample: |
     q = torch.tensor(0.5)
     next_q = torch.tensor([0.3, 0.8, 0.4])

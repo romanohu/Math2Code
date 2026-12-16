@@ -41,13 +41,11 @@ example:
         h = F.embedding(ids, table).mean(0)  # @contextMean @embedding
         return F.linear(h, out).softmax(0)  # @cbow @softmax
   scratch: |
-    import torch
-
     def cbow(ids, table, out):  # @embedTable @outputTable
-        h = sum(table[i] for i in ids) / len(ids)  # @contextMean @embedding
-        z = out @ h
-        weights = (z - z.max()).exp()  # @softmax
-        return weights / weights.sum()  # @cbow
+        words = embedding(ids, table)  # @embedding
+        h = [mean(col) for col in transpose(words)]  # @contextMean
+        z = linear(h, out)
+        return softmax(z)  # @cbow @softmax
   sample: |
     table = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
     out = torch.tensor([[0., 1.], [1., 1.], [-1., 0.]])

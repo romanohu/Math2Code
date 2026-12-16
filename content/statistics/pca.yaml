@@ -38,16 +38,15 @@ example:
         v = v * v.gather(0, idx).sign()
         return xc @ v  # @pca
   scratch: |
-    import torch
-
     def pca(x, k):
-        xc = x - x.mean(0)  # @centered
-        cov = xc.T @ xc / (len(x) - 1)
-        _, vectors = torch.linalg.eigh(cov)
-        v = vectors.flip(1)[:, :k]  # @principalAxes
-        idx = v.abs().argmax(0, keepdim=True)
-        v = v * v.gather(0, idx).sign()
-        return xc @ v  # @pca
+        center = [mean(col) for col in transpose(x)]
+        xc = [sub(row, center) for row in x]  # @centered
+        _, _, vh = svd(xc)
+        axes = []
+        for axis in vh[:k]:  # @principalAxes
+            i = argmax([abs(v) for v in axis])
+            axes.append(mul(axis, sign(axis[i])))
+        return matmul(xc, transpose(axes))  # @pca
   sample: |
     x = torch.tensor([[1., 1.], [2., 3.], [3., 4.], [4., 7.]])
     print(pca(x, k=1))

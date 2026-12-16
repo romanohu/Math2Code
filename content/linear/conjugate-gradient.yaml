@@ -56,23 +56,21 @@ example:
     def solve(a, b):  # @cgMatrix @rhs
         return torch.linalg.solve(a, b)  # @cg @cgResidual @cgDirection @cgRate @cgBeta
   scratch: |
-    import torch
-
     def solve(a, b, tol=1e-7):  # @rhs
-        x = torch.zeros_like(b)
-        r = b.clone()  # @cgResidual
-        p = r.clone()  # @cgDirection
-        rr = r @ r
+        x = zeros_like(b)
+        r = b.copy()  # @cgResidual
+        p = r.copy()  # @cgDirection
+        rr = dot(r, r)
         for _ in range(len(b)):
             if rr <= tol**2:
                 break
-            ap = a @ p  # @cgMatrix
-            step = rr / (p @ ap)  # @cgRate
-            x = x + step * p  # @cg
-            r = r - step * ap  # @cgResidual
-            new = r @ r
+            ap = mv(a, p)  # @cgMatrix
+            step = rr / dot(p, ap)  # @cgRate
+            x = add(x, mul(p, step))  # @cg
+            r = sub(r, mul(ap, step))  # @cgResidual
+            new = dot(r, r)
             beta = new / rr  # @cgBeta
-            p = r + beta * p  # @cgDirection
+            p = add(r, mul(p, beta))  # @cgDirection
             rr = new
         return x
   sample: |

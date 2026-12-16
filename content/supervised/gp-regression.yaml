@@ -55,13 +55,11 @@ example:
         mean, cov = condition(center, prior, cross, observed, y)  # @conditionalGaussian @gpMean @gpCov
         return mean, cov  # @gpRegression
   scratch: |
-    import torch
-
     def gp(train, y, test, gamma, noise):  # @responseVector @rbfGamma @observationVariance
         observed = train_cov(train, gamma, noise)  # @trainCov
         cross = rbf(test, train, gamma)  # @queryCross
         prior = rbf(test, test, gamma)  # @testKernel
-        center = y.new_zeros(len(test))
+        center = zeros(len(test))
         mean, cov = condition(center, prior, cross, observed, y)  # @conditionalGaussian @gpMean @gpCov
         return mean, cov  # @gpRegression
   sample: |

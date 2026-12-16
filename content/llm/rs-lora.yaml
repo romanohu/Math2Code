@@ -34,13 +34,20 @@ example:
         delta = F.linear(hidden, b)  # @rankUp @lowRankUpdate
         return F.linear(x, w.detach()) + scale * delta  # @rsLora
   scratch: |
-    import torch
+    from math import sqrt
 
     def rs_lora(x, w, a, b, alpha):  # @linearWeight
-        rank = a.shape[0]  # @loraRank
-        scale = alpha / rank**0.5  # @rsScale @sqrt
-        update = b @ a  # @rankUp @rankDown @lowRankUpdate
-        return x @ (w.detach() + scale * update).T  # @rsLora
+        rank = len(a)  # @loraRank
+        scale = alpha / sqrt(rank)  # @rsScale @sqrt
+        down = linear(x, a)  # @rankDown
+        up = linear(down, b)  # @rankUp @lowRankUpdate
+        return add(linear(x, w), mul(up, scale))  # @rsLora
+  scratchSample: |
+    x = [[1., 2., -1., 0.]]
+    w = eye(4)
+    a = eye(4)
+    b = mul(eye(4), 0.25)
+    print(rs_lora(x, w, a, b, alpha=4.))
   sample: |
     x = torch.tensor([[1., 2., -1., 0.]])
     w = torch.eye(4)

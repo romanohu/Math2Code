@@ -28,13 +28,16 @@ example:
 
     def covariance(x):  # @centered
         return torch.cov(x.T, correction=1)  # @covMatrix @transpose @numSamples
+  shared: true
   scratch: |
-    import torch
-
-    def covariance(x):
-        centered = x - x.mean(0)  # @centered
-        gram = centered.T @ centered  # @transpose
-        return gram / (x.size(0) - 1)  # @covMatrix @numSamples
+    def cov(x):
+        center = [mean(col) for col in transpose(x)]
+        centered = [sub(row, center) for row in x]  # @centered
+        gram = matmul(transpose(centered), centered)  # @transpose
+        return mul(gram, 1 / (len(x) - 1))  # @covMatrix @numSamples
+  scratchSample: |
+    x = [[1., 6.], [2., 4.], [3., 2.]]
+    print(cov(x))
   sample: |
     x = torch.tensor([[1., 6.], [2., 4.], [3., 2.]])
     print(covariance(x))

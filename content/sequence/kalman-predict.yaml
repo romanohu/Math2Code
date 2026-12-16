@@ -45,12 +45,15 @@ example:
         prior = torch.addmm(q, f @ cov, f.T)  # @predictedCov
         return center, prior  # @kalmanPredict
   scratch: |
-    import torch
-
     def predict_state(mean, cov, f, q):  # @filteredMean @filteredCov @motionMatrix @processCov
-        center = (f * mean).sum(1)  # @predictedState
-        propagated = f @ cov @ f.T
-        return center, propagated + q  # @kalmanPredict @predictedCov
+        center = mv(f, mean)  # @predictedState
+        propagated = addmm(q, matmul(f, cov), transpose(f))  # @predictedCov
+        return center, propagated  # @kalmanPredict
+  scratchSample: |
+    mean = [0., 1.]
+    cov = diag([0.4, 0.1])
+    f = [[1., 1.], [0., 1.]]
+    print(predict_state(mean, cov, f, mul(eye(2), 0.1)))
   sample: |
     mean = torch.tensor([0., 1.])
     cov = torch.diag(torch.tensor([0.4, 0.1]))

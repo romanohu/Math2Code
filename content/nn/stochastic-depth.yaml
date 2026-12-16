@@ -35,15 +35,21 @@ example:
         gate = F.dropout(x.new_ones(shape), p, training)  # @bernoulli @pathMask @keepScale
         return x + gate * branch  # @dropPath
   scratch: |
-    import torch
-
     def drop_path(x, branch, p, training=True):  # @layerInput @residualBranch @dropRate
         if not training:
-            return x + branch
-        shape = (len(x),) + (1,) * (x.ndim - 1)
-        mask = x.new_empty(shape).bernoulli_(1-p)  # @bernoulli @pathMask
-        scale = mask / (1-p)  # @keepScale
-        return x + scale * branch  # @dropPath
+            return add(x, branch)
+        gates = dropout(ones(len(x)), p)  # @bernoulli @pathMask @keepScale
+        out = []
+        for row, residual, gate in zip(x, branch, gates):
+            out.append(add(row, mul(residual, gate)))  # @dropPath
+        return out
+  scratchSample: |
+    from random import seed
+    seed(7)
+    x = ones(4, 2)
+    branch = reshape(arange(1., 9.), 4, 2)
+    print(drop_path(x, branch, 0.5))
+    print(drop_path(x, branch, 0.5, training=False))
   sample: |
     torch.manual_seed(7)
     x = torch.ones(4, 2)

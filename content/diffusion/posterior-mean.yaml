@@ -38,14 +38,14 @@ example:
         ct = torch.sqrt(alpha) * (1 - prev) / var  # @noisyWeight @stepSignal
         return torch.addcmul(c0 * x0, ct, xt)  # @posteriorMean
   scratch: |
-    import torch
+    from math import sqrt
 
     def posterior_mean(x0, xt, beta, prev):  # @cleanSample @ddpm @noiseSchedule @prevAlphaBar
         alpha = 1 - beta  # @alphaStep
         abar = prev * alpha  # @alphaBar
-        clean = prev**0.5 * beta * x0  # @cleanWeight @sqrt
-        noisy = alpha**0.5 * (1 - prev) * xt  # @noisyWeight @stepSignal
-        return (clean + noisy) / (1 - abar)  # @posteriorMean
+        clean = mul(x0, sqrt(prev) * beta)  # @cleanWeight @sqrt
+        noisy = sqrt(alpha) * (1 - prev)  # @noisyWeight @stepSignal
+        return div(addcmul(clean, xt, noisy), 1 - abar)  # @posteriorMean
   sample: |
     x0 = torch.tensor([1., -1.])
     xt = torch.tensor([1.1, -0.68])

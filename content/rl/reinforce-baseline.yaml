@@ -40,14 +40,10 @@ example:
         adv = (returns - baseline).detach()  # @centeredReturn
         return -(adv * logp).mean()  # @baseReinforce
   scratch: |
-    import torch
-
     def reinforce(logits, actions, returns, baseline):  # @action @discounted @baseline @horizon
-        log_z = torch.logsumexp(logits, dim=1)
-        chosen = logits.gather(1, actions[:, None]).squeeze(1)
-        logp = chosen - log_z  # @chosenLogProb
-        adv = returns.detach() - baseline.detach()  # @centeredReturn
-        return -(adv * logp).sum() / len(actions)  # @baseReinforce
+        logp = [log_prob(log_softmax(row), a) for row, a in zip(logits, actions)]  # @chosenLogProb
+        adv = sub(returns, baseline)  # @centeredReturn
+        return -mean(mul(adv, logp))  # @baseReinforce
   sample: |
     logits = torch.tensor([[0., 1.], [1., 0.]])
     actions = torch.tensor([1, 1])

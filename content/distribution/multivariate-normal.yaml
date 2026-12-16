@@ -57,17 +57,17 @@ example:
         dist = MultivariateNormal(mu, covariance_matrix=cov)
         return dist.log_prob(x)  # @mvn @logDet @mahalanobis
   scratch: |
-    import torch
-    import math
+    from math import log, pi
 
-    def logp(x, mu, cov):  # @mvMean @mvCov
-        L = torch.linalg.cholesky(cov)
-        z = torch.linalg.solve_triangular(
-            L, (x - mu)[:, None], upper=False)  # @mahalanobis
-        log_det = 2 * L.diagonal().log().sum()  # @logDet
-        d = x.numel()
-        return -0.5 * (d*math.log(2*math.pi)
-                       + log_det + z.square().sum())  # @mvn @mahalanobis
+    def log_prob(x, mu, cov):  # @mvMean @mvCov
+        lower = cholesky(cov)
+        z = solve_triangular(lower, sub(x, mu))  # @mahalanobis
+        log_det = 2 * sum(log(row[i]) for i, row in enumerate(lower))  # @logDet
+        return -0.5 * (len(x) * log(2 * pi) + log_det + dot(z, z))  # @mvn @mahalanobis
+  scratchSample: |
+    x, mu = [1., -1.], zeros(2)
+    cov = [[2., 0.5], [0.5, 1.]]
+    print(log_prob(x, mu, cov))
   sample: |
     x, mu = torch.tensor([1., -1.]), torch.zeros(2)
     cov = torch.tensor([[2., 0.5], [0.5, 1.]])

@@ -40,19 +40,17 @@ example:
         out = torch.einsum("ti,tij->tj", qf, s)
         return out / (qf * z).sum(-1, keepdim=True)  # @causalLinear
   scratch: |
-    import torch
-
     def causal_linear(q, k, v):  # @query @key @attnValue
-        def phi(x):
-            return torch.where(x < 0, x.clamp_max(0).exp(), x + 1)  # @featurePhi
-        s = q.new_zeros(k.size(1), v.size(1))
-        z = torch.zeros_like(k[0])
+        s = zeros(len(k[0]), len(v[0]))
+        z = zeros_like(k[0])
         out = []
-        for qt, kt, vt in zip(phi(q), phi(k), v):
-            s = s + kt[:, None] * vt  # @linearMemory
-            z = z + kt  # @keyPrefix
-            out.append((qt @ s) / (qt @ z))  # @causalLinear
-        return torch.stack(out)
+        for query, key, value in zip(q, k, v):
+            qt = add(elu(query), 1.)  # @featurePhi
+            kt = add(elu(key), 1.)  # @featurePhi
+            s = add(s, outer(kt, value))  # @linearMemory
+            z = add(z, kt)  # @keyPrefix
+            out.append(div(mv(transpose(s), qt), dot(qt, z)))  # @causalLinear
+        return out
   sample: |
     q = torch.tensor([[1., 0.], [0., 1.], [1., 1.]])
     k = torch.tensor([[1., 0.], [0., 1.], [1., 0.]])

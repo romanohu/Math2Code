@@ -30,12 +30,8 @@ example:
         tail = r.new_zeros(()) if done else next_q.gather(0, action)  # @nextChosen
         return n_step(r, tail, gamma)  # @sarsaBootstrap @nSarsa
   scratch: |
-    import torch
-
     def sarsa_return(r, next_q, action, done, gamma=0.9):  # @reward @notTerminal
-        tail = r.new_zeros(())
-        if not done:
-            tail = next_q[action]  # @nextChosen
+        tail = 0. if done else next_q[action]  # @nextChosen
         return n_step(r, tail, gamma)  # @sarsaBootstrap @nSarsa
   sample: |
     r = torch.tensor([1., 2.])

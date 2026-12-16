@@ -50,13 +50,11 @@ example:
         bonus = ce * entropy.mean()  # @entropyBonus
         return policy_loss + critic - bonus  # @ppoTotal
   scratch: |
-    import torch
-
     def total(policy_loss, v, old_v, adv, entropy,  # @ppo @value @policyEntropy
               cv=0.5, ce=0.01):
-        target = old_v.detach() + adv.detach()  # @returnTarget @adv @oldEstimate
-        critic = cv * (v - target).square().mean()  # @criticLoss @mse @mean @rawValueError
-        bonus = ce * entropy.sum() / entropy.numel()  # @entropyBonus
+        target = add(old_v, adv)  # @returnTarget @adv @oldEstimate
+        critic = cv * mse_loss(v, target)  # @criticLoss @mse @mean @rawValueError
+        bonus = ce * mean(entropy)  # @entropyBonus
         return policy_loss + critic - bonus  # @ppoTotal
   sample: |
     v = torch.tensor([1., 2.])

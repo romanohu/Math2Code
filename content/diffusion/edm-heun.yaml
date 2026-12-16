@@ -42,16 +42,19 @@ example:
             return denoise(x, sigma)  # @edmHeun @edm
         return heun(x, sigma, next_sigma, direction)  # @edmHeun @heun @odeStep
   scratch: |
-    import torch
-
     def direction(x, sigma):  # @edmInput @edmSigma
         clean = denoise(x, sigma)  # @edm
-        return (x - clean) / sigma  # @edmDirection
+        return div(sub(x, clean), sigma)  # @edmDirection
 
     def edm_step(x, sigma, next_sigma):  # @edmInput @edmSigma @edmTarget
         if next_sigma == 0:  # @edmTarget
             return denoise(x, sigma)  # @edmHeun @edm
         return heun(x, sigma, next_sigma, direction)  # @edmHeun @heun @odeStep
+  scratchSample: |
+    x = [1., -1.]
+    start, mid, end = [1., 0.5, 0.]
+    trial = edm_step(x, start, mid)
+    print([trial, edm_step(trial, mid, end)])
   sample: |
     x = torch.tensor([1., -1.])
     start, mid, end = torch.tensor([1., 0.5, 0.])

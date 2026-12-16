@@ -27,12 +27,9 @@ example:
         dist = torch.distributions.Categorical(logits=q / temperature)
         return dist.probs  # @boltzmann @softmax
   scratch: |
-    import torch
-
     def boltzmann(q, temperature):  # @current @temperature
-        scores = (q - q.amax(-1, keepdim=True)) / temperature
-        weights = scores.exp()
-        return weights / weights.sum(-1, keepdim=True)  # @boltzmann @softmax
+        scores = div(q, temperature)
+        return softmax(scores)  # @boltzmann @softmax
   sample: |
     q = torch.tensor([1., 2., 3.])
     print(boltzmann(q, 0.5))

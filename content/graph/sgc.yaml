@@ -40,12 +40,15 @@ example:
         power = torch.linalg.matrix_power(s, k)  # @repeatedGraph
         return F.linear(power @ h, w.T)  # @sgc
   scratch: |
-    import torch
-
     def sgc(s, h, w, k):  # @normAdj @nodeFeatures @graphWeight
         for _ in range(k):  # @graphDepth
-            h = s @ h  # @repeatedGraph
-        return h @ w  # @sgc
+            h = matmul(s, h)  # @repeatedGraph
+        return linear(h, transpose(w))  # @sgc
+  scratchSample: |
+    a = [[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]]
+    h = [[1., 0.], [0., 4.], [3., 2.]]
+    s = normalized(a)
+    print(sgc(s, h, [[1.], [-1.]], 2))
   sample: |
     a = torch.tensor([[0., 1., 0.], [1., 0., 1.], [0., 1., 0.]])
     h = torch.tensor([[1., 0.], [0., 4.], [3., 2.]])

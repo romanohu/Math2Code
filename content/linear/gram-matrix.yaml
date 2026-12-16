@@ -22,12 +22,9 @@ example:
     def gram(a):
         return a.T @ a  # @gramMatrix @transpose @dotProduct
   scratch: |
-    import torch
-
     def gram(a):
-        columns = a.transpose(0, 1)  # @transpose
-        pairs = columns[:, None, :] * columns[None, :, :]
-        return pairs.sum(-1)  # @gramMatrix @dotProduct
+        columns = transpose(a)  # @transpose
+        return [[dot(x, y) for y in columns] for x in columns]  # @gramMatrix @dotProduct
   sample: |
     a = torch.tensor([[1., 2.], [0., 3.], [1., 1.]])
     print(gram(a))

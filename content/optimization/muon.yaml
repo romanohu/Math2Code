@@ -62,27 +62,36 @@ example:
             opt.step()  # @muon @muonBuffer @orthoUpdate @newtonSchulz @nsGram @nsState @nsCoeffs @nsEps @frobenius
         return p.detach()
   scratch: |
-    import torch
+    from math import sqrt
 
     def muon(w, grads, lr=0.02, decay=0.01):  # @parameter @learningRate @weightDecay
-        m, n = w.shape
-        eta = lr * max(1, m / n)**0.5  # @muonLr @shapeFactor
-        mu = 0.95  # @momentumRate
-        buf = torch.zeros_like(w)
-        a, b, c = 3.4445, -4.775, 2.0315  # @nsCoeffs
+        buf = zeros_like(w)
         for g in grads:  # @gradient
-            buf = mu*buf + (1-mu)*g  # @muonBuffer
-            update = (1-mu)*g + mu*buf  # @muonMix
-            x = (update.T if m > n else update).bfloat16()
-            x = x / x.norm().clamp_min(1e-7)  # @nsState @nsEps @frobenius
-            for _ in range(5):  # @nsSteps
-                gram = x @ x.T  # @nsGram
-                poly = torch.addmm(gram, gram, gram, beta=b, alpha=c)
-                x = torch.addmm(x, poly, x, beta=a)  # @newtonSchulz
-            direction = x.T if m > n else x  # @orthoUpdate
-            w = w * (1 - lr*decay)  # @weightShrink
-            w = torch.add(w, direction, alpha=-eta)  # @muon
+            w, buf = step(w, g, buf, lr, decay)
         return w
+
+    def step(w, g, buf, lr, decay):
+        m, n = len(w), len(w[0])
+        eta = lr * sqrt(max(1, m / n))  # @muonLr @shapeFactor
+        mu = 0.95  # @momentumRate
+        buf = lerp(buf, g, 1 - mu)  # @muonBuffer
+        update = lerp(g, buf, mu)  # @muonMix
+        x = bfloat16(transpose(update) if m > n else update)
+        norm = bfloat16(vector_norm(flatten(x)))  # @frobenius
+        x = bfloat16(div(x, clamp_min(norm, 1e-7)))  # @nsState @nsEps
+        a, b, c = 3.4445, -4.775, 2.0315  # @nsCoeffs
+        for _ in range(5):  # @nsSteps
+            gram = bfloat16(matmul(x, transpose(x)))  # @nsGram
+            poly = bfloat16(addmm(gram, gram, gram, beta=b, alpha=c))
+            x = bfloat16(addmm(x, poly, x, beta=a))  # @newtonSchulz
+        direction = transpose(x) if m > n else x  # @orthoUpdate
+        w = mul(w, 1 - lr * decay)  # @weightShrink
+        return sub(w, mul(direction, eta)), buf  # @muon
+  scratchSample: |
+    w = eye(3, 2)
+    g = [[0.2, 0.1], [0., -0.3], [-0.1, 0.2]]
+    print(muon(w, [g, g[::-1]]))
+    print(muon(transpose(w), [transpose(g), transpose(g[::-1])]))
   sample: |
     w = torch.eye(3, 2)
     g = torch.tensor([[0.2, 0.1], [0., -0.3], [-0.1, 0.2]])

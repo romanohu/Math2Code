@@ -48,12 +48,12 @@ example:
         ratio = mask.to(ya.dtype).mean()  # @patchFraction @mixFraction @spatialSize
         return x, torch.lerp(yb, ya, ratio)  # @cutMix @mixLabel
   scratch: |
-    import torch
-
     def cutmix(xa, xb, ya, yb, mask):  # @patchMask
-        x = mask * xa + (~mask) * xb  # @cutInput
-        ratio = mask.sum() / mask.numel()  # @patchFraction @mixFraction @spatialSize
-        y = ratio * ya + (1 - ratio) * yb  # @mixLabel
+        x = []
+        for a, b, flags in zip(xa, xb, mask):
+            x.append([u if keep else v for u, v, keep in zip(a, b, flags)])  # @cutInput
+        ratio = mean(flatten(mask))  # @patchFraction @mixFraction @spatialSize
+        y = lerp(yb, ya, ratio)  # @mixLabel
         return x, y  # @cutMix
   sample: |
     a, b = torch.ones(2, 2), torch.zeros(2, 2)

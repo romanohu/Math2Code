@@ -30,8 +30,6 @@ example:
     def update_key(key, query, m):  # @targetParams @onlineParams @encoderKeep
         return soft_update(key, query, 1 - m)  # @momentumEncoder @polyak
   scratch: |
-    import torch
-
     def update_key(key, query, m):  # @targetParams @onlineParams @encoderKeep
         rate = 1 - m  # @polyak
         return soft_update(key, query, rate)  # @momentumEncoder

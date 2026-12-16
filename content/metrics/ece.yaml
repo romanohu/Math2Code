@@ -51,20 +51,21 @@ example:
         diffs.scatter_add_(0, ids, correct - confidence)  # @binAccuracy @binConfidence
         return diffs.abs().sum() / len(y)  # @ece @binMass
   scratch: |
-    import torch
+    from math import ceil
 
     def ece(probs, y, bins):
-        confidence = probs.amax(-1)
-        correct = (probs.argmax(-1) == y).to(probs.dtype)  # @target
-        total = probs.new_zeros(())
-        for m in range(bins):
-            mask = confidence <= (m + 1) / bins
-            if m > 0:
-                mask &= confidence > m / bins  # @binMass
-            if mask.any():
-                acc = correct[mask].mean()  # @binAccuracy
-                conf = confidence[mask].mean()  # @binConfidence
-                total += mask.sum() * (acc - conf).abs()
+        confidence = [max(row) for row in probs]
+        correct = [argmax(row) == label for row, label in zip(probs, y)]  # @target
+        buckets = [[] for _ in range(bins)]
+        for i, p in enumerate(confidence):
+            m = max(0, ceil(p * bins) - 1)
+            buckets[m].append(i)
+        total = 0.
+        for indices in buckets:
+            if indices:
+                acc = mean([correct[i] for i in indices])  # @binAccuracy
+                conf = mean([confidence[i] for i in indices])  # @binConfidence
+                total += len(indices) * abs(acc - conf)  # @binMass
         return total / len(y)  # @ece
   sample: |
     probs = torch.tensor([[0.5, 0.5], [0.9, 0.1], [0.2, 0.8]])

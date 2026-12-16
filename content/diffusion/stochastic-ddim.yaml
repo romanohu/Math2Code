@@ -46,14 +46,25 @@ example:
         mean = torch.addcmul(a_s.sqrt() * x0_hat, direction, pred)  # @earlierSignal
         return torch.addcmul(mean, std, z)  # @stochasticDdim
   scratch: |
-    import torch
+    from math import sqrt
 
     def ddim_step(x0_hat, pred, at, a_s, eta, z):  # @predictClean @noisePred @alphaBar @jumpAlpha @ddimEta @reverseNoise
         beta = 1 - at / a_s
-        std = eta * ((1 - a_s) * beta / (1 - at))**0.5  # @jumpStd @sqrt
-        rest = (1 - a_s - std**2).clamp_min(0)**0.5  # @directionScale
-        signal = a_s**0.5 * x0_hat  # @earlierSignal
-        return signal + rest*pred + std*z  # @stochasticDdim
+        signal = mul(x0_hat, sqrt(a_s))  # @earlierSignal
+        out = []
+        for e in eta:
+            std = e * sqrt((1 - a_s) * beta / (1 - at))  # @jumpStd @sqrt
+            rest = sqrt(clamp_min(1 - a_s - square(std), 0))  # @directionScale
+            shifted = addcmul(signal, pred, rest)
+            out.append(addcmul(shifted, z, std))  # @stochasticDdim
+        return out
+  scratchSample: |
+    x0_hat = [1., -1.]
+    pred = [0.5, 0.2]
+    at, a_s = [0.64, 0.8]
+    eta = [0., 1.]
+    z = [1., -1.]
+    print(ddim_step(x0_hat, pred, at, a_s, eta, z))
   sample: |
     x0_hat = torch.tensor([1., -1.])
     pred = torch.tensor([0.5, 0.2])

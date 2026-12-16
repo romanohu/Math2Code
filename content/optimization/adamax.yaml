@@ -34,17 +34,18 @@ example:
             opt.step()  # @adamax @infinityState @first @firstHat @iteration
         return p.detach()
   scratch: |
-    import torch
-
     def adamax(w, grads, lr=0.002):  # @learningRate @parameter
-        m, u = torch.zeros_like(w), torch.zeros_like(w)
-        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        m, u = zeros_like(w), zeros_like(w)
         for t, g in enumerate(grads, 1):  # @iteration @gradient
-            m = b1*m + (1-b1)*g  # @first
-            u = torch.maximum(b2*u, g.abs() + 1e-8)  # @infinityState @adamEps
-            mh = m / (1 - b1**t)  # @firstHat
-            w = w - lr * mh / u  # @adamax
+            w, m, u = step(w, g, m, u, t, lr)
         return w
+
+    def step(w, g, m, u, t, lr):
+        b1, b2 = 0.9, 0.999  # @betaOne @betaTwo
+        m = lerp(m, g, 1 - b1)  # @first
+        u = [maximum(b2 * a, abs(b) + 1e-8) for a, b in zip(u, g)]  # @infinityState @adamEps
+        m_hat = div(m, 1 - b1**t)  # @firstHat
+        return sub(w, div(mul(m_hat, lr), u)), m, u  # @adamax
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])

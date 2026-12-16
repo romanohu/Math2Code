@@ -36,15 +36,16 @@ example:
             opt.step()  # @nesterov @momentumBuffer @lookaheadGrad
         return p.detach()
   scratch: |
-    import torch
-
     def nesterov(w, grads, lr=0.1):  # @parameter @learningRate
-        v = torch.zeros_like(w)
+        v = zeros_like(w)
         for g in grads:  # @gradient
-            v = 0.9 * v + g  # @momentumBuffer @momentumRate
-            direction = g + 0.9 * v  # @lookaheadGrad
-            w = w - lr * direction  # @nesterov
+            w, v = step(w, g, v, lr)
         return w
+
+    def step(w, g, v, lr):
+        v = add(mul(v, 0.9), g)  # @momentumBuffer @momentumRate
+        direction = add(g, mul(v, 0.9))  # @lookaheadGrad
+        return sub(w, mul(direction, lr)), v  # @nesterov
   sample: |
     w = torch.tensor([1., 2.])
     grads = torch.tensor([[0.2, -0.1], [0.1, 0.3]])
