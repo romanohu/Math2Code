@@ -43,6 +43,7 @@ function exampleModule(examples) {
 export default defineConfig({
   base: './',
   build: {
+    license: { fileName: 'licenses.md' },
     rollupOptions: {
       output: { manualChunks: {
         katex: ['katex'],

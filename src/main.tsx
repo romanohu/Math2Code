@@ -1,5 +1,7 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/source-serif-4/standard.css'
+import '@fontsource-variable/jetbrains-mono'
 import 'katex/dist/katex.min.css'
 import './style.css'
 import githubBlack from './github-black.svg'
@@ -45,7 +47,7 @@ function Details({ lesson, active, select }: {
       {links.length > 0 && <div className="related">
         {links.map(({ page, key }) =>
           <a key={page.id} href={`#${page.id}/${key}`}>
-            {page.name}<Icon name="arrow" size={14} />
+            {page.name}
           </a>)}
       </div>}
       {details.length > 0 && <div className="symbols">

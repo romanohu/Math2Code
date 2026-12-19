@@ -75,7 +75,10 @@ export function Library({ mode, current, navigate, close }: {
         e.preventDefault()
         setCursor((cursor + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length)
       }
-      if (e.key === 'Enter' && e.target instanceof HTMLInputElement) choose(cursor)
+      if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+        e.preventDefault()
+        choose(cursor)
+      }
     }}>
       <div className="dialog-head">
         {mode === 'search' ? <>
